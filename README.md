@@ -1010,7 +1010,7 @@ sessionInfo()
 
 If you use ggNetView in your research, please cite:
 
-    Yue Liu, Chao Wang (2026). ggNetView: An R Package for Reproducible Biological Network Analysis and Visualization.
+Liu, Y., & Wang, C. (2026). ggNetView: An R package for reproducible biological network analysis and visualization. *Methods in Ecology and Evolution*, 00, 1–13. [https://doi.org/10.1111/2041-210x.70446](https://doi.org/10.1111/2041-210x.70446)
 
 #### Github & Manual
 
