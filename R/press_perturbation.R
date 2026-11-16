@@ -98,6 +98,14 @@ press_perturbation <- function(
     if (is.null(rownames(C)) || is.null(colnames(C))) {
       stop("`cor_mat` must have row and column names.", call. = FALSE)
     }
+    rn <- rownames(C)
+    cn <- colnames(C)
+    if (anyNA(rn) || anyNA(cn) || any(rn == "") || any(cn == "") ||
+        anyDuplicated(rn) || anyDuplicated(cn) || !setequal(rn, cn)) {
+      stop("`cor_mat` must have unique, non-empty, matching row and column names.",
+           call. = FALSE)
+    }
+    C <- C[, rn, drop = FALSE]
   }
   C[!is.finite(C)] <- 0
   diag(C) <- 0  # off-diagonal interactions only; diagonal set below

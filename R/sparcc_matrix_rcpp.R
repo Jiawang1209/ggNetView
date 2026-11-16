@@ -147,13 +147,21 @@ sparcc_pvalue_rcpp <- function(data, iter = 20, inner_iter = 10, th = 0.1, R = 2
   # multicore (fork) not available on Windows; use snow for cross-platform parallel
   parallel_type <- if (.Platform$OS.type == "windows") "snow" else "multicore"
   res <- boot::boot(data, statisticboot, R = R, parallel = parallel_type, ncpus = ncpus)
-  null_av <- boot::boot(data, statisticperm, sim = "permutation", R = R, parallel = parallel_type, ncpus = ncpus)
+  if (R == 1L) {
+    # boot's permutation.array drops the matrix dimension when R = 1. Follow
+    # its single-replicate schedule: sample indices, evaluate t0, then t[1, ].
+    null_indices <- sample.int(nrow(data))
+    statisticperm(data, seq_len(nrow(data)))
+    null_av <- list(t = matrix(statisticperm(data, null_indices), nrow = 1L))
+  } else {
+    null_av <- boot::boot(data, statisticperm, sim = "permutation", R = R, parallel = parallel_type, ncpus = ncpus)
+  }
 
   nparams <- ncol(res$t)
   tmeans <- colMeans(null_av$t)
   niters <- nrow(res$t)
   ind95 <- max(1, round(0.025 * niters)):round(0.975 * niters)
-  boot_ord <- apply(res$t, 2, sort)
+  boot_ord <- matrix(apply(res$t, 2, sort), nrow = niters, ncol = nparams)
   boot_ord95 <- boot_ord[ind95, , drop = FALSE]
   outofrange <- vapply(
     seq_along(res$t0),

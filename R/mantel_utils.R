@@ -8,7 +8,12 @@
 #' @param spec_df Data frame or matrix of species abundances (samples as rows).
 #' @param env_df Data frame or matrix of environmental variables (samples as rows).
 #' @param method Correlation method: \code{"pearson"}, \code{"spearman"}, or \code{"kendall"}.
-#' @param alternative Alternative hypothesis for the test.
+#' @param alternative Alternative hypothesis for `mantel_pairwise()`. The
+#'   default `"two.sided"` counts permutations with absolute statistic at least
+#'   as large as the observed absolute statistic; `"less"` uses the lower tail,
+#'   and `"greater"` uses the upper tail reported by `vegan::mantel()`. The
+#'   block-based helpers retain vegan's upper-tail test. Tail probabilities use
+#'   the actual permutation statistics and the same add-one correction.
 #' @param permutations Number of permutations for significance testing.
 #' @param na_omit If \code{TRUE}, remove incomplete cases before computing distances.
 #' @param seed Optional integer. When supplied, the permutation stream for each
@@ -103,7 +108,19 @@ mantel_pairwise <- function(spec_df,
       permutations = permutations
     )
     r_vec[i] <- m$statistic
-    p_vec[i] <- m$signif
+    # vegan reports the greater tail. Reuse its actual permutation statistics
+    # for the requested alternative, preserving its schedule and tie tolerance.
+    p_vec[i] <- if (alternative == "greater" || !length(m$perm)) {
+      m$signif
+    } else {
+      eps <- sqrt(.Machine$double.eps)
+      extreme <- if (alternative == "less") {
+        m$perm <= m$statistic + eps
+      } else {
+        abs(m$perm) >= abs(m$statistic) - eps
+      }
+      (sum(extreme) + 1) / (m$permutations + 1)
+    }
   }
 
   data.frame(
@@ -170,6 +187,12 @@ mantel_between_blocks <- function(spec,
   if (test_type == "mantel.partial" && is.null(env_ctrl)) {
     stop("'env_ctrl' is required when test_type = 'mantel.partial'.", call. = FALSE)
   }
+  if (test_type == "mantel.partial") {
+    env_ctrl <- as.data.frame(env_ctrl)
+    if (nrow(env_ctrl) != nrow(spec)) {
+      stop("'env_ctrl' must have the same number of rows as 'spec' and 'env'.", call. = FALSE)
+    }
+  }
 
   if (is.null(spec_select)) {
     spec_select <- list(spec = seq_len(ncol(spec)))
@@ -185,8 +208,12 @@ mantel_between_blocks <- function(spec,
 
   spec_names <- names(spec_select)
   if (is.null(spec_names)) spec_names <- paste0("spec", seq_along(spec_select))
+  missing_spec_names <- is.na(spec_names) | spec_names == ""
+  spec_names[missing_spec_names] <- paste0("spec", which(missing_spec_names))
   env_names <- names(env_select)
   if (is.null(env_names)) env_names <- paste0("env", seq_along(env_select))
+  missing_env_names <- is.na(env_names) | env_names == ""
+  env_names[missing_env_names] <- paste0("env", which(missing_env_names))
 
   grid <- expand.grid(
     spec_block = spec_names,
@@ -198,10 +225,13 @@ mantel_between_blocks <- function(spec,
   p_vec <- numeric(nrow(grid))
 
   for (i in seq_len(nrow(grid))) {
-    sb <- spec_select[[grid$spec_block[i]]]
-    eb <- env_select[[grid$env_block[i]]]
+    # Select by position so generated labels and repeated display labels do
+    # not alter which block is tested. expand.grid varies species fastest.
+    sb <- spec_select[[(i - 1L) %% length(spec_select) + 1L]]
+    eb <- env_select[[(i - 1L) %/% length(spec_select) + 1L]]
     spec_sub <- spec[, sb, drop = FALSE]
     env_sub <- env[, eb, drop = FALSE]
+    if (test_type == "mantel.partial") env_ctrl_sub <- env_ctrl
 
     if (isTRUE(na_omit)) {
       ok <- stats::complete.cases(spec_sub) & stats::complete.cases(env_sub)

@@ -56,7 +56,12 @@ tested separately.}
 \item{method}{Correlation method for the Mantel test. One of
 \code{"pearson"}, \code{"spearman"}, or \code{"kendall"}.}
 
-\item{alternative}{Alternative hypothesis for the test.}
+\item{alternative}{Alternative hypothesis for `mantel_pairwise()`. The
+default `"two.sided"` counts permutations with absolute statistic at least
+as large as the observed absolute statistic; `"less"` uses the lower tail,
+and `"greater"` uses the upper tail reported by `vegan::mantel()`. The
+block-based helpers retain vegan's upper-tail test. Tail probabilities use
+the actual permutation statistics and the same add-one correction.}
 
 \item{permutations}{Integer. Number of permutations for the test.}
 
