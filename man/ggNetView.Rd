@@ -177,7 +177,10 @@ arranged relative to each other:
 
 \item{group_by}{Character (default = \code{"Modularity"}).
 Node column used to group nodes into modules (drives module labels and
-top-N node labels). \code{"pie"} switches to the scatterpie rendering path.}
+top-N node labels). \code{"pie"} switches to the scatterpie rendering path,
+using numeric node annotation columns as composition components and the
+existing ggraph layout backend. GO dendrograms and pie-builder outputs
+do not require modularity or degree columns.}
 
 \item{node_fill}{Character (default = \code{"Modularity"}).
 Node fill: a node column name (mapping) or a single colour (constant).

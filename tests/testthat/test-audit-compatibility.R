@@ -1,0 +1,88 @@
+.audit_plot_runtime <- function() {
+  ref <- dget(testthat::test_path("fixtures", "released-plot-runtime.R"))
+  current <- vapply(names(ref$versions), function(p) as.character(utils::packageVersion(p)), character(1))
+  testthat::skip_if(!identical(ref$platform, R.version$platform) ||
+                     !identical(ref$R, as.character(getRversion())) ||
+                     !identical(ref$versions, current),
+                   "Captured plot regression data targets a different R/dependency runtime")
+}
+
+test_that("all released exports keep their argument names order and defaults", {
+  released <- readRDS(testthat::test_path("fixtures", "released-formals.rds"))
+  expect_setequal(getNamespaceExports("ggNetView"), names(released))
+  for (nm in names(released)) {
+    value <- getExportedValue("ggNetView", nm)
+    signature <- if (is.function(value)) formals(value) else class(value)
+    expect_identical(signature, released[[nm]], info = nm)
+  }
+})
+
+test_that("unaffected network plots retain released layers coordinates and outlines", {
+  .audit_plot_runtime()
+  released <- readRDS(testthat::test_path("fixtures", "released-plots.rds"))
+  data(ppi_example, package = "ggNetView")
+  g <- suppressMessages(build_graph_from_df(ppi_example$ppi, ppi_example$annotation))
+  for (ly in c("fr", "gephi", "circle", "WGCNA", "circular_modules_equal_gephi_layout")) {
+    for (outline in c(FALSE, TRUE)) {
+      key <- paste(ly, outline)
+      p <- suppressWarnings(ggNetView(g, layout = ly, module_outline = outline,
+                   module_label = TRUE, return_layout = TRUE, seed = 1115))
+      expect_equal(p$layout_data$graph_ly_final[c("name", "x", "y")],
+                   released[[key]]$coords, tolerance = 1e-10, info = key)
+      built <- suppressWarnings(ggplot2::ggplot_build(p$plot))
+      expect_equal(built$data, released[[key]]$layers, tolerance = 1e-10, info = key)
+    }
+  }
+})
+
+test_that("previously working annotated dendrogram keeps its layers", {
+  .audit_plot_runtime()
+  released <- readRDS(testthat::test_path("fixtures", "released-plots.rds"))
+  g <- build_graph_from_enrichGO(data.frame(ONTOLOGY = c("BP", "BP", "CC"),
+    ID = c("GO:1", "GO:2", "GO:3"), Count = c(5, 3, 2)))
+  g <- tidygraph::mutate(g, name = node, modularity3 = "1",
+                        Modularity = factor("1"), Degree = tidygraph::centrality_degree())
+  p <- ggNetView(g, layout = "dendrogram")
+  expect_equal(ggplot2::ggplot_build(p)$data, released[["existing-go"]]$layers,
+               tolerance = 1e-10)
+})
+
+test_that("previously working pie plots retain released seeded coordinates and layers", {
+  .audit_plot_runtime()
+  released <- readRDS(testthat::test_path("fixtures", "released-plots.rds"))
+  ig <- igraph::make_ring(4)
+  igraph::V(ig)$modularity <- factor(rep("1", 4))
+  igraph::V(ig)$modularity2 <- factor(rep("1", 4))
+  igraph::V(ig)$modularity3 <- rep("1", 4)
+  igraph::V(ig)$Modularity <- factor(rep("1", 4))
+  igraph::V(ig)$Degree <- igraph::degree(ig)
+  igraph::V(ig)$name <- LETTERS[1:4]
+  igraph::V(ig)$X <- c(1, 2, 3, 4)
+  igraph::V(ig)$Y <- c(4, 3, 2, 1)
+  g <- tidygraph::as_tbl_graph(ig)
+  for (ly in c("fr", "nicely", "randomly", "circle")) {
+    p <- ggNetView(g, layout = ly, group_by = "pie", seed = 123)
+    expect_equal(ggplot2::ggplot_build(p)$data,
+                 released[[paste("existing-pie", ly)]]$layers,
+                 tolerance = 1e-10, info = ly)
+  }
+})
+
+
+test_that("legacy pie metadata before the identifier is not a component", {
+  .audit_plot_runtime()
+  released <- readRDS(testthat::test_path("fixtures", "released-plots.rds"))
+  ref <- released[["existing-pie-metadata"]]
+  p <- ggNetView(ref$graph, layout = "circle", group_by = "pie", seed = 123)
+  expect_equal(ggplot2::ggplot_build(p)$data, ref$layers, tolerance = 1e-10)
+})
+
+test_that("previously working pie preparation does not require Modularity", {
+  .audit_plot_runtime()
+  released <- readRDS(testthat::test_path("fixtures", "released-plots.rds"))
+  for (ly in c("fr", "nicely", "randomly")) {
+    ref <- released[[paste("minimal-pie", ly)]]
+    p <- ggNetView(ref$graph, layout = ly, group_by = "pie", seed = 123)
+    expect_equal(ggplot2::ggplot_build(p)$data, ref$layers, tolerance = 1e-10, info = ly)
+  }
+})

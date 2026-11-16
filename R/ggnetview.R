@@ -94,7 +94,10 @@
 #'     `*partite*` and `multirings` layouts.
 #' @param group_by Character (default = `"Modularity"`).
 #'   Node column used to group nodes into modules (drives module labels and
-#'   top-N node labels). `"pie"` switches to the scatterpie rendering path.
+#'   top-N node labels). `"pie"` switches to the scatterpie rendering path,
+#'   using numeric node annotation columns as composition components and the
+#'   existing ggraph layout backend. GO dendrograms and pie-builder outputs
+#'   do not require modularity or degree columns.
 #'
 #' @param node_fill Character (default = `"Modularity"`).
 #'   Node fill: a node column name (mapping) or a single colour (constant).
@@ -574,6 +577,24 @@ ggNetView <- function(graph_obj,
          call. = FALSE)
   }
 
+  .special_plot <- function() .ggnv_special_plot(
+    graph_obj = graph_obj, layout = layout,
+    node_alpha = node_alpha, edge_alpha = edge_alpha,
+    node_color_values = node_color_values, node_fill_values = node_fill_values,
+    return_layout = return_layout)
+  # Previously working annotated pie inputs must retain the same preparation
+  # and RNG advancement, so their final ggraph layout keeps identical seeds.
+  # Raw specialized-builder inputs lack those columns and dispatch directly.
+  .pie_has_module_schema <- FALSE
+  if (identical(group_by, "pie")) {
+    .pie_columns <- names(tidygraph::as_tibble(tidygraph::activate(graph_obj, nodes)))
+    .pie_has_module_schema <- all(c("modularity3", "Degree") %in% .pie_columns)
+  }
+  if (identical(layout, "dendrogram") ||
+      (identical(group_by, "pie") && !.pie_has_module_schema)) {
+    return(.special_plot())
+  }
+
   # find layout function
   func_name <- paste0("create_layout_", layout)
 
@@ -711,6 +732,8 @@ ggNetView <- function(graph_obj,
                             # seed = seed
     )
   }
+
+  if (identical(group_by, "pie")) return(.special_plot())
 
   # Normal layout
 
@@ -1647,76 +1670,6 @@ ggNetView <- function(graph_obj,
         legend.box.just = "left"
       )
 
-  }
-
-  # specific layout dendrogram
-  if (layout == "dendrogram") {
-    color_default_dendro <- c('#66c2a5','#fc8d62','#a6d854','#e78ac3')
-    color_scale_dendro <- if (is.null(node_color_values)) {
-      color_default_dendro
-    } else {
-      node_color_values
-    }
-    p1_1 <- ggraph::ggraph(graph_obj,layout = layout, circular = TRUE) +
-      ggraph::geom_node_point(ggplot2::aes(size=node_size, color=type),alpha=node_alpha) +
-      ggraph::geom_edge_diagonal(ggplot2::aes(color = node1.node), alpha=edge_alpha) +
-      ggraph::scale_edge_color_manual(values = color_scale_dendro) +
-      ggplot2::scale_color_manual(values = color_scale_dendro) +
-      ggplot2::scale_size(range = c(3,15)) +
-      ggraph::geom_node_text(
-        ggplot2::aes(
-          x = 1.0175 * x,
-          y = 1.0175 * y,
-          label = node,
-          angle = -((-ggraph::node_angle(x, y) + 90) %% 180) + 90,
-          filter = leaf,
-          color = type
-        ),
-        size = 2, hjust = 'outward'
-      ) +
-      ggraph::geom_node_text(
-        ggplot2::aes(label=node,
-            filter = !leaf,
-            color = type),
-        fontface="bold",
-        size=3,
-        family="sans"
-      ) +
-      ggplot2::coord_fixed(clip = "off") +
-      theme_ggnetview()
-
-    return(p1_1)
-  }
-
-  # specific layout pie
-  if (group_by == "pie") {
-
-    ly <- ggraph::create_layout(graph_obj, layout = layout)
-
-    col_index_start = which(colnames(ly) == "name")
-    col_index_end = which(colnames(ly) == ".ggraph.orig_index")
-    col_index = colnames(ly)[(col_index_start+1) : (col_index_end -1)]
-
-
-    fill_default_pie <- c('#66c2a5','#fc8d62','#a6d854','#e78ac3')
-    fill_scale_pie <- if (is.null(node_fill_values)) {
-      ggplot2::scale_fill_manual(values = fill_default_pie)
-    } else {
-      ggplot2::scale_fill_manual(values = node_fill_values)
-    }
-    p1_1 <- ggraph::ggraph(ly, layout = "manual", x = ly[["x"]], y = ly[["y"]]) +
-      ggraph::geom_edge_link(color = "#6baed6") +
-      scatterpie::geom_scatterpie(
-        data = ly,
-        cols = col_index,
-        colour = "#000000",
-        pie_scale = 2
-      ) +
-      fill_scale_pie +
-      ggplot2::coord_fixed() +
-      theme_ggnetview()
-
-    return(p1_1)
   }
 
   if (isTRUE(return_layout) && exists("ly1_1", inherits = FALSE) &&

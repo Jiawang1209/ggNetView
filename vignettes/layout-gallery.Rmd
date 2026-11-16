@@ -113,7 +113,7 @@ show_layout("nicely1")
 show_layout("lgl")
 ```
 
-```{r force-gephi, fig.cap = "Gephi-style ForceAtlas2 (gephi)"}
+```{r force-gephi, fig.cap = "Concentric-ring layout (gephi)"}
 show_layout("gephi")
 ```
 
@@ -290,7 +290,7 @@ show_layout("gephi", layout_module = "adjacent")
 | | `stress` | Stress majorisation |
 | | `nicely`, `nicely1` | igraph auto-selection |
 | | `lgl` | Large graph layout |
-| | `gephi` | ForceAtlas2-style |
+| | `gephi` | Concentric-ring placement |
 | **Geometric** | `circle`, `circle_outline` | Circular |
 | | `grid` | Regular grid |
 | | `star`, `star_concentric` | Star / concentric rings |

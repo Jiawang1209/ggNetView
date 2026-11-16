@@ -1,5 +1,47 @@
 # ggNetView (development version)
 
+## Compatibility-preserving bug fixes
+
+Existing exported function signatures, argument defaults, legacy plotting
+aliases and return keys are unchanged. Genuine numerical errors are corrected
+by default; analyses using the affected paths can therefore produce different
+numbers and should be recalculated.
+
+* Double-matrix builders align named sample columns; the multi-matrix builder
+  retains each undirected cross-block correlation once instead of summing it
+  with its symmetric duplicate. Nonzero centered variables are no longer
+  removed merely because their row sum is zero.
+* SparCC builders and both topology implementations now apply the requested
+  `proc` p-value adjustment. `get_graph_adjacency()` exports documented edge
+  weights and reads node identifiers independently of the active graph table.
+  The igraph builder separates signed correlations from magnitude strengths;
+  tied nonzero consensus ranks no longer erase an entire consensus network.
+* `get_node_centrality(weighted = FALSE)` explicitly ignores edge weights.
+  Weighted shortest paths use reciprocal strength; Eigenvector, PageRank and
+  HITS use strength directly. Topology and structural-attack path summaries
+  use unweighted distances consistently. Binary natural connectivity is
+  unchanged.
+* RMT scoring handles constant, missing and single-point components without
+  losing its chosen threshold. Perturbation `R_index` is the trapezoidal area
+  over observed removal fractions, rather than an unweighted average of grid
+  values; requested fractions are retained when node-removal counts round to
+  zero. Partial-grid areas are not extrapolated or normalized.
+* Mantel block selectors work without list names, and partial Mantel works
+  with `na_omit = FALSE`. `mantel_pairwise()` now honors its declared
+  `alternative`, including the default `"two.sided"`; this intentionally
+  corrects p-values that previously always used vegan's greater tail. The
+  block-based helpers retain their existing greater-tail convention.
+* Press matrices align matching node labels before diagonal removal. SparCC
+  p-value computation retains matrix dimensions for `R = 1` while leaving
+  seeded default-replicate calculations unchanged.
+* GO dendrograms and pie-builder inputs without module metadata bypass
+  module-specific layout code. Previously working annotated pie inputs retain
+  their preparation order and RNG advancement. Named directed trees receive
+  missing display attributes; existing annotated dendrogram styling and
+  ordinary network plot layers/coordinates are retained.
+  Specialized plots now honor the documented `return_layout` list contract.
+
+
 ## New features
 
 * `ggNetView()` gains `module_outline_method = c("spline", "kde")`. The
