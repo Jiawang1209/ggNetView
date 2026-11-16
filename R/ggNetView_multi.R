@@ -1,7 +1,7 @@
 #' Visualize network with custom layouts in different samples
 #'
 #' @param mat Numeric matrix.
-#' A numeric matrix with samples in rows and variables in columns.
+#' A numeric matrix with variables in rows and samples in columns.
 #' @param group_info DataFrame
 #' The group information contains: Sample and Group
 #' @param transfrom.method Character.
@@ -99,7 +99,7 @@ ggNetView_multi <- function(mat,
   method <- match.arg(method)
   p_list <- list()
 
-  for (g in unique(group_info$Group)) {
+  for (g in unique(as.character(group_info$Group))) {
     group_info_sub <- group_info %>%
       dplyr::filter(Group %in% g)
 

@@ -13,12 +13,20 @@ build_graph_from_wgcna(
 )
 }
 \arguments{
-\item{wgcna_tom}{WGCNA TOM matrix.}
+\item{wgcna_tom}{Long-format TOM edge data frame with \code{from},
+\code{to}, and numeric \code{weight}, as returned by
+[trans_TOM_in_WGCNA()].}
 
-\item{module}{Module data frame}
+\item{module}{Required precomputed module data frame with unique
+\code{ID} and \code{Module} columns. The legacy \code{NULL} default
+produces an informative error; modules are not inferred. Listed genes
+without incident edges are retained.}
 
 \item{node_annotation}{Data Frame
-The annotation file of nodes in network}
+The annotation file of nodes in network
+
+Conflicting generated node-column names are retained with an
+\code{_annotation} suffix (uniquified when necessary).}
 
 \item{directed}{Logical (default: \code{FALSE}).
 Whether edges between nodes are directed.}

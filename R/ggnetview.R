@@ -274,6 +274,10 @@
 #'   When TRUE, return a list with `$plot` (ggplot) and `$layout_data`
 #'   (`graph_ly_final`, `graph_obj`, `ggplot_data`, `module_centroids`) for
 #'   downstream use (e.g. adding heatmaps and links).
+#'   In edge plotting data, `from_id`, `from_x`, `from_y`, `to_id`, `to_x`
+#'   and `to_y` are generated endpoint fields. Conflicting supplied edge
+#'   attributes are retained with a unique `_edge` suffix. Other edge
+#'   metadata and supplied node `id` values are preserved.
 #'
 #' @param fill.by,color.by,shape,pointsize,pointalpha,pointstroke,fill,color,jitter,jitter_sd,pointlabel,pointlabelsize,nodelabsize,ring_n,plot_line,linecolor,mapping_line,linealpha,curve,curvature,label,labelsize,labelsegmentsize,labelsegmentalpha,label_layout,label_wrap_width,label_outer_pad,add_outer,q_outer,expand_outer,bandwidth_scale,outerwidth,outerlinetype,outeralpha,add_group_outer,add_group_outer_expand,add_group_outer_color,add_group_outer_fill,add_group_outer_fill_alpha,add_group_outer_linetype,add_group_outer_linewidth,layout.module,group.by,remove,dropOthers
 #'   \lifecycle{deprecated} Old argument names kept for backward
@@ -878,8 +882,8 @@ ggNetView <- function(graph_obj,
 
       # shared base: one row per module (excluding "Others"), with side / y_rank
       base_df <- ly1_1[["graph_ly_final"]] %>%
-        dplyr::distinct(modularity3, .keep_all = TRUE) %>%
-        dplyr::filter(modularity3 != "Others") %>%
+        dplyr::distinct(.data[[group_by]], .keep_all = TRUE) %>%
+        dplyr::filter(.data[[group_by]] != "Others") %>%
         dplyr::mutate(side = ifelse(x < x_mid, "left", "right")) %>%
         dplyr::group_by(side) %>%
         dplyr::arrange(y, .by_group = TRUE) %>%
@@ -899,7 +903,7 @@ ggNetView <- function(graph_obj,
             nudge_y  = y_target - y,
             hjust    = dplyr::if_else(side == "left", 1, 0),
             vjust    = 0.5,
-            .label_text = .wrap_label(module_label_fun(modularity3))
+            .label_text = .wrap_label(module_label_fun(.data[[group_by]]))
           )
 
         plot_xlim                  <<- c(xr[1] - pad, xr[2] + pad)
@@ -924,8 +928,8 @@ ggNetView <- function(graph_obj,
         # tangent direction in practice) without breaking the leader,
         # because ggrepel always retargets its segment to the elbow.
         centroids <- ly1_1[["graph_ly_final"]] %>%
-          dplyr::filter(modularity3 != "Others") %>%
-          dplyr::group_by(modularity3) %>%
+          dplyr::filter(.data[[group_by]] != "Others") %>%
+          dplyr::group_by(.data[[group_by]]) %>%
           dplyr::summarise(mx = mean(x), my = mean(y), .groups = "drop")
 
         cx <- mean(xr)
@@ -938,9 +942,9 @@ ggNetView <- function(graph_obj,
         R_y_outer <- R_y_net * (1 + module_label_pad)
 
         base_follow <- ly1_1[["graph_ly_final"]] %>%
-          dplyr::distinct(modularity3, .keep_all = TRUE) %>%
-          dplyr::filter(modularity3 != "Others") %>%
-          dplyr::left_join(centroids, by = "modularity3") %>%
+          dplyr::distinct(.data[[group_by]], .keep_all = TRUE) %>%
+          dplyr::filter(.data[[group_by]] != "Others") %>%
+          dplyr::left_join(centroids, by = group_by) %>%
           dplyr::mutate(theta_actual = atan2(my - cy, mx - cx))
 
         # Partial equispacing of theta_target (closer to p2's intent):
@@ -977,7 +981,7 @@ ggNetView <- function(graph_obj,
             # hjust / vjust fan the text outward along theta_target
             hjust    = (1 - cos(theta_target)) / 2,
             vjust    = (1 - sin(theta_target)) / 2,
-            .label_text = .wrap_label(module_label_fun(modularity3))
+            .label_text = .wrap_label(module_label_fun(.data[[group_by]]))
           )
 
         # lab_leader_df is just a flag (re-using lab_df) so the render
@@ -1019,8 +1023,8 @@ ggNetView <- function(graph_obj,
         # L bend can visually collapse when label and module sit on the
         # same radial. Requires ggrepel >= 0.9.4.
         centroids <- ly1_1[["graph_ly_final"]] %>%
-          dplyr::filter(modularity3 != "Others") %>%
-          dplyr::group_by(modularity3) %>%
+          dplyr::filter(.data[[group_by]] != "Others") %>%
+          dplyr::group_by(.data[[group_by]]) %>%
           dplyr::summarise(mx = mean(x), my = mean(y), .groups = "drop")
 
         cx <- mean(xr)
@@ -1033,9 +1037,9 @@ ggNetView <- function(graph_obj,
         R_y_outer <- R_y_net * (1 + module_label_pad)
 
         base_follow <- ly1_1[["graph_ly_final"]] %>%
-          dplyr::distinct(modularity3, .keep_all = TRUE) %>%
-          dplyr::filter(modularity3 != "Others") %>%
-          dplyr::left_join(centroids, by = "modularity3") %>%
+          dplyr::distinct(.data[[group_by]], .keep_all = TRUE) %>%
+          dplyr::filter(.data[[group_by]] != "Others") %>%
+          dplyr::left_join(centroids, by = group_by) %>%
           dplyr::mutate(theta_actual = atan2(my - cy, mx - cx))
 
         # Partial equispacing: sparse modules keep theta_target =
@@ -1057,7 +1061,7 @@ ggNetView <- function(graph_obj,
             nudge_y  = y_anchor - my,
             hjust    = (1 - cos(theta_target)) / 2,
             vjust    = (1 - sin(theta_target)) / 2,
-            .label_text = .wrap_label(module_label_fun(modularity3))
+            .label_text = .wrap_label(module_label_fun(.data[[group_by]]))
           )
 
         # plot_xlim matches two_column; plot_ylim must extend to the
@@ -1082,6 +1086,14 @@ ggNetView <- function(graph_obj,
         label_segment_square       <<- FALSE
         label_segment_square_shape <<- 1       # unused when square=FALSE
         label_point_padding        <<- 0.15    # default gap from module
+      }
+      if (!is.factor(lab_df[[group_by]]) && !is.character(lab_df[[group_by]])) {
+        label_levels <- .ggnv_class_order(lab_df[[group_by]])
+        lab_df[[group_by]] <<- factor(as.character(lab_df[[group_by]]), levels = label_levels)
+        if (!is.null(lab_leader_df)) {
+          lab_leader_df[[group_by]] <<- factor(as.character(lab_leader_df[[group_by]]),
+            levels = label_levels)
+        }
       }
     }
 
@@ -1196,7 +1208,9 @@ ggNetView <- function(graph_obj,
       # linetype
       edge_linetype_scale <- NULL
       if (edge_linetype_mapped) {
-        edge_aes$linetype <- rlang::sym(edge_linetype)
+        edge_aes$linetype <- if (is.numeric(edge_df[[edge_linetype]])) {
+          call("factor", rlang::sym(edge_linetype))
+        } else rlang::sym(edge_linetype)
         edge_linetype_scale <- ggplot2::scale_linetype(
           name = edge_linetype,
           guide = ggplot2::guide_legend(ncol = 1, order = 6))
@@ -1433,7 +1447,9 @@ ggNetView <- function(graph_obj,
     pt_aes <- list(x = quote(x), y = quote(y))
     if (node_size_mapped)  pt_aes$size  <- rlang::sym(node_size)
     if (node_fill_mapped)  pt_aes[[fill_aes]] <- rlang::sym(node_fill)
-    if (node_shape_mapped) pt_aes$shape <- rlang::sym(node_shape)
+    if (node_shape_mapped) pt_aes$shape <- if (is.numeric(node_df[[node_shape]])) {
+      call("factor", rlang::sym(node_shape))
+    } else rlang::sym(node_shape)
     if (node_color_mapped) pt_aes$colour <- rlang::sym(node_color)
 
     pt_params <- list(data = node_df, alpha = node_alpha, stroke = node_stroke)
@@ -1463,6 +1479,9 @@ ggNetView <- function(graph_obj,
     # Module labels / outlines are coloured by module with the node-fill
     # palette when `node_fill` is a module field; otherwise the default palette.
     module_palette <- if (node_fill_mapped && is_module_field(node_fill)) node_fill_values else NULL
+    label_palette <- if (node_fill_mapped &&
+      (isTRUE(node_fill == group_by) ||
+       (is_module_field(node_fill) && is_module_field(group_by)))) node_fill_values else NULL
 
     # label = FALSE module_outline = FALSE
     if (isFALSE(show_module_label) & isFALSE(module_outline)) {
@@ -1475,8 +1494,8 @@ ggNetView <- function(graph_obj,
 
       .build_label_location()
 
-      lab_classes <- .ggnv_class_order(lab_df$Modularity)
-      color_scale_lab <- if (is.null(module_palette)) scale_color_ggnetview(lab_classes, labels = module_label_fun) else ggplot2::scale_color_manual(values = module_palette, labels = module_label_fun)
+      lab_classes <- .ggnv_class_order(lab_df[[group_by]])
+      color_scale_lab <- if (is.null(label_palette)) scale_color_ggnetview(lab_classes, labels = module_label_fun) else ggplot2::scale_color_manual(values = label_palette, labels = module_label_fun)
 
       p1_1 <- p1_1 +
         ggnewscale::new_scale_color() +
@@ -1569,9 +1588,9 @@ ggNetView <- function(graph_obj,
 
       maskTable <- maskTable %>% dplyr::mutate(cluster = factor(cluster, levels = levels(ly1_1[["graph_ly_final"]]$Modularity), ordered = TRUE))
 
-      lab_classes_outer <- .ggnv_class_order(lab_df$Modularity)
+      lab_classes_outer <- .ggnv_class_order(lab_df[[group_by]])
       mask_classes_outer <- .ggnv_class_order(maskTable$cluster)
-      color_scale_lab_outer <- if (is.null(module_palette)) scale_color_ggnetview(lab_classes_outer, labels = module_label_fun) else ggplot2::scale_color_manual(values = module_palette, labels = module_label_fun)
+      color_scale_lab_outer <- if (is.null(label_palette)) scale_color_ggnetview(lab_classes_outer, labels = module_label_fun) else ggplot2::scale_color_manual(values = label_palette, labels = module_label_fun)
       fill_scale_mask_outer <- if (is.null(module_palette)) scale_fill_ggnetview(mask_classes_outer, na_value = NA, labels = module_label_fun) else ggplot2::scale_fill_manual(values = module_palette, labels = module_label_fun)
       color_scale_mask_outer <- if (is.null(module_palette)) scale_color_ggnetview(mask_classes_outer, na_value = NA, labels = module_label_fun) else ggplot2::scale_color_manual(values = module_palette, labels = module_label_fun)
 

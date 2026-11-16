@@ -106,6 +106,8 @@ build_graph_from_df <- function(df,
   }
   # --------------------------------------------------------------------------
 
+  igraph::E(g)$corr_direction <- ifelse(igraph::E(g)$correlation > 0, "Positive", "Negative")
+
 
   membership_vec <- switch(
     module.method,

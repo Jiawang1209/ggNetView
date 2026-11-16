@@ -22,6 +22,11 @@ NULL
 #' @keywords internal
 #' @noRd
 .compute_cohension <- function(network.raw, mat) {
+  # Thresholding can legitimately retain no correlations. Cohesion is
+  # undefined in that case; preserve the unrelated static topology.
+  if (is.null(network.raw) || length(network.raw) == 0L) {
+    return(list(cohension_position = NA_real_, cohension_negative = NA_real_))
+  }
 
   ASV_Correlation <- network.raw %>%
     as.data.frame() %>%

@@ -30,7 +30,7 @@ ggNetView_multi(
 }
 \arguments{
 \item{mat}{Numeric matrix.
-A numeric matrix with samples in rows and variables in columns.}
+A numeric matrix with variables in rows and samples in columns.}
 
 \item{group_info}{DataFrame
 The group information contains: Sample and Group}

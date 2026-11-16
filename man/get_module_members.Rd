@@ -13,7 +13,8 @@ get_module_members(graph_obj, module_col = "Modularity", exclude_others = TRUE)
 \item{module_col}{Module column name. If missing, falls back to one of
 \code{"Modularity"}, \code{"modularity3"}, \code{"modularity2"}.}
 
-\item{exclude_others}{If \code{TRUE}, drop nodes labelled \code{"Others"}.}
+\item{exclude_others}{If \code{TRUE}, drop nodes labelled \code{"Others"}.
+Missing module labels are always omitted because they define no module.}
 }
 \value{
 Named list. Names are module labels, values are character vectors

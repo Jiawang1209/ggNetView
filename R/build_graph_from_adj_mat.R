@@ -7,6 +7,8 @@
 #' Options include "Fast_greedy", "Walktrap", "Edge_betweenness", and "Spinglass".
 #' @param node_annotation Data frame.
 #' Optional node annotation table, containing metadata such as taxonomy or functional categories.
+#' Conflicting generated node-column names are retained with an
+#' \code{_annotation} suffix (uniquified when necessary).
 #' @param top_modules Integer.
 #' Number of top-ranked modules to retain for downstream visualization or analysis.
 #' @param seed Integer (default = 1115).
@@ -150,9 +152,7 @@ build_graph_from_adj_mat <- function(adjacency_matrix,
                         Strength = tidygraph::centrality_degree(weights = weight)
       ) %>%
       tidygraph::arrange(Modularity, desc(Degree)) %>%
-      tidygraph::left_join(node_annotation %>%
-                             purrr::set_names(c("name", colnames(node_annotation)[-1])),
-                           by = "name")
+      .ggnv_join_node_annotation(node_annotation)
   }
 
   return(graph_obj)

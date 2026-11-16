@@ -109,7 +109,9 @@ answer "which nodes (or whole modules) hold the network together?".
   \item{`N_components`}{Number of connected components.}
   \item{`Natural_connectivity`}{`log(mean(exp(eigenvalues(A))))`; a
     spectral robustness measure that varies smoothly and does not
-    jump discretely the way component counts do.}
+    jump discretely the way component counts do. For directed input,
+    \code{A} is the unweighted undirected union projection: either arc
+    creates one undirected edge, so the statistic is invariant to node order.}
   \item{`Efficiency`}{Mean of `1 / shortest-path-distance`, using
     unweighted paths consistently before and after removal.}
   \item{`Mean_degree`, `Density`, `Transitivity_global`,

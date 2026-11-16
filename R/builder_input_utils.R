@@ -22,3 +22,42 @@
   }
   mat2
 }
+
+# Keep generated node columns authoritative, retaining conflicting annotations
+# under a deterministic suffix without losing pre-existing annotation names.
+.ggnv_join_node_annotation <- function(graph_obj, node_annotation) {
+  annotation <- as.data.frame(node_annotation)
+  names(annotation)[1L] <- "name"
+  node_names <- names(tidygraph::as_tibble(tidygraph::activate(graph_obj, nodes)))
+  used <- union(node_names, names(annotation))
+  conflicts <- which(names(annotation) %in% setdiff(node_names, "name"))
+  for (i in conflicts) {
+    base <- paste0(names(annotation)[i], "_annotation")
+    candidate <- base
+    suffix <- 2L
+    while (candidate %in% used) {
+      candidate <- paste0(base, "_", suffix)
+      suffix <- suffix + 1L
+    }
+    names(annotation)[i] <- candidate
+    used <- c(used, candidate)
+  }
+  tidygraph::left_join(tidygraph::activate(graph_obj, nodes), annotation, by = "name")
+}
+
+# Retain existing explicit igraph policies and the effective weight policy,
+# while preserving previously unspecified metadata with a first-value fallback.
+.ggnv_builder_edge_combination <- function() {
+  combination <- igraph::igraph_opt("edge.attr.comb")
+  if (is.null(combination)) return(list(weight = "ignore", "first"))
+  if (!is.list(combination)) return(list(weight = combination, "first"))
+  labels <- names(combination)
+  if (is.null(labels)) labels <- rep("", length(combination))
+  named <- !is.na(labels) & nzchar(labels)
+  policies <- combination[named]
+  if (!"weight" %in% names(policies)) {
+    fallback <- combination[!named]
+    policies$weight <- if (length(fallback)) fallback[[length(fallback)]] else "ignore"
+  }
+  c(policies, list("first"))
+}

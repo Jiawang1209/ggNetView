@@ -79,10 +79,10 @@
 #'   `"majority_vote"`. One of `"none"` (default; treat any non-zero
 #'   entry as an edge), `"threshold"` (apply `binarize_threshold`),
 #'   `"topk"` (keep the global top-`binarize_topk` strongest edges per
-#'   matrix).
+#'   matrix, excluding zeros and including every tie at the Kth cutoff).
 #' @param binarize_threshold Numeric (default `0`). Per-method
 #'   `|w| >= binarize_threshold` edge cut-off when `binarize =
-#'   "threshold"`.
+#'   "threshold"`. Zero entries always mean absent edges and never vote.
 #' @param binarize_topk Integer or `NULL`. Per-method top-K cut-off
 #'   when `binarize = "topk"`.
 #' @param weights Numeric vector or `NULL` (default). Per-method
@@ -297,7 +297,7 @@ build_graph_from_consensus <- function(
   if (binarize == "none") {
     out <- (mat != 0) * 1
   } else if (binarize == "threshold") {
-    out <- (abs(mat) >= binarize_threshold) * 1
+    out <- (mat != 0 & abs(mat) >= binarize_threshold) * 1
   } else {
     # topk: keep the K strongest pairs in the upper triangle, mirror to
     # both halves so the binarised matrix stays symmetric.
@@ -310,7 +310,7 @@ build_graph_from_consensus <- function(
     upper_vals <- abs(m[upper.tri(m)])
     K <- min(as.integer(binarize_topk), length(upper_vals))
     cutoff <- sort(upper_vals, decreasing = TRUE)[K]
-    upper_keep <- (abs(m) >= cutoff) & upper.tri(m)
+    upper_keep <- (m != 0) & (abs(m) >= cutoff) & upper.tri(m)
     out <- matrix(0, nrow = nrow(m), ncol = ncol(m),
                   dimnames = dimnames(m))
     out[upper_keep] <- 1

@@ -39,6 +39,8 @@ cor_test2 <- function(Environment,
                    paste0(.fmt(b3), " <= P <= ", .fmt(b2)),
                    paste0("P < ", .fmt(b3)))
 
+  Experiment <- .ggnv_align_samples(Environment, Experiment)
+
   # Environment self
   cor_out_self <- psych::corr.test(Environment,
                                    use = cor.use,

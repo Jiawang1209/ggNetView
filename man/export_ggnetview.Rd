@@ -7,15 +7,16 @@
 export_ggnetview(p, filename, height, width, limitsize = FALSE, dpi = 300)
 }
 \arguments{
-\item{p}{Plot to save, defaults to last plot displayed.}
+\item{p}{Plot to save. Required.}
 
 \item{filename}{File name to create on disk.}
 
-\item{height}{Plot size in units expressed by the units argument. If not supplied, uses the size of the current graphics device.}
+\item{height}{Required plot height in inches.}
 
-\item{width}{Plot size in units expressed by the units argument. If not supplied, uses the size of the current graphics device.}
+\item{width}{Required plot width in inches.}
 
-\item{limitsize}{When TRUE (the default), export_ggnetview() will not save images larger than 50x50 inches, to prevent the common error of specifying dimensions in pixels.}
+\item{limitsize}{Logical, default FALSE. When TRUE, images larger than
+50 by 50 inches are rejected to prevent accidental pixel dimensions.}
 
 \item{dpi}{Plot resolution. Also accepts a string input: "retina" (320), "print" (300), or "screen" (72). Only applies when converting pixel units, as is typical for raster output types.}
 }

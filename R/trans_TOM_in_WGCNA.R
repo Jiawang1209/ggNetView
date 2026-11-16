@@ -1,7 +1,9 @@
 #' Translate TOM matrin to create graph object
 #'
 #' @param TOM matrix
-#' TOM matrix from WGCNA result
+#' TOM matrix from WGCNA result. Named rows and columns are aligned to
+#' \code{colnames(mat)}; feature ID sets must agree. Unnamed TOM matrices
+#' retain positional interpretation.
 #'
 #' @param mat matrix
 #' matrox to WGCNA analysis
@@ -45,7 +47,22 @@ trans_TOM_in_WGCNA <- function(TOM, mat, threshold = NULL, top_k = NULL){
   if (length(nm) != nrow(TOM_mat) || length(nm) != ncol(TOM_mat)) {
     stop("length(colnames(mat)) must equal both nrow(TOM) and ncol(TOM).")
   }
-  dimnames(TOM_mat) <- list(nm, nm)
+  if (anyNA(nm) || anyDuplicated(nm)) {
+    stop("Feature IDs in colnames(mat) must be unique and non-missing.", call. = FALSE)
+  }
+  tom_rows <- rownames(TOM_mat)
+  tom_cols <- colnames(TOM_mat)
+  if (!is.null(tom_rows) || !is.null(tom_cols)) {
+    if (is.null(tom_rows) || is.null(tom_cols) ||
+        anyNA(tom_rows) || anyNA(tom_cols) ||
+        anyDuplicated(tom_rows) || anyDuplicated(tom_cols) ||
+        !setequal(tom_rows, nm) || !setequal(tom_cols, nm)) {
+      stop("Named TOM row and column feature IDs must match colnames(mat).", call. = FALSE)
+    }
+    TOM_mat <- TOM_mat[nm, nm, drop = FALSE]
+  } else {
+    dimnames(TOM_mat) <- list(nm, nm)
+  }
 
   # Strict upper triangle of TOM.
   #

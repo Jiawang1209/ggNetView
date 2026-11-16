@@ -123,7 +123,13 @@ get_sample_subgraph_topology_parallel <- function(graph_obj,
   # needed there (and setting plan(sequential) would clobber the caller's plan
   # without restoring it).
 
+  # future.seed uses L'Ecuyer streams on workers. Preserve the serial caller
+  # generator for the explicitly seeded per-sample topology calls instead.
+  sample_rng_kind <- RNGkind()
   .compute_one_sample <- function(sid) {
+    worker_rng_kind <- RNGkind()
+    on.exit(do.call(RNGkind, as.list(worker_rng_kind)), add = TRUE)
+    do.call(RNGkind, as.list(sample_rng_kind))
     present_otu <- rownames(mat)[mat[, sid] != 0]
     present_otu <- intersect(present_otu, node_name)
     vids <- which(node_name %in% present_otu)

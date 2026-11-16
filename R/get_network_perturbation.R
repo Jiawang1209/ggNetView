@@ -34,7 +34,9 @@
 #'   \item{`N_components`}{Number of connected components.}
 #'   \item{`Natural_connectivity`}{`log(mean(exp(eigenvalues(A))))`; a
 #'     spectral robustness measure that varies smoothly and does not
-#'     jump discretely the way component counts do.}
+#'     jump discretely the way component counts do. For directed input,
+#'     \code{A} is the unweighted undirected union projection: either arc
+#'     creates one undirected edge, so the statistic is invariant to node order.}
 #'   \item{`Efficiency`}{Mean of `1 / shortest-path-distance`, using
 #'     unweighted paths consistently before and after removal.}
 #'   \item{`Mean_degree`, `Density`, `Transitivity_global`,
@@ -156,7 +158,13 @@ get_network_perturbation <- function(
     # natural connectivity: log(mean(exp(eigenvalues of adjacency)))
     # Use the log-sum-exp trick to avoid Inf when the largest eigenvalue is
     # large (exp() overflow) in dense subgraphs.
-    A  <- as.matrix(igraph::as_adjacency_matrix(sub, sparse = FALSE))
+    # For directed graphs this structural metric is defined on the unweighted
+    # undirected union projection: either arc creates one undirected edge.
+    # This yields real eigenvalues and is invariant to vertex ordering.
+    spectral_graph <- if (igraph::is_directed(sub)) {
+      igraph::as_undirected(sub, mode = "collapse")
+    } else sub
+    A  <- as.matrix(igraph::as_adjacency_matrix(spectral_graph, sparse = FALSE))
     ev <- eigen(A, symmetric = TRUE, only.values = TRUE)$values
     ev_max <- max(ev)
     nat <- ev_max + log(mean(exp(ev - ev_max)))

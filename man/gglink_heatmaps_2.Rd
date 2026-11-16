@@ -64,11 +64,9 @@ block becomes one heatmap quadrant. The list length must equal
 \code{comparisons_groups}) come from \code{names(env_select)}, e.g.
 \code{list(Env01 = 1:14, Env02 = 15:28, Env03 = 29:42, Env04 = 43:56)}.}
 
-\item{spec_select}{Named list (required). Each element gives the column
-indices or names of \code{spec} that form one species block. Each block
-is rendered as one central network (or one collapsed point if
-\code{spec_collapse = TRUE}). Block names come from
-\code{names(spec_select)}, e.g. \code{list(Spec01 = 1:15, Spec02 = 16:30)}.}
+\item{spec_select}{Named list (required). Column indices or names for
+each species block; each block is drawn as a central network with
+one node per selected species column.}
 
 \item{spec_layout}{Character or character vector (default
 \code{"circle_outline"}). Shape of the per-block node layout. Length 1
@@ -82,18 +80,17 @@ Ignored when \code{spec_collapse = TRUE}.}
 passed to the per-block layout function. One of \code{"up"},
 \code{"down"}, \code{"left"}, \code{"right"}.}
 
-\item{spec_relation}{Logical (default \code{TRUE}). Whether to compute
-within-block species-species correlations to drive the per-block layout
-(e.g. modularity of \code{"circle_outline"}). Set \code{FALSE} for a
-geometry-only layout. Ignored when \code{spec_collapse = TRUE}.}
+\item{spec_relation}{Logical (default \code{TRUE}). Whether within-block
+species correlations drive the central network layouts.}
 
 \item{relation_method}{Character (default \code{"correlation"}). One of
-\code{"correlation"} or \code{"mantel"}.}
+\code{"correlation"} or legacy column-to-column \code{"mantel"}; see Details.}
 
 \item{cor.method}{Character (default \code{"pearson"}). Correlation
 method used by \code{psych::corr.test} for env-env (the heatmap tiles)
 and, when \code{relation_method = "correlation"}, for spec-env links.
-One of \code{"pearson"}, \code{"kendall"}, \code{"spearman"}.}
+One of \code{"pearson"}, \code{"kendall"}, \code{"spearman"}.
+Environmental tiles use raw pairwise p-values in every orientation.}
 
 \item{cor.use}{Character (default \code{"everything"}). Missing-value
 handling for \code{psych::corr.test}. One of \code{"everything"},
@@ -116,9 +113,9 @@ argument. One of \code{"pearson"}, \code{"kendall"},
 Mantel helpers so the permutation p-values (and hence the significance
 stars / solid-vs-dashed links) are reproducible across runs.}
 
-\item{drop_nonsig}{Logical (default \code{FALSE}). If \code{TRUE},
-non-significant links (\code{Pvalue > sig_threshold}) are removed
-from the plot but kept in the returned stats data frame.}
+\item{drop_nonsig}{Logical (default \code{FALSE}). If \code{TRUE}, links
+with \code{Pvalue > 0.05} are removed from the plots but retained in
+the returned statistics table.}
 
 \item{comparisons}{Logical (default \code{TRUE}). Master switch for
 spec-env analysis. \code{FALSE} skips all spec-env stats and links
@@ -135,14 +132,8 @@ means "all pairs". Example:
 \item{shape}{Integer (default \code{22}). Reserved; the rendered point
 shapes are currently hard-coded to \code{21} internally.}
 
-\item{distance}{Numeric (default \code{3}). Offset added between the
-central node group and the env heatmaps. Positive pushes heatmaps
-outward; \code{0} places them flush against the central group;
-\strong{negative values are allowed} and will pull heatmaps inward
-(may visually overlap the central points). A \code{message()} is
-emitted on negative values, and a \code{warning()} is emitted if the
-value is so negative that an anchor coordinate becomes \eqn{\le 0}
-(the heatmap will then flip to the opposite side).}
+\item{distance}{Numeric (default \code{3}). A single non-negative offset
+between the central network and environmental heatmaps.}
 
 \item{HeatmapLabelSize}{Numeric (default \code{5}). Text size for
 heatmap row/column labels (ID/Type).}
@@ -169,14 +160,11 @@ degrees) for heatmap row/column labels. Use 45 or 90 to avoid label
 overlap.}
 
 \item{SigLineWidth}{Numeric vector of length 2 (default \code{c(0.5, 2)}).
-Min and max line width for the significant spec-env link segments
-(mapped through \code{link_width_by}). The minimum is also used as the
-fixed width for non-significant background lines.}
+Width range mapping \code{-log10(Pvalue)} for all retained links.}
 
 \item{SigLineColor}{Character vector of length 2 (default
-\code{c("#fdbb84", "#d7301f")}). Colour gradient endpoints (low, high)
-for the significant spec-env link segments (mapped through
-\code{link_color_by}).}
+\code{c("#fdbb84", "#d7301f")}). Low/high correlation colour endpoints
+for all retained links.}
 
 \item{HeatmapPointSize}{Numeric (default \code{5}). Point size for the
 diagonal anchor points on each heatmap (where the link lines land).}
@@ -184,23 +172,11 @@ diagonal anchor points on each heatmap (where the link lines land).}
 \item{CorePointSize}{Numeric (default \code{8.5}). Point size for the
 central species nodes (or collapsed block points).}
 
-\item{HeatmapPointFill}{Character vector (default \code{"#de77ae"}).
-Fill colour(s) for the heatmap diagonal points.
-\itemize{
-  \item Length 1: same colour for all quadrants.
-  \item Length \code{length(orientation)}: one colour per quadrant, in
-    the order given by \code{orientation}.
-  \item Other lengths: recycled (modulo) over quadrants.
-}}
+\item{HeatmapPointFill}{Character (default \code{"#de77ae"}). A single
+non-empty fill colour used for every environmental diagonal point.}
 
-\item{CorePointFill}{Character vector (default \code{"#41b6c4"}). Fill
-colour(s) for the central species nodes.
-\itemize{
-  \item Length 1: same colour for everyone.
-  \item Length \code{length(spec_select)}: one colour per spec block,
-    in the order of \code{names(spec_select)}.
-  \item Other lengths: recycled (modulo) over spec blocks.
-}}
+\item{CorePointFill}{Character (default \code{"#41b6c4"}). A single
+non-empty fill colour used for every central species node.}
 
 \item{HeatmapTileColor}{Character or \code{NA} (default \code{NA}).
 Border colour for heatmap tiles (passed to \code{geom_tile(colour =
@@ -213,9 +189,8 @@ heatmap tiles.}
 overall heatmap layout (tile spacing). \code{>1} enlarges, \code{<1}
 shrinks.}
 
-\item{SigLineAlpha}{Numeric in \code{[0, 1]} (default \code{0.5}).
-Transparency of spec-env link segments (applied to both the significant
-and non-significant layers).}
+\item{SigLineAlpha}{Numeric (default \code{0.5}). Transparency of all
+retained species-environment links.}
 
 \item{fontsize}{Numeric (default \code{5}). Deprecated. Use
 \code{HeatmapLabelSize} (which now also drives the central species
@@ -226,18 +201,12 @@ node label size).}
 heatmap quadrants to draw, in the same order as \code{env_select}'s
 elements (i.e. \code{env_select[[1]]} -> \code{orientation[1]}).}
 
-\item{r}{Numeric (default 6). Effective radius of a single central
-network (in plot units). When \code{spec_collapse = TRUE} this only
-affects how compact a single block looks before being collapsed and is
-essentially cosmetic.}
+\item{r}{Numeric (default \code{6}). Radius of the central species networks.}
 
-\item{group_layout}{Character (default \code{"circle"}). Arrangement of
-the per-block anchors when \code{spec_select} has multiple elements.
-One of \code{"circle"}, \code{"row"}, \code{"column"},
-\code{"square"}, \code{"diamond"}, \code{"triangle"},
-\code{"triangle_down"}, \code{"snake"}, \code{"arc"}. \code{"arc"}
-places anchors on a circular arc whose chord has the same row-like
-footprint; curvature is controlled by \code{group_arc_angle}.}
+\item{group_layout}{Character (default \code{"circle"}). One of
+\code{"circle"}, \code{"row"}, \code{"column"}, \code{"square"},
+\code{"diamond"}, \code{"triangle"}, \code{"triangle_down"}, or
+\code{"snake"}.}
 
 \item{anchor_dist}{Numeric (default \code{6}). Spacing of the anchor
 layout. For \code{row / column / snake} this is the centre-to-centre
@@ -246,11 +215,8 @@ diamond / triangle} it is the radius from origin to each anchor; for
 \code{arc} it is the chord-projected spacing (chord length =
 \code{(n_blocks - 1) * anchor_dist}).}
 
-\item{scale_networks}{Logical (default \code{TRUE}). If \code{TRUE},
-normalise each per-block network to the same visual radius
-(\code{r}); if \code{FALSE}, \code{r} is the minimum network radius and
-larger networks scale proportionally to node count. Ignored when
-\code{spec_collapse = TRUE}.}
+\item{scale_networks}{Logical (default \code{TRUE}). Whether to normalize
+every central network to the radius \code{r}.}
 
 \item{nrow, ncol}{Integer or NULL (default \code{NULL}). Grid dimensions
 for \code{group_layout = "row" | "column" | "snake"}. If both are
@@ -270,6 +236,15 @@ An improved version of \code{\link{gglink_heatmaps}} that sizes each heatmap
 quadrant independently according to its own number of variables.
 All tiles share the same size; larger env blocks simply extend further.
 The central species network is always kept at the centre of the canvas.
+}
+\details{
+This adaptive variant retains its legacy column-to-column
+  Mantel calculation: each species and environmental column uses
+  Euclidean distances with 999 permutations. It does not expose
+  \code{mantel_kind}, distance-method, or permutation-count arguments.
+  Link colour maps correlation and link width maps
+  \code{-log10(Pvalue)} for all retained links; non-significant links
+  are dashed. Environmental tile p-values are raw in every orientation.
 }
 \examples{
 \dontrun{

@@ -12,6 +12,7 @@ create_layout_petal <- function(
 ){
 
 
+  .ggnv_validate_node_add(node_add)
   orientation <- match.arg(orientation)
   base_angle <- switch(orientation,
                        up = 0, right = -pi/2, down = pi, left = pi/2)

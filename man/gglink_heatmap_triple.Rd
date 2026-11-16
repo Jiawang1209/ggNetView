@@ -40,7 +40,9 @@ An optional \code{annotation} column drives node fill/shape (when absent
 it is derived automatically: \code{"Experiment"} for hub nodes,
 \code{"Environment"} otherwise).}
 
-\item{sample_col}{Character (default = "Sample")
+\item{sample_col}{Character (default = "Sample"). IDs must be unique and
+  non-missing in both tables, with identical sets. Experiment rows are
+  aligned to Environment IDs before correlation.
 Column name used as sample ID when input is a data frame or file.}
 
 \item{delim}{Character (default = ",")

@@ -47,12 +47,12 @@ get_refit_local <- function(fit) {
 
 get_opt_cov_local <- function(fit) {
   idx <- get_opt_index_local(fit)
-  Matrix::drop0(fit$est$cov[[idx]])
+  .ggnv_validate_glasso_matrix(Matrix::drop0(fit$est$cov[[idx]]), "covariance")
 }
 
 get_opt_icov_local <- function(fit) {
   idx <- get_opt_index_local(fit)
-  Matrix::drop0(fit$est$icov[[idx]])
+  .ggnv_validate_glasso_matrix(Matrix::drop0(fit$est$icov[[idx]]), "precision")
 }
 
 get_opt_beta_local <- function(fit) {
@@ -86,8 +86,21 @@ symBeta_local <- function(beta, mode = "maxabs") {
   as(symbeta, "symmetricMatrix")
 }
 
+.ggnv_validate_glasso_matrix <- function(x, label) {
+  m <- as.matrix(x)
+  if (nrow(m) != ncol(m) || any(!is.finite(m)) || any(diag(m) <= 0)) {
+    stop("The huge backend returned an invalid ", label,
+         " matrix (finite entries and positive diagonal required). Check data and model convergence; try a larger lambda.", call. = FALSE)
+  }
+  if (max(abs(m - t(m))) > 1e-8 * max(1, max(abs(m)))) {
+    stop("The huge backend returned a materially asymmetric ", label,
+         " matrix. Check model convergence; try a larger lambda or lambda.min.ratio before interpreting this fit.", call. = FALSE)
+  }
+  x
+}
+
 precision_to_partial_corr <- function(theta) {
-  theta <- as.matrix(theta)
+  theta <- as.matrix(.ggnv_validate_glasso_matrix(theta, "precision"))
   d <- sqrt(diag(theta))
   pcor <- -theta / outer(d, d)
   diag(pcor) <- 1
@@ -99,6 +112,12 @@ precision_to_partial_corr <- function(theta) {
 #' SPIEC-EASI fit (Rcpp-accelerated CLR)
 #'
 #' Fits the SpiecEasi model using fast C++ CLR transformation.
+#' @details \code{lambda.log} is a reserved legacy argument retained for call
+#'   compatibility. It has no effect: the \code{huge} backend generates its
+#'   own logarithmically spaced path; supply explicit \code{lambda} values
+#'   through \code{...} to control the path. Explicit \code{lambda} is
+#'   forwarded by its full name rather than partially matching this reserved
+#'   argument. Only StARS selection is supported.
 #' @keywords internal
 spieceasi_fit_rcpp <- function(
   data,
@@ -112,12 +131,19 @@ spieceasi_fit_rcpp <- function(
   ...
 ) {
   args <- list(...)
+  # Recover the original argument names before R's partial matching binds
+  # `lambda` to the reserved `lambda.log`. A dots-only signature also expands
+  # a forwarding caller's ... while preserving the original names.
+  original_args <- match.call(definition = function(...) NULL,
+                              call = sys.call(), expand.dots = FALSE)$...
+  if ("lambda" %in% names(original_args) &&
+      !"lambda.log" %in% names(original_args)) {
+    args$lambda <- lambda.log
+  }
   if (!is.matrix(data)) {
     data <- as.matrix(data)
   }
-  if (!is.numeric(data)) {
-    stop("data must be a numeric matrix")
-  }
+  .ggnv_validate_counts(data)
 
   if (method %in% c("glasso", "mb")) {
     X <- spieceasi_norm_cpp(data)
@@ -147,8 +173,8 @@ spieceasi_fit_rcpp <- function(
   }
 
   if (isTRUE(pulsar.select)) {
-    if (sel.criterion != "stars" && sel.criterion != "bstars") {
-      stop("only sel.criterion = 'stars' or 'bstars' supported; use pulsar.select = FALSE for other methods")
+    if (!isTRUE(sel.criterion == "stars")) {
+      stop("Only sel.criterion = 'stars' is supported by the huge backend; 'bstars' (B-StARS) is not supported.", call. = FALSE)
     }
     check_stars_params_local(stars.params)
     stars.thresh <- if (!is.null(stars.params[["stars.thresh"]])) stars.params[["stars.thresh"]] else if (!is.null(stars.params[["thresh"]])) stars.params[["thresh"]] else 0.05
@@ -201,14 +227,17 @@ spieceasi_fit_rcpp <- function(
 #' Fast C++-accelerated SPIEC-EASI. Uses Rcpp for CLR transformation;
 #' Uses \code{huge} for estimation and \code{huge.select} for StARS model selection. Input: samples x taxa matrix.
 #'
-#' @param data Numeric matrix. Rows = samples, columns = taxa (ASVs/OTUs).
+#' @param data Numeric matrix of finite, nonnegative values. Rows = samples,
+#'   columns = taxa (ASVs/OTUs); at least two rows and two columns are required.
 #' @param method Character. "glasso" or "mb".
 #' @param output Character. One of "partial_correlation", "adjacency", "covariance",
 #'   "correlation", "precision", "beta", "stability".
 #' @param ... Passed to \code{spieceasi_fit_rcpp} (e.g. \code{pulsar.select},
 #'   \code{pulsar.params} or \code{stars.params}, \code{verbose}).
 #'
-#' @return Matrix as requested by \code{output}.
+#' @return Matrix as requested by \code{output}. Materially asymmetric or
+#'   invalid covariance/precision estimates from the backend raise an error
+#'   with model-convergence guidance before they are returned or converted.
 #' @export
 #'
 #' @examples

@@ -52,6 +52,10 @@
 #' Default 20.
 #' @param bootstrap Numeric  (default = 100).
 #' Number of bootstrap iterations for stability analysis
+#' Zero disables robustness and random-network simulations; unavailable
+#' estimates are returned as missing. Random graphs retain the target's
+#' directedness. Directed modularity uses an undirected projection with
+#' reciprocal strengths summed; other metrics retain their stated conventions.
 #' @param parallel Logical (default = FALSE).
 #' Whether to enable parallel computation.
 #' @param n_workers Integer (default = NULL)
@@ -315,7 +319,7 @@ get_network_topology_parallel <- function(graph_obj = NULL,
 
   .rmsimu<-function(netRaw, rm.p.list, sp.ra, abundance.weighted=TRUE,bootstrap=bootstrap){
     t(sapply(rm.p.list,function(x){
-      remains=sapply(1:bootstrap,function(i){
+      remains=sapply(seq_len(bootstrap),function(i){
         .rand.remov.once(netRaw=netRaw, rm.percent=x, sp.ra=sp.ra, abundance.weighted=abundance.weighted)
       })
       remain.mean=mean(remains)
@@ -416,8 +420,15 @@ get_network_topology_parallel <- function(graph_obj = NULL,
     eigen_vals <- mean(igraph::eigen_centrality(ig)$vector, na.rm = TRUE)
 
     # modularity
-    fc <- igraph::cluster_fast_greedy(ig)
-    modularity <- igraph::modularity(ig, igraph::membership(fc))
+    # Fast-greedy requires undirected input. Measure this community statistic
+    # on the undirected projection, summing strengths of reciprocal edges.
+    # All directed-capable metrics above/below still receive the original ig.
+    community_graph <- if (igraph::is_directed(ig)) {
+      igraph::as_undirected(ig, mode = "collapse",
+                            edge.attr.comb = list(weight = "sum", "ignore"))
+    } else ig
+    fc <- igraph::cluster_fast_greedy(community_graph)
+    modularity <- igraph::modularity(community_graph, igraph::membership(fc))
 
     # K-core decomposition of graphs
     kcore_vals  <- igraph::coreness(ig)
@@ -483,7 +494,7 @@ get_network_topology_parallel <- function(graph_obj = NULL,
   }
 
   # compute
-  if (is.null(mat)) {
+  if (is.null(mat) || bootstrap == 0L || nrow(network.raw) == 0L) {
     Weighted.simu <- data.frame(
       remain.mean = NA,
       remain.sd = NA,
@@ -546,8 +557,16 @@ get_network_topology_parallel <- function(graph_obj = NULL,
     # as the parallel branch below, under an explicitly sequential plan. This is
     # what makes `parallel` a pure performance switch: the same `seed` yields
     # the same ensemble sequentially, on 2 workers, or on 8.
-    old_plan_seq <- future::plan(future::sequential)
-    on.exit(future::plan(old_plan_seq), add = TRUE)
+    old_size_seq <- getOption("future.globals.maxSize")
+    old_plan_seq <- future::plan()
+    on.exit({
+      options(future.globals.maxSize = old_size_seq)
+      future::plan(old_plan_seq)
+    }, add = TRUE)
+    # Sequential futures transfer no objects; protect the captured environment
+    # just as the serial API does, then restore the caller option on exit.
+    options(future.globals.maxSize = +Inf)
+    future::plan(future::sequential)
 
     progressr::with_progress({
       p <- progressr::progressor(steps = bootstrap)
@@ -557,7 +576,7 @@ get_network_topology_parallel <- function(graph_obj = NULL,
 
         random_graph <- igraph::sample_gnm(n = igraph::vcount(ig),
                                            m = igraph::ecount(ig),
-                                           directed = FALSE,
+                                           directed = igraph::is_directed(ig),
                                            loops = FALSE)
 
         r_topology <- .get_topology(ig = random_graph) %>%
@@ -607,11 +626,11 @@ get_network_topology_parallel <- function(graph_obj = NULL,
       p <- progressr::progressor(steps = bootstrap)
 
       # random topology
-      random_topology <- future.apply::future_lapply(1:bootstrap, function(x){
+      random_topology <- future.apply::future_lapply(seq_len(bootstrap), function(x){
 
         random_graph <- igraph::sample_gnm(n = igraph::vcount(ig),
                                            m = igraph::ecount(ig),
-                                           directed = FALSE,
+                                           directed = igraph::is_directed(ig),
                                            loops = FALSE)
 
 

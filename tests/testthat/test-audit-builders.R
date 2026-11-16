@@ -77,8 +77,8 @@ test_that("SparCC builder applies declared multiplicity adjustment", {
     r.threshold = 0, p.threshold = 0.5, sparcc_R = 20, seed = 3))
   adjusted <- suppressMessages(build_graph_from_mat(a, method = "SPARCC", proc = "bonferroni",
     r.threshold = 0, p.threshold = 0.5, sparcc_R = 20, seed = 3))
-  expect_equal(igraph::ecount(raw), sum(p[upper.tri(p)] <= 0.5, na.rm = TRUE))
-  expect_equal(igraph::ecount(adjusted), sum(q[upper.tri(q)] <= 0.5, na.rm = TRUE))
+  expect_equal(igraph::ecount(raw), sum(p[upper.tri(p)] < 0.5, na.rm = TRUE))
+  expect_equal(igraph::ecount(adjusted), sum(q[upper.tri(q)] < 0.5, na.rm = TRUE))
   expect_lt(igraph::ecount(adjusted), igraph::ecount(raw))
 })
 

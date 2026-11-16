@@ -152,9 +152,9 @@ get_node_ivi <- function(
   }
 
   # Resolve `weights = "weight"` shorthand into the actual edge-weight
-  # vector. Anything else (NULL or numeric vector) is passed through
-  # to influential::ivi() unchanged.
-  resolved_weights <- weights
+  # vector. Explicit NA prevents igraph from automatically using the graph
+  # weight attribute when the documented unweighted default is requested.
+  resolved_weights <- if (is.null(weights)) NA else weights
   if (is.character(weights) && length(weights) == 1L) {
     if (!weights %in% igraph::edge_attr_names(ig)) {
       stop(sprintf(

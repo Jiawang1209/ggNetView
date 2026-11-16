@@ -6,7 +6,8 @@
 #'
 #' @useDynLib ggNetView, .registration = TRUE
 #'
-#' @param data Numeric matrix. Rows = samples, columns = taxa (ASVs/OTUs).
+#' @param data Numeric matrix of finite, nonnegative values. Rows = samples,
+#'   columns = taxa (ASVs/OTUs); at least two rows and two columns are required.
 #' @param iter Integer. Number of outer iterations (Dirichlet resampling).
 #'   Default 20.
 #' @param inner_iter Integer. Max inner iterations for pair exclusion.
@@ -30,12 +31,7 @@ sparcc_matrix_rcpp <- function(data, iter = 20, inner_iter = 10, th = 0.1, nthre
   if (!is.matrix(data)) {
     data <- as.matrix(data)
   }
-  if (!is.numeric(data)) {
-    stop("data must be a numeric matrix", call. = FALSE)
-  }
-  if (any(data < 0, na.rm = TRUE)) {
-    stop("data contains negative values", call. = FALSE)
-  }
+  .ggnv_validate_counts(data)
   iter <- as.integer(iter)[1L]
   inner_iter <- as.integer(inner_iter)[1L]
   if (iter < 1L || inner_iter < 1L) {
@@ -63,7 +59,8 @@ sparcc_matrix_rcpp <- function(data, iter = 20, inner_iter = 10, th = 0.1, nthre
 #' Uses \code{sparcc_matrix_rcpp} internally for speed. Input: samples x taxa matrix.
 #' Output: taxa x taxa p-value matrix.
 #'
-#' @param data Numeric matrix. Rows = samples, columns = taxa (ASVs/OTUs).
+#' @param data Numeric matrix of finite, nonnegative values. Rows = samples,
+#'   columns = taxa (ASVs/OTUs); at least two rows and two columns are required.
 #' @param iter Integer. Number of outer iterations (Dirichlet resampling).
 #'   Default 20.
 #' @param inner_iter Integer. Max inner iterations for pair exclusion.
@@ -92,12 +89,7 @@ sparcc_pvalue_rcpp <- function(data, iter = 20, inner_iter = 10, th = 0.1, R = 2
   if (!is.matrix(data)) {
     data <- as.matrix(data)
   }
-  if (!is.numeric(data)) {
-    stop("data must be a numeric matrix", call. = FALSE)
-  }
-  if (any(data < 0, na.rm = TRUE)) {
-    stop("data contains negative values", call. = FALSE)
-  }
+  .ggnv_validate_counts(data)
   iter <- as.integer(iter)[1L]
   inner_iter <- as.integer(inner_iter)[1L]
   R <- as.integer(R)[1L]

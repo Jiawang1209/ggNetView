@@ -30,7 +30,9 @@ the function will auto-detect one of \code{"Modularity"}, \code{"modularity2"},
 \code{"modularity3"}, or \code{"modularity"}.}
 
 \item{node_annotation}{Data Frame
-The annotation file of nodes in network}
+The annotation file of nodes in network
+Conflicting generated node-column names are retained with an
+\code{_annotation} suffix (uniquified when necessary).}
 
 \item{top_modules}{Integer.
 Number of top-ranked modules to select.}

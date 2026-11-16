@@ -144,6 +144,10 @@ ggNetView_RMT <- function(
     mat <- occor.r
   }
 
+  if (any(!is.finite(mat))) {
+    stop("The estimated relationship matrix contains non-finite correlations; check for constant variables or undefined correlations after transformation.", call. = FALSE)
+  }
+
   N <- nrow(mat)
   if (verbose) message(sprintf("[Info] Matrix dimension: %d x %d", N, N))
   if (N < 100) warning("Matrix is relatively small (<100): RMT statistics may be unstable.")
@@ -332,8 +336,8 @@ ggNetView_RMT <- function(
     if (verbose) message(sprintf("         Effective dimension: %d", effN))
     if (effN == 0 || effN < min.mat.dim) {
       if (verbose) message("         Too small. Stop scanning.")
-      res_tbl <- res_tbl[seq_len(i)]
-      thresholds <- thresholds[seq_len(i)]
+      res_tbl <- res_tbl[seq_len(i - 1L)]
+      thresholds <- thresholds[seq_len(i - 1L)]
       break
     }
 
@@ -469,7 +473,7 @@ ggNetView_RMT <- function(
   list(
     chosen_threshold = chosen_threshold,
     chosen_reason    = chosen_reason,
-    tested_thresholds = thresholds,
+    tested_thresholds = score_df$threshold,
     scores = score_df,
     unfolded = last_unfold,
     meta = list(

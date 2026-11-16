@@ -13,7 +13,8 @@ spieceasi_matrix_rcpp(
 )
 }
 \arguments{
-\item{data}{Numeric matrix. Rows = samples, columns = taxa (ASVs/OTUs).}
+\item{data}{Numeric matrix of finite, nonnegative values. Rows = samples,
+columns = taxa (ASVs/OTUs); at least two rows and two columns are required.}
 
 \item{method}{Character. "glasso" or "mb".}
 
@@ -24,7 +25,9 @@ spieceasi_matrix_rcpp(
 \code{pulsar.params} or \code{stars.params}, \code{verbose}).}
 }
 \value{
-Matrix as requested by \code{output}.
+Matrix as requested by \code{output}. Materially asymmetric or
+  invalid covariance/precision estimates from the backend raise an error
+  with model-convergence guidance before they are returned or converted.
 }
 \description{
 Fast C++-accelerated SPIEC-EASI. Uses Rcpp for CLR transformation;

@@ -17,5 +17,5 @@
 #' )
 #' head(get_graph_nodes(obj))
 get_graph_nodes <- function(graph_obj) {
-  as.data.frame(tidygraph::as_tibble(graph_obj))
+  as.data.frame(tidygraph::as_tibble(tidygraph::activate(graph_obj, nodes)))
 }

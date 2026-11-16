@@ -20,7 +20,7 @@
 get_subgraph <- function(graph_obj, select_module = NULL){
 
   # get obj
-  obj <- graph_obj
+  obj <- tidygraph::activate(graph_obj, nodes)
 
   node_df <- obj %>%
     tidygraph::activate(nodes) %>%
@@ -59,11 +59,11 @@ get_subgraph <- function(graph_obj, select_module = NULL){
   }
 
   # stat
-  stat_module <- purrr::map(id_list, ~length(.x)) %>%
-    do.call(rbind, .) %>%
-    as.data.frame() %>%
-    tibble::rownames_to_column(var = "Module") %>%
-    dplyr::rename(Number = V1)
+  stat_module <- data.frame(
+    Module = module_name,
+    Number = unname(lengths(id_list)),
+    stringsAsFactors = FALSE
+  )
 
   # use message() instead of print() so non-interactive use (knitr, plumber,
   # tests) does not have its stdout polluted with the module summary table.

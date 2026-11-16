@@ -106,7 +106,8 @@ geometry-only layout. Ignored when \code{spec_collapse = TRUE}.}
 \item{cor.method}{Character (default \code{"pearson"}). Correlation
 method used by \code{psych::corr.test} for env-env (the heatmap tiles)
 and, when \code{relation_method = "correlation"}, for spec-env links.
-One of \code{"pearson"}, \code{"kendall"}, \code{"spearman"}.}
+One of \code{"pearson"}, \code{"kendall"}, \code{"spearman"}.
+Environmental tiles use raw pairwise p-values in every orientation.}
 
 \item{cor.use}{Character (default \code{"everything"}). Missing-value
 handling for \code{psych::corr.test}. One of \code{"everything"},
@@ -128,11 +129,13 @@ argument. One of \code{"pearson"}, \code{"kendall"},
 \item{spec_dist_method}{Character (default \code{"bray"}). Dissimilarity
 method (passed to \code{vegan::vegdist}) used to convert the spec
 block into ONE community distance matrix when
-\code{mantel_kind = "block_vs_col"}.}
+\code{mantel_kind = "block_vs_col"}. Ignored in legacy
+\code{"col_vs_col"} mode, which uses Euclidean distances.}
 
 \item{env_dist_method}{Character (default \code{"euclidean"}). Distance
 method used to convert each env column into its own distance matrix
-under any \code{mantel_kind}.}
+when \code{mantel_kind = "block_vs_col"}. Ignored in legacy
+\code{"col_vs_col"} mode, which uses Euclidean distances.}
 
 \item{mantel_kind}{Character (default \code{"block_vs_col"}). Which
 Mantel variant to use; see \strong{Details}. Same parameter is exposed
@@ -430,7 +433,8 @@ shared with \code{\link{ggnetview_modularity_heatmaps}}:
     test per (spec_block, env_col). See \code{\link{mantel_block_vs_col}}.
   \item \code{"col_vs_col"} (legacy, kept for sensitivity / backwards
     compatibility): each spec column and each env column is reduced to a
-    single-column distance matrix; the resulting "Mantel" is mathematically
+    single-column Euclidean distance matrix; both distance-method
+    arguments are ignored in this legacy mode. The resulting "Mantel" is mathematically
     close to a rank correlation. See \code{\link{mantel_pairwise}}.
 }
 

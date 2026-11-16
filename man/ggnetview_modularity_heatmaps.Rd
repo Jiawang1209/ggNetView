@@ -99,11 +99,14 @@ exposed in \code{\link{gglink_heatmaps}}.}
 \item{spec_dist_method}{Character (default \code{"bray"}). Dissimilarity
 method (\code{vegan::vegdist}) used to convert a module's OTU
 sub-matrix into ONE community distance matrix when
-\code{mantel_kind = "block_vs_col"}.}
+\code{mantel_kind = "block_vs_col"}. Ignored by the legacy
+\code{"col_vs_col"} path, which uses Euclidean distances.}
 
 \item{env_dist_method}{Character (default \code{"euclidean"}). Distance
 method (\code{vegan::vegdist}) used to convert each env column into
-its own distance matrix when \code{relation_method = "mantel"}.}
+its own distance matrix when \code{relation_method = "mantel"} and
+\code{mantel_kind = "block_vs_col"}. Ignored by the legacy
+\code{"col_vs_col"} path, which uses Euclidean distances.}
 
 \item{permutations}{Integer (default \code{999L}). Number of
 permutations passed to \code{vegan::mantel}.}
@@ -128,9 +131,8 @@ ordering strategy passed through to \code{\link{ggNetView}}. One of
 heatmap quadrants to draw, in the same order as \code{env_select}.}
 
 \item{distance}{Numeric (default \code{3}). Offset between the central
-network's outer boundary and the env heatmaps. Positive pushes
-heatmaps outward; \code{0} places them flush; negative values pull
-them inward and may overlap the network.}
+network's outer boundary and the env heatmaps. Must be non-negative.
+Positive values push heatmaps outward; \code{0} places them flush.}
 
 \item{r}{Numeric (default \code{6}). Effective radius for scaling the
 central network.}
@@ -292,6 +294,8 @@ summary (sum / mean) of within-module abundances.
 Parameters that govern the env-env tile correlations and (when
 \code{relation_method = "correlation"}) the module-env link
 correlations: the correlation method and missing-value handling.
+Env-env tile significance uses raw, unadjusted pairwise p-values
+consistently across all display orientations.
 }
 
 \section{Statistics -- Mantel}{

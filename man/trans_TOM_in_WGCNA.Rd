@@ -8,7 +8,9 @@ trans_TOM_in_WGCNA(TOM, mat, threshold = NULL, top_k = NULL)
 }
 \arguments{
 \item{TOM}{matrix
-TOM matrix from WGCNA result}
+TOM matrix from WGCNA result. Named rows and columns are aligned to
+\code{colnames(mat)}; feature ID sets must agree. Unnamed TOM matrices
+retain positional interpretation.}
 
 \item{mat}{matrix
 matrox to WGCNA analysis}

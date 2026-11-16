@@ -38,6 +38,8 @@
 #' Default 20.
 #' @param node_annotation Data frame.
 #' Optional node annotation table, containing metadata such as taxonomy or functional categories.
+#' Conflicting generated node-column names are retained with an
+#' \code{_annotation} suffix (uniquified when necessary).
 #' @param top_modules Integer.
 #' Number of top-ranked modules to retain for downstream visualization or analysis.
 #' @param seed Integer (default = 1115).
@@ -165,7 +167,7 @@ build_graph_from_mat <- function(mat,
     # R and pvalue
     occor.r <- occor$cor
     diag(occor.r) <- 0
-    occor.r[is.na(occor.p) | is.na(occor.r) | occor.p > p.threshold | abs(occor.r) < r.threshold] = 0
+    occor.r[is.na(occor.p) | is.na(occor.r) | occor.p >= p.threshold | abs(occor.r) < r.threshold] = 0
     occor.r[is.na(occor.r)]=0
 
     # create igraph object
@@ -197,7 +199,7 @@ build_graph_from_mat <- function(mat,
     p_mat <- sparcc_pvalue_rcpp(as.matrix(t(mat)), R = sparcc_R, seed = seed)
     p_mat <- adjust_p_matrix(p_mat, proc)
     diag(occor.r) <- 0
-    occor.r[abs(occor.r) < r.threshold | is.na(p_mat) | p_mat > p.threshold] <- 0
+    occor.r[abs(occor.r) < r.threshold | is.na(p_mat) | p_mat >= p.threshold] <- 0
     occor.r[is.na(occor.r)] <- 0
     rownames(occor.r) <- rownames(mat)
     colnames(occor.r) <- rownames(mat)
@@ -214,7 +216,7 @@ build_graph_from_mat <- function(mat,
     # R and pvalue
     occor.r <- occor$r
     diag(occor.r) <- 0
-    occor.r[is.na(occor.p) | is.na(occor.r) | occor.p > p.threshold | abs(occor.r) < r.threshold] = 0
+    occor.r[is.na(occor.p) | is.na(occor.r) | occor.p >= p.threshold | abs(occor.r) < r.threshold] = 0
     occor.r[is.na(occor.r)]=0
 
     # create igraph object
@@ -321,9 +323,7 @@ build_graph_from_mat <- function(mat,
                         Strength = tidygraph::centrality_degree(weights = weight)
                         ) %>%
       tidygraph::arrange(Modularity, desc(Degree)) %>%
-      tidygraph::left_join(node_annotation %>%
-                             purrr::set_names(c("name", colnames(node_annotation)[-1])),
-                           by = "name")
+      .ggnv_join_node_annotation(node_annotation)
   }
 
   return(graph_obj)

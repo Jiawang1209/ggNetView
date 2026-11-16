@@ -1,5 +1,59 @@
 # ggNetView (development version)
 
+## Confirmed function and parameter audit fixes
+
+Public signatures, declared defaults and legacy plotting aliases are retained.
+The following corrections intentionally change affected erroneous results:
+
+* Environmental heatmap significance uses the historical raw p-value policy
+  consistently in every orientation. Block-specific link endpoints prevent
+  duplicate or misplaced connections when selectors overlap. Triple heatmaps
+  align explicit sample IDs and reject ambiguous or mismatched IDs.
+* Default IVI explicitly ignores edge weights. Directed influence and press
+  responses follow source-to-target arcs; explicit community matrices retain
+  responding rows and pressed columns. Directed natural connectivity uses an
+  unweighted undirected union projection, and topology modularity uses an
+  undirected strength projection. Random comparison graphs retain the target
+  graph's directedness.
+* Sample-parallel topology retains the serial caller's RNG kind for seeded
+  per-sample analysis. Zero bootstrap performs no robustness or null draws;
+  undefined estimates are missing. Empty correlation selections retain
+  computable static topology. Sequential future limits/options are scoped and
+  restored. Zi-Pi scores stay attached to the authoritative node IDs.
+* Multi-network plots retain nonzero centered variables. Layout edge endpoints
+  resolve graph vertex identities before joining coordinates, including after
+  node sorting. Rectangle rings cover all four sides; logical `scale = FALSE`
+  no longer collapses star layouts. Ring constructors reject nonpositive or
+  noninteger `node_add` before iteration.
+* Directed module adjacency, unweighted supplied-module graphs, extra edge
+  metadata, active-table-independent node utilities and empty graph inspection
+  work as documented. Conflicting optional annotation columns receive a unique
+  `_annotation` suffix. STRING factor scores convert through their values;
+  named TOM matrices retain feature identity. Absent consensus edges never
+  count as votes, and correlation builders consistently require
+  `p < p.threshold` at the exact boundary. Nonzero top-K ties remain included.
+* Custom node fills, visual grouping, numeric style mappings, numeric group
+  labels, single-node groups, optional jitter/scaling branches, explicit module
+  ordering and magnified custom palettes work without changing their call
+  syntax. Module heatmaps honor explicit network styles while retaining their
+  historical default rendering. Internal module summaries honor
+  `exclude_others = FALSE`.
+  Mapped edge colours are no longer overridden by a NULL constant. Geometry
+  updates preserve annotation names such as `name`, `x`, `id`, `Group`,
+  `scale_v` and `xmid`; conflicts with generated endpoint fields receive a
+  unique `_edge` suffix in the plotting data.
+* SparCC and SPIEC inputs reject missing, nonfinite or negative values before
+  native computation. Materially invalid covariance/precision estimates report
+  backend/lambda diagnostics rather than returning plausible asymmetric
+  matrices. Unsupported B-StARS is rejected explicitly; the reserved
+  `lambda.log` no-op is documented, and full-name `lambda` is forwarded instead
+  of being swallowed by partial argument matching. Valid backend estimates are
+  not replaced or averaged.
+* Invalid Mantel distance names report an error while data-dependent undefined
+  distances retain their missing-result policy. RMT diagnoses undefined
+  correlations before scanning and reports only thresholds actually scored.
+  Export size/default documentation is synchronized with the released API.
+
 ## Compatibility-preserving bug fixes
 
 Existing exported function signatures, argument defaults, legacy plotting

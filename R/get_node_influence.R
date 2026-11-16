@@ -48,6 +48,8 @@
 #'
 #' @seealso [get_network_perturbation()] for structural attacks;
 #'   [press_perturbation()] for the press-perturbation approximation.
+#' @details Directed graph arcs propagate influence from their source to
+#'   their target. The response matrix uses responding rows and source columns.
 #'
 #' @export
 #'
@@ -103,6 +105,9 @@ get_node_influence <- function(
   attr_use <- if (isTRUE(signed) &&
                   "correlation" %in% igraph::edge_attr_names(ig)) "correlation" else "weight"
   W <- as.matrix(igraph::as_adjacency_matrix(ig, attr = attr_use, sparse = FALSE))
+  # igraph adjacency is source-row / target-column; the response solve uses
+  # responding rows and source columns. Symmetric undirected matrices agree.
+  if (igraph::is_directed(ig)) W <- t(W)
   if (!isTRUE(signed)) W <- abs(W)
   W[!is.finite(W)] <- 0
   dimnames(W) <- list(vnames, vnames)

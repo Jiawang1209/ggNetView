@@ -25,7 +25,7 @@ get_info_from_graph <- function(graph_obj){
   node_info2 <- graph_obj %>%
     tidygraph::activate(nodes) %>%
     tidygraph::as_tibble() %>%
-    dplyr::mutate(id = 1:dplyr::n()) %>%
+    dplyr::mutate(id = seq_len(dplyr::n())) %>%
     dplyr::select(name, id)
 
 

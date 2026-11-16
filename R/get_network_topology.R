@@ -8,6 +8,13 @@
 #'   centrality) use unweighted paths for both target and random networks.
 #'   Association strengths are not treated as path lengths. Spectral and
 #'   community summaries retain their existing strength-weight conventions.
+#'   For directed input, modularity alone uses an undirected projection with
+#'   reciprocal strengths summed; other summaries retain their stated path
+#'   conventions. Random comparison graphs retain the target's directedness.
+#'   With \code{bootstrap = 0}, no robustness or random-network simulations
+#'   are performed and their unavailable estimates are returned as missing.
+#'   If correlation thresholds retain no associations, static graph topology
+#'   remains available while correlation-derived estimates are missing.
 #'
 #' @param graph_obj An graph object from build_graph_from_mat or build_graph_from_df.
 #'   The network object to be visualized.
@@ -295,7 +302,7 @@ get_network_topology <- function(graph_obj = NULL,
 
   .rmsimu<-function(netRaw, rm.p.list, sp.ra, abundance.weighted=TRUE,bootstrap=bootstrap){
     t(sapply(rm.p.list,function(x){
-      remains=sapply(1:bootstrap,function(i){
+      remains=sapply(seq_len(bootstrap),function(i){
         .rand.remov.once(netRaw=netRaw, rm.percent=x, sp.ra=sp.ra, abundance.weighted=abundance.weighted)
       })
       remain.mean=mean(remains)
@@ -396,8 +403,15 @@ get_network_topology <- function(graph_obj = NULL,
     eigen_vals <- mean(igraph::eigen_centrality(ig)$vector, na.rm = TRUE)
 
     # modularity
-    fc <- igraph::cluster_fast_greedy(ig)
-    modularity <- igraph::modularity(ig, igraph::membership(fc))
+    # Fast-greedy requires undirected input. Measure this community statistic
+    # on the undirected projection, summing strengths of reciprocal edges.
+    # All directed-capable metrics above/below still receive the original ig.
+    community_graph <- if (igraph::is_directed(ig)) {
+      igraph::as_undirected(ig, mode = "collapse",
+                            edge.attr.comb = list(weight = "sum", "ignore"))
+    } else ig
+    fc <- igraph::cluster_fast_greedy(community_graph)
+    modularity <- igraph::modularity(community_graph, igraph::membership(fc))
 
     # K-core decomposition of graphs
     kcore_vals  <- igraph::coreness(ig)
@@ -463,7 +477,7 @@ get_network_topology <- function(graph_obj = NULL,
   }
 
   # compute
-  if (is.null(mat)) {
+  if (is.null(mat) || bootstrap == 0L || nrow(network.raw) == 0L) {
     Weighted.simu <- data.frame(
       remain.mean = NA,
       remain.sd = NA,
@@ -545,7 +559,7 @@ get_network_topology <- function(graph_obj = NULL,
 
     random_graph <- igraph::sample_gnm(n = igraph::vcount(ig),
                                        m = igraph::ecount(ig),
-                                       directed = FALSE,
+                                       directed = igraph::is_directed(ig),
                                        loops = FALSE)
 
     .get_topology(ig = random_graph) %>%

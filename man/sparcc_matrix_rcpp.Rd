@@ -7,7 +7,8 @@
 sparcc_matrix_rcpp(data, iter = 20, inner_iter = 10, th = 0.1, nthreads = 0L)
 }
 \arguments{
-\item{data}{Numeric matrix. Rows = samples, columns = taxa (ASVs/OTUs).}
+\item{data}{Numeric matrix of finite, nonnegative values. Rows = samples,
+columns = taxa (ASVs/OTUs); at least two rows and two columns are required.}
 
 \item{iter}{Integer. Number of outer iterations (Dirichlet resampling).
 Default 20.}

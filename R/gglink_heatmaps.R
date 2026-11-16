@@ -49,7 +49,8 @@
 #'     test per (spec_block, env_col). See \code{\link{mantel_block_vs_col}}.
 #'   \item \code{"col_vs_col"} (legacy, kept for sensitivity / backwards
 #'     compatibility): each spec column and each env column is reduced to a
-#'     single-column distance matrix; the resulting "Mantel" is mathematically
+#'     single-column Euclidean distance matrix; both distance-method
+#'     arguments are ignored in this legacy mode. The resulting "Mantel" is mathematically
 #'     close to a rank correlation. See \code{\link{mantel_pairwise}}.
 #' }
 #'
@@ -216,6 +217,7 @@
 #'   method used by \code{psych::corr.test} for env-env (the heatmap tiles)
 #'   and, when \code{relation_method = "correlation"}, for spec-env links.
 #'   One of \code{"pearson"}, \code{"kendall"}, \code{"spearman"}.
+#'   Environmental tiles use raw pairwise p-values in every orientation.
 #' @param cor.use Character (default \code{"everything"}). Missing-value
 #'   handling for \code{psych::corr.test}. One of \code{"everything"},
 #'   \code{"all"}, \code{"complete"}, \code{"pairwise"}, \code{"na"}.
@@ -232,10 +234,12 @@
 #' @param spec_dist_method Character (default \code{"bray"}). Dissimilarity
 #'   method (passed to \code{vegan::vegdist}) used to convert the spec
 #'   block into ONE community distance matrix when
-#'   \code{mantel_kind = "block_vs_col"}.
+#'   \code{mantel_kind = "block_vs_col"}. Ignored in legacy
+#'   \code{"col_vs_col"} mode, which uses Euclidean distances.
 #' @param env_dist_method Character (default \code{"euclidean"}). Distance
 #'   method used to convert each env column into its own distance matrix
-#'   under any \code{mantel_kind}.
+#'   when \code{mantel_kind = "block_vs_col"}. Ignored in legacy
+#'   \code{"col_vs_col"} mode, which uses Euclidean distances.
 #' @param mantel.method2 Character (default \code{"pearson"}). Correlation
 #'   coefficient passed to \code{vegan::mantel} as its \code{method}
 #'   argument. One of \code{"pearson"}, \code{"kendall"},
@@ -807,7 +811,7 @@ gglink_heatmaps <- function(
       cor_self_r[upper.tri(cor_self_r)] <- NA
 
       # pvalue
-      cor_self_p <- cor_out_self$p %>% as.data.frame()
+      cor_self_p <- .ggnv_raw_self_p(cor_out_self$p) %>% as.data.frame()
       cor_self_p[upper.tri(cor_self_p)] <- NA
 
       # combine
@@ -858,7 +862,7 @@ gglink_heatmaps <- function(
       cor_self_r[upper.tri(cor_self_r)] <- NA
 
       # pvalue
-      cor_self_p <- cor_out_self$p %>% as.data.frame()
+      cor_self_p <- .ggnv_raw_self_p(cor_out_self$p) %>% as.data.frame()
       cor_self_p[upper.tri(cor_self_p)] <- NA
       # combine
       cor_self_r <- cor_self_r %>%
@@ -907,7 +911,7 @@ gglink_heatmaps <- function(
       cor_self_r[lower.tri(cor_self_r)] <- NA
 
       # pvalue
-      cor_self_p <- cor_out_self$p %>% as.data.frame()
+      cor_self_p <- .ggnv_raw_self_p(cor_out_self$p) %>% as.data.frame()
       cor_self_p[lower.tri(cor_self_p)] <- NA
 
       # combine
@@ -958,7 +962,7 @@ gglink_heatmaps <- function(
       cor_self_r[lower.tri(cor_self_r)] <- NA
 
       # pvalue
-      cor_self_p <- cor_out_self$p %>% as.data.frame()
+      cor_self_p <- .ggnv_raw_self_p(cor_out_self$p) %>% as.data.frame()
       cor_self_p[lower.tri(cor_self_p)] <- NA
 
       # combine
@@ -1504,7 +1508,8 @@ gglink_heatmaps <- function(
     )
 
     df_diag %>%
-      dplyr::transmute(ID, x_to = xy_diag$x, y_to = xy_diag$y)
+      dplyr::transmute(ID, env_block = env_block_names[match(ori, orientation)],
+                       x_to = xy_diag$x, y_to = xy_diag$y)
   }
 
   xy_targets <- purrr::imap_dfr(
@@ -1540,7 +1545,7 @@ gglink_heatmaps <- function(
                     Type = as.character(Type),
                     spec_block = as.character(spec_block)) %>%
       dplyr::left_join(block_xy, by = "spec_block") %>%
-      dplyr::left_join(xy_targets, by = c("Type" = "ID")) %>%
+      dplyr::left_join(xy_targets, by = c("Type" = "ID", "env_block")) %>%
       dplyr::mutate(
         is_sig = .data$Pvalue <= sig_threshold
       )
@@ -1555,18 +1560,17 @@ gglink_heatmaps <- function(
         dplyr::summarise(x = mean(x, na.rm = TRUE),
                          y = mean(y, na.rm = TRUE),
                          .groups = "drop") %>%
-        dplyr::rename(ID = spec_block) %>%
-        dplyr::mutate(ID = as.character(ID))
+        dplyr::mutate(ID = as.character(spec_block))
     } else {
       link_source_xy <- cor_spec_env %>%
-        dplyr::select(ID, x, y) %>%
+        dplyr::select(ID, spec_block, x, y) %>%
         dplyr::mutate(ID = as.character(ID))
     }
 
     cor_spec_env_location <- cor_spec_env_list_out %>%
       dplyr::mutate(ID = as.character(ID), Type = as.character(Type)) %>%
-      dplyr::left_join(link_source_xy, by = "ID") %>%
-      dplyr::left_join(xy_targets, by = c("Type" = "ID")) %>%
+      dplyr::left_join(link_source_xy, by = c("ID", "spec_block")) %>%
+      dplyr::left_join(xy_targets, by = c("Type" = "ID", "env_block")) %>%
       dplyr::mutate(
         is_sig = .data$Pvalue <= sig_threshold
       )

@@ -12,6 +12,8 @@
 #' \code{"modularity3"}, or \code{"modularity"}.
 #' @param node_annotation Data Frame
 #' The annotation file of nodes in network
+#' Conflicting generated node-column names are retained with an
+#' \code{_annotation} suffix (uniquified when necessary).
 #' @param top_modules Integer.
 #' Number of top-ranked modules to select.
 #' @param seed Integer (default = 1115).
@@ -174,9 +176,7 @@ build_graph_from_igraph <- function(igraph,
                         Strength = tidygraph::centrality_degree(weights = weight)
       ) %>%
       tidygraph::arrange(Modularity, desc(Degree)) %>%
-      tidygraph::left_join(node_annotation %>%
-                             purrr::set_names(c("name", colnames(node_annotation)[-1])),
-                           by = "name")
+      .ggnv_join_node_annotation(node_annotation)
   }
 
   return(graph_obj)

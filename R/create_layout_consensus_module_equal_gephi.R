@@ -11,6 +11,7 @@ create_layout_consensus_module_equal_gephi <- function(
     ncol = NULL
 ){
 
+  .ggnv_validate_node_add(node_add)
   orientation <- match.arg(orientation)
   base_angle <- switch(
     orientation,

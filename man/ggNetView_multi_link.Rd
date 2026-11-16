@@ -228,7 +228,7 @@ Shrinkage factor applied to the center points.}
 Intra-module compactness factor for \code{layout = "WGCNA"} only.
 See \code{\link{ggNetView}} for details.  Ignored by other layouts.}
 
-\item{k_nn}{Numeric (default = 8).
+\item{k_nn}{Numeric (default = 12).
 Number of nearest neighbors used to build the local adjacency graph.}
 
 \item{push_others_delta}{Numeric (default = 0).
@@ -240,10 +240,12 @@ Radial offset applied to the "Others" module to slightly}
 - order : modules are distributed by order, applicable to `Bipartite, Tripartite, Quadripartite, Multipartite, Pentapartite Layout`}
 
 \item{group_by}{Character (default = "Modularity").
-Change group for nodes}
+Node column used to group visual module outlines. Biological module overlap
+statistics and cross-network module links continue to use Modularity.}
 
 \item{node_fill}{Character (default = "Modularity").
-Change fill for nodes}
+Node fill: a node column name, or a single fixed colour. Numeric columns
+use a gradient; discrete columns use node_fill_values or the default palette.}
 
 \item{node_fill_values}{Named vector of colors for node/module fill (e.g. \code{c("M1" = "red", "M2" = "blue")}).
 If \code{NULL} (default), uses viridis discrete fill scale

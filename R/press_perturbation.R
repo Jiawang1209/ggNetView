@@ -26,6 +26,9 @@
 #' @param cor_mat Optional numeric matrix. A signed correlation /
 #'   interaction matrix with matching row/col names, used directly instead
 #'   of extracting one from `graph_obj`.
+#'   Matrix rows are responding nodes and columns are pressed nodes. Directed
+#'   graph input is transposed from igraph's source-row convention to this
+#'   response convention; explicit \code{cor_mat} is already in this convention.
 #' @param self_regulation Numeric scalar, or `NULL` (default). The
 #'   diagonal of `A` (intraspecific density dependence; must be negative).
 #'   When `NULL`, it is set automatically to
@@ -92,6 +95,9 @@ press_perturbation <- function(
     if (is.null(vnames)) vnames <- as.character(seq_len(igraph::vcount(ig)))
     attr_use <- if ("correlation" %in% igraph::edge_attr_names(ig)) "correlation" else "weight"
     C <- as.matrix(igraph::as_adjacency_matrix(ig, attr = attr_use, sparse = FALSE))
+    # Community matrices use responding rows / pressed columns. Explicit
+    # cor_mat input already follows that convention and is never transposed.
+    if (igraph::is_directed(ig)) C <- t(C)
     dimnames(C) <- list(vnames, vnames)
   } else {
     C <- as.matrix(cor_mat)

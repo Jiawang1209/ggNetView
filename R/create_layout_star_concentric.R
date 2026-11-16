@@ -11,10 +11,15 @@ create_layout_star_concentric <- function(
     orientation = c("up","down","left","right"),
     angle      = 0
 ){
+  .ggnv_validate_node_add(node_add)
   orientation <- match.arg(orientation)
   base_angle <- switch(orientation,
                        up = 0, right = -pi/2, down = pi, left = pi/2)
   theta_shift <- base_angle + .normalize_angle(angle)
+
+  # The public dispatcher supplies a logical scaling flag. FALSE disables
+  # optional normalization; it must not multiply all ring radii by zero.
+  if (is.logical(scale) && length(scale) == 1L && !is.na(scale)) scale <- 1
 
 
   node_df <- graph_obj %>%

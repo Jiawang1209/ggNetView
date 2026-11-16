@@ -79,7 +79,11 @@ Number of bootstrap/permutation replicates for SparCC p-values (when \code{metho
 Default 20.}
 
 \item{bootstrap}{Numeric  (default = 100).
-Number of bootstrap iterations for stability analysis}
+Number of bootstrap iterations for stability analysis
+Zero disables robustness and random-network simulations; unavailable
+estimates are returned as missing. Random graphs retain the target's
+directedness. Directed modularity uses an undirected projection with
+reciprocal strengths summed; other metrics retain their stated conventions.}
 
 \item{parallel}{Logical (default = FALSE).
 Whether to enable parallel computation.}

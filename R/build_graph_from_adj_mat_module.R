@@ -80,7 +80,7 @@ build_graph_from_adj_mat_module <- function(adjacency_matrix,
 
 
   # create igraph object
-  g <- igraph::graph_from_adjacency_matrix(adjacency_matrix, weighted = TRUE, mode = 'undirected')
+  g <- igraph::graph_from_adjacency_matrix(adjacency_matrix, weighted = TRUE, mode = if (isTRUE(directed)) "directed" else "undirected")
 
   tmp_g <- tidygraph::as_tbl_graph(g) %>%
     tidygraph::left_join(node_annotation %>%

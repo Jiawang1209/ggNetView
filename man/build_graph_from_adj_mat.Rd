@@ -21,7 +21,9 @@ Network community detection (module identification) method.
 Options include "Fast_greedy", "Walktrap", "Edge_betweenness", and "Spinglass".}
 
 \item{node_annotation}{Data frame.
-Optional node annotation table, containing metadata such as taxonomy or functional categories.}
+Optional node annotation table, containing metadata such as taxonomy or functional categories.
+Conflicting generated node-column names are retained with an
+\code{_annotation} suffix (uniquified when necessary).}
 
 \item{top_modules}{Integer.
 Number of top-ranked modules to retain for downstream visualization or analysis.}

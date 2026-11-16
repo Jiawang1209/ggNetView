@@ -17,7 +17,10 @@ constructor. Ignored if `cor_mat` is supplied.}
 
 \item{cor_mat}{Optional numeric matrix. A signed correlation /
 interaction matrix with matching row/col names, used directly instead
-of extracting one from `graph_obj`.}
+of extracting one from `graph_obj`.
+Matrix rows are responding nodes and columns are pressed nodes. Directed
+graph input is transposed from igraph's source-row convention to this
+response convention; explicit \code{cor_mat} is already in this convention.}
 
 \item{self_regulation}{Numeric scalar, or `NULL` (default). The
 diagonal of `A` (intraspecific density dependence; must be negative).

@@ -231,7 +231,12 @@ ggnetview_zipi <- function(nodes_bulk, z_bulk_mat, modularity_col, degree_col,
     check.names = FALSE,
     stringsAsFactors = FALSE
   )
-  zi_pi <- dplyr::left_join(nodes_bulk, out, by = id_col)
+  # Scores were computed in the authoritative IDs/order selected above.
+  # A pre-existing name column may contain display labels, so joining on it
+  # would discard valid scores. Attach by the already aligned IDs instead.
+  zi_pi <- nodes_bulk
+  zi_pi$within_module_connectivities <- out$within_module_connectivities[match(ids, out$name)]
+  zi_pi$among_module_connectivities <- out$among_module_connectivities[match(ids, out$name)]
 
 
   zi_pi$type <- NA_character_

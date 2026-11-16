@@ -10,6 +10,7 @@ create_layout_star <- function(
     orientation = c("up","down","left","right"),
     angle = 0
 ){
+  .ggnv_validate_node_add(node_add)
   orientation <- match.arg(orientation)
   base_angle <- switch(orientation,
                        up = 0, right = -pi/2, down = pi, left = pi/2)

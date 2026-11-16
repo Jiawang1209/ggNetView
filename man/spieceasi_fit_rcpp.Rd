@@ -19,4 +19,12 @@ spieceasi_fit_rcpp(
 \description{
 Fits the SpiecEasi model using fast C++ CLR transformation.
 }
+\details{
+\code{lambda.log} is a reserved legacy argument retained for call
+  compatibility. It has no effect: the \code{huge} backend generates its
+  own logarithmically spaced path; supply explicit \code{lambda} values
+  through \code{...} to control the path. Explicit \code{lambda} is
+  forwarded by its full name rather than partially matching this reserved
+  argument. Only StARS selection is supported.
+}
 \keyword{internal}

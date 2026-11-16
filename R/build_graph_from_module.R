@@ -51,8 +51,12 @@ build_graph_from_module <- function(df,
   g <- igraph::delete_vertices(g, which(igraph::degree(g)==0))
 
 
+  if (is.null(igraph::E(g)$weight)) {
+    igraph::E(g)$weight <- rep(1, igraph::ecount(g))
+  }
   igraph::E(g)$correlation <- igraph::E(g)$weight
   igraph::E(g)$weight <- abs(igraph::E(g)$weight)
+  igraph::E(g)$corr_direction <- ifelse(igraph::E(g)$correlation > 0, "Positive", "Negative")
 
 
 

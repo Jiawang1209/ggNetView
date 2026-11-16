@@ -19,7 +19,10 @@
 #'   interpreted as `from` and `to`** (column names are not enforced).
 #'   An optional `weight` column (any case) is used as edge weight; if no
 #'   `weight`-named column is found and `ncol(edge) >= 3`, the third
-#'   column is used.
+#'   column is used. Parallel-edge weights retain the current igraph
+#'   \code{edge.attr.comb} policy (sum by default). Explicit named metadata
+#'   policies are also honored; unspecified metadata retains its first
+#'   supplied value. Self-loops are removed.
 #' @param directed Logical (default: `FALSE`). Whether edges between nodes
 #'   are directed.
 #' @param module.method Character. Network community detection method.
@@ -143,7 +146,7 @@ build_graph_from_node_edge <- function(node,
   #   `igraph::delete_vertices(g, which(igraph::degree(g) == 0))`
   # The whole point of this two-table interface is that the node table is
   # authoritative and isolated nodes must be retained.
-  g <- igraph::simplify(g)
+  g <- igraph::simplify(g, edge.attr.comb = .ggnv_builder_edge_combination())
 
   # ---- Edge attributes ------------------------------------------------------
   if (is.null(igraph::E(g)$weight)) {
@@ -153,6 +156,8 @@ build_graph_from_node_edge <- function(node,
     igraph::E(g)$correlation <- igraph::E(g)$weight
     igraph::E(g)$weight      <- abs(igraph::E(g)$weight)
   }
+
+  igraph::E(g)$corr_direction <- ifelse(igraph::E(g)$correlation > 0, "Positive", "Negative")
 
   # ---- Module detection -----------------------------------------------------
   # Edge-cluster algorithms can crash on a graph with zero edges. Guard with

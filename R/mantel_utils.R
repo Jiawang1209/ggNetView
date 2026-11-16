@@ -372,7 +372,13 @@ mantel_block_vs_col <- function(spec_df,
     e_mat <- as.matrix(env_df[, k, drop = FALSE])
     d_env <- tryCatch(
       vegan::vegdist(e_mat, method = env_dist_method),
-      error = function(e) NULL
+      error = function(e) {
+        if (grepl("invalid distance method|ambiguous distance method", conditionMessage(e))) {
+          stop("Invalid env_dist_method: ", conditionMessage(e), call. = FALSE)
+        }
+        # Retain the existing NA policy for undefined per-column distances.
+        NULL
+      }
     )
     if (is.null(d_env)) next
     # seed per env column so the permutation p-value is reproducible.
@@ -406,6 +412,7 @@ mantel_block_vs_col <- function(spec_df,
 #' @param module_col Module column name. If missing, falls back to one of
 #'   \code{"Modularity"}, \code{"modularity3"}, \code{"modularity2"}.
 #' @param exclude_others If \code{TRUE}, drop nodes labelled \code{"Others"}.
+#'   Missing module labels are always omitted because they define no module.
 #'
 #' @return Named list. Names are module labels, values are character vectors
 #'   of OTU/node names.
@@ -430,14 +437,13 @@ get_module_members <- function(graph_obj,
   node_names <- as.character(node_df$name)
   modules    <- as.character(node_df[[module_col]])
 
-  if (isTRUE(exclude_others)) {
-    keep <- modules != "Others"
-    node_names <- node_names[keep]
-    modules    <- modules[keep]
-  }
+  # Missing module labels do not define a membership group.
+  keep <- !is.na(modules)
+  if (isTRUE(exclude_others)) keep <- keep & modules != "Others"
+  node_names <- node_names[keep]
+  modules <- modules[keep]
 
   mod_levels <- unique(modules)
-  mod_levels <- mod_levels[mod_levels != "Others"]
   if (length(mod_levels) == 0L) {
     stop("No non-'Others' modules found in graph_obj.", call. = FALSE)
   }

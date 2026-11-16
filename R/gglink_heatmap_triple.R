@@ -15,7 +15,9 @@
 #' An optional \code{annotation} column drives node fill/shape (when absent
 #' it is derived automatically: \code{"Experiment"} for hub nodes,
 #' \code{"Environment"} otherwise).
-#' @param sample_col Character (default = "Sample")
+#' @param sample_col Character (default = "Sample"). IDs must be unique and
+#'   non-missing in both tables, with identical sets. Experiment rows are
+#'   aligned to Environment IDs before correlation.
 #' Column name used as sample ID when input is a data frame or file.
 #' @param delim Character (default = ",")
 #' Delimiter for reading input files.
@@ -115,6 +117,7 @@ gglink_heatmap_triple <- function(
   if (!sample_col %in% colnames(Environment)) {
     stop("`sample_col` not found in Environment.")
   }
+  .ggnv_check_sample_ids(Environment[[sample_col]], 'Environment')
   Environment <- Environment %>%
     tibble::column_to_rownames(var = sample_col)
 
@@ -124,6 +127,7 @@ gglink_heatmap_triple <- function(
   if (!sample_col %in% colnames(Experiment)) {
     stop("`sample_col` not found in Experiment.")
   }
+  .ggnv_check_sample_ids(Experiment[[sample_col]], 'Experiment')
   Experiment <- Experiment %>%
     tibble::column_to_rownames(var = sample_col)
 

@@ -1,8 +1,13 @@
 #' Build a graph object from WGCNA result
 #'
-#' @param wgcna_tom WGCNA TOM matrix.
+#' @param wgcna_tom Long-format TOM edge data frame with \code{from},
+#'   \code{to}, and numeric \code{weight}, as returned by
+#'   [trans_TOM_in_WGCNA()].
 #'
-#' @param module Module data frame
+#' @param module Required precomputed module data frame with unique
+#'   \code{ID} and \code{Module} columns. The legacy \code{NULL} default
+#'   produces an informative error; modules are not inferred. Listed genes
+#'   without incident edges are retained.
 #' @param directed Logical (default: \code{FALSE}).
 #' Whether edges between nodes are directed.
 #' @param seed nteger (default = 1115).
@@ -10,6 +15,8 @@
 #' @param node_annotation Data Frame
 #' The annotation file of nodes in network
 #'
+#' Conflicting generated node-column names are retained with an
+#' \code{_annotation} suffix (uniquified when necessary).
 #' @returns An graph object representing the correlation network.
 #' Node/edge attributes from WGCNA TOM matrix (optionally) module labels.
 #'
@@ -31,6 +38,17 @@ build_graph_from_wgcna <- function(wgcna_tom,
                                    directed = FALSE,
                                    seed = 1115){
 
+  if (!is.data.frame(module) || !all(c("ID", "Module") %in% names(module))) {
+    stop("`module` must be a data frame with ID and Module columns; supply precomputed module assignments.", call. = FALSE)
+  }
+  if (anyNA(module$ID) || anyDuplicated(module$ID)) {
+    stop("`module$ID` must contain unique, non-missing feature IDs.", call. = FALSE)
+  }
+  if (is.matrix(wgcna_tom)) wgcna_tom <- as.data.frame(wgcna_tom)
+  if (!is.data.frame(wgcna_tom) || ncol(wgcna_tom) < 3L ||
+      !"weight" %in% names(wgcna_tom) || !is.numeric(wgcna_tom$weight)) {
+    stop("`wgcna_tom` must be a long-format edge data frame with from, to and numeric weight; use trans_TOM_in_WGCNA() for a TOM matrix.", call. = FALSE)
+  }
   .ggnv_local_seed(seed)
 
   # Build the igraph with `module` as the authoritative vertex list.
@@ -76,9 +94,7 @@ build_graph_from_wgcna <- function(wgcna_tom,
                         Strength = tidygraph::centrality_degree(weights = weight)
       ) %>%
       tidygraph::arrange(Modularity, desc(Degree)) %>%
-      tidygraph::left_join(node_annotation %>%
-                             purrr::set_names(c("name", colnames(node_annotation)[-1])),
-                           by = "name")
+      .ggnv_join_node_annotation(node_annotation)
   }
 
   return(graph_obj)

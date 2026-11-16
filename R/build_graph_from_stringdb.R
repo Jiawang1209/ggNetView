@@ -119,7 +119,9 @@ build_graph_from_stringdb <- function(stringdb,
   # `as.numeric()` on a non-numeric column would normally emit a warning;
   # we suppress here because we re-validate below and surface a cleaner
   # error if the result is unusable.
-  score_vals <- suppressWarnings(as.numeric(df[[score_col]]))
+  score_input <- df[[score_col]]
+  if (is.factor(score_input)) score_input <- as.character(score_input)
+  score_vals <- suppressWarnings(as.numeric(score_input))
   if (all(is.na(score_vals))) {
     stop(sprintf(
       "`%s` cannot be coerced to numeric. Check the column or pick a different `score_col`.",
@@ -239,6 +241,8 @@ build_graph_from_stringdb <- function(stringdb,
     igraph::E(g)$correlation <- igraph::E(g)$weight
     igraph::E(g)$weight      <- abs(igraph::E(g)$weight)
   }
+
+  igraph::E(g)$corr_direction <- ifelse(igraph::E(g)$correlation > 0, "Positive", "Negative")
 
   # ---- Module detection -----------------------------------------------------
   if (igraph::ecount(g) == 0L) {

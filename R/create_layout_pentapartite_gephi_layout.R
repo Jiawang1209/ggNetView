@@ -8,6 +8,7 @@ create_layout_pentapartite_gephi_layout <- function(
     orientation = c("up","down","left","right"),
     angle = 0
 ){
+  .ggnv_validate_node_add(node_add)
   orientation <- match.arg(orientation)
   base_angle <- switch(
     orientation,

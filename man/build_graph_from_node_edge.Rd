@@ -24,7 +24,10 @@ Edge list with at least two columns; the **first two columns are
 interpreted as `from` and `to`** (column names are not enforced).
 An optional `weight` column (any case) is used as edge weight; if no
 `weight`-named column is found and `ncol(edge) >= 3`, the third
-column is used.}
+column is used. Parallel-edge weights retain the current igraph
+\code{edge.attr.comb} policy (sum by default). Explicit named metadata
+policies are also honored; unspecified metadata retains its first
+supplied value. Self-loops are removed.}
 
 \item{directed}{Logical (default: `FALSE`). Whether edges between nodes
 are directed.}

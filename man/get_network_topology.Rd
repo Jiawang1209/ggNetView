@@ -100,6 +100,13 @@ Shortest-path summaries (distance, diameter, betweenness,
   centrality) use unweighted paths for both target and random networks.
   Association strengths are not treated as path lengths. Spectral and
   community summaries retain their existing strength-weight conventions.
+  For directed input, modularity alone uses an undirected projection with
+  reciprocal strengths summed; other summaries retain their stated path
+  conventions. Random comparison graphs retain the target's directedness.
+  With \code{bootstrap = 0}, no robustness or random-network simulations
+  are performed and their unavailable estimates are returned as missing.
+  If correlation thresholds retain no associations, static graph topology
+  remains available while correlation-derived estimates are missing.
 }
 \examples{
 \donttest{

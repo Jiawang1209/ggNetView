@@ -6,6 +6,43 @@
 #' The central species network is always kept at the centre of the canvas.
 #'
 #' @inheritParams gglink_heatmaps
+#' @details This adaptive variant retains its legacy column-to-column
+#'   Mantel calculation: each species and environmental column uses
+#'   Euclidean distances with 999 permutations. It does not expose
+#'   \code{mantel_kind}, distance-method, or permutation-count arguments.
+#'   Link colour maps correlation and link width maps
+#'   \code{-log10(Pvalue)} for all retained links; non-significant links
+#'   are dashed. Environmental tile p-values are raw in every orientation.
+#' @param relation_method Character (default \code{"correlation"}). One of
+#'   \code{"correlation"} or legacy column-to-column \code{"mantel"}; see Details.
+#' @param spec_select Named list (required). Column indices or names for
+#'   each species block; each block is drawn as a central network with
+#'   one node per selected species column.
+#' @param spec_relation Logical (default \code{TRUE}). Whether within-block
+#'   species correlations drive the central network layouts.
+#' @param scale_networks Logical (default \code{TRUE}). Whether to normalize
+#'   every central network to the radius \code{r}.
+#' @param SigLineAlpha Numeric (default \code{0.5}). Transparency of all
+#'   retained species-environment links.
+#' @param distance Numeric (default \code{3}). A single non-negative offset
+#'   between the central network and environmental heatmaps.
+#' @param HeatmapPointFill Character (default \code{"#de77ae"}). A single
+#'   non-empty fill colour used for every environmental diagonal point.
+#' @param CorePointFill Character (default \code{"#41b6c4"}). A single
+#'   non-empty fill colour used for every central species node.
+#' @param drop_nonsig Logical (default \code{FALSE}). If \code{TRUE}, links
+#'   with \code{Pvalue > 0.05} are removed from the plots but retained in
+#'   the returned statistics table.
+#' @param group_layout Character (default \code{"circle"}). One of
+#'   \code{"circle"}, \code{"row"}, \code{"column"}, \code{"square"},
+#'   \code{"diamond"}, \code{"triangle"}, \code{"triangle_down"}, or
+#'   \code{"snake"}.
+#' @param r Numeric (default \code{6}). Radius of the central species networks.
+#' @param SigLineWidth Numeric vector of length 2 (default \code{c(0.5, 2)}).
+#'   Width range mapping \code{-log10(Pvalue)} for all retained links.
+#' @param SigLineColor Character vector of length 2 (default
+#'   \code{c("#fdbb84", "#d7301f")}). Low/high correlation colour endpoints
+#'   for all retained links.
 #'
 #' @returns A list of length 3:
 #' - [[1]]: ggplot object with straight link segments.
@@ -207,7 +244,7 @@ gglink_heatmaps_2 <- function(
       cor_self_r <- cor_out_self$r %>% as.data.frame()
       cor_self_r[upper.tri(cor_self_r)] <- NA
 
-      cor_self_p <- cor_out_self$p %>% as.data.frame()
+      cor_self_p <- .ggnv_raw_self_p(cor_out_self$p) %>% as.data.frame()
       cor_self_p[upper.tri(cor_self_p)] <- NA
 
       cor_self_r <- cor_self_r %>%
@@ -251,7 +288,7 @@ gglink_heatmaps_2 <- function(
       cor_self_r <- cor_out_self$r %>% as.data.frame()
       cor_self_r[upper.tri(cor_self_r)] <- NA
 
-      cor_self_p <- cor_out_self$p %>% as.data.frame()
+      cor_self_p <- .ggnv_raw_self_p(cor_out_self$p) %>% as.data.frame()
       cor_self_p[upper.tri(cor_self_p)] <- NA
 
       cor_self_r <- cor_self_r %>%
@@ -296,7 +333,7 @@ gglink_heatmaps_2 <- function(
       cor_self_r <- cor_out_self$r %>% as.data.frame()
       cor_self_r[lower.tri(cor_self_r)] <- NA
 
-      cor_self_p <- cor_out_self$p %>% as.data.frame()
+      cor_self_p <- .ggnv_raw_self_p(cor_out_self$p) %>% as.data.frame()
       cor_self_p[lower.tri(cor_self_p)] <- NA
 
       cor_self_r <- cor_self_r %>%
@@ -341,7 +378,7 @@ gglink_heatmaps_2 <- function(
       cor_self_r <- cor_out_self$r %>% as.data.frame()
       cor_self_r[lower.tri(cor_self_r)] <- NA
 
-      cor_self_p <- cor_out_self$p %>% as.data.frame()
+      cor_self_p <- .ggnv_raw_self_p(cor_out_self$p) %>% as.data.frame()
       cor_self_p[lower.tri(cor_self_p)] <- NA
 
       cor_self_r <- cor_self_r %>%
@@ -653,7 +690,7 @@ gglink_heatmaps_2 <- function(
   }
 
   if (n_spec == 1L) {
-    cor_spec_env <- layout_list[[1L]] %>% dplyr::select(ID, x, y)
+    cor_spec_env <- layout_list[[1L]] %>% dplyr::select(ID, x, y, spec_block)
   } else {
     anchors_df <- .compute_anchors(n_spec, group_layout, anchor_dist, nrow, ncol)
     n_nodes <- vapply(layout_list, function(x) base::nrow(x), integer(1))
@@ -681,7 +718,7 @@ gglink_heatmaps_2 <- function(
         ly_df <- ly_df %>%
           dplyr::mutate(x = x * scale_j + ax, y = y * scale_j + ay)
       }
-      cor_spec_env_parts[[j]] <- ly_df %>% dplyr::select(ID, x, y)
+      cor_spec_env_parts[[j]] <- ly_df %>% dplyr::select(ID, x, y, spec_block)
     }
     cor_spec_env <- do.call(rbind, cor_spec_env_parts)
   }
@@ -772,7 +809,8 @@ gglink_heatmaps_2 <- function(
     )
 
     df_diag %>%
-      dplyr::transmute(ID, x_to = xy_diag$x, y_to = xy_diag$y)
+      dplyr::transmute(ID, env_block = env_block_names[match(ori, orientation)],
+                       x_to = xy_diag$x, y_to = xy_diag$y)
   }
 
   xy_targets <- purrr::imap_dfr(
@@ -786,8 +824,8 @@ gglink_heatmaps_2 <- function(
 
   cor_spec_env_location <- cor_spec_env_list_out %>%
     dplyr::mutate(ID = as.character(ID), Type = as.character(Type)) %>%
-    dplyr::left_join(cor_spec_env, by = "ID") %>%
-    dplyr::left_join(xy_targets, by = c("Type" = "ID")) %>%
+    dplyr::left_join(cor_spec_env, by = c("ID", "spec_block")) %>%
+    dplyr::left_join(xy_targets, by = c("Type" = "ID", "env_block")) %>%
     dplyr::mutate(
       line_type = dplyr::if_else(.data$Pvalue <= 0.05, "solid", "dashed")
     )

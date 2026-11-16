@@ -406,7 +406,11 @@ Used by \code{ggnetview_modularity_heatmaps()} for coordinate alignment.}
 \item{return_layout}{Logical (default = FALSE).
 When TRUE, return a list with \verb{$plot} (ggplot) and \verb{$layout_data}
 (\code{graph_ly_final}, \code{graph_obj}, \code{ggplot_data}, \code{module_centroids}) for
-downstream use (e.g. adding heatmaps and links).}
+downstream use (e.g. adding heatmaps and links).
+In edge plotting data, \code{from_id}, \code{from_x}, \code{from_y}, \code{to_id}, \code{to_x}
+and \code{to_y} are generated endpoint fields. Conflicting supplied edge
+attributes are retained with a unique \verb{_edge} suffix. Other edge
+metadata and supplied node \code{id} values are preserved.}
 
 \item{fill.by, color.by, shape, pointsize, pointalpha, pointstroke, fill, color, jitter, jitter_sd, pointlabel, pointlabelsize, nodelabsize, ring_n, plot_line, linecolor, mapping_line, linealpha, curve, curvature, label, labelsize, labelsegmentsize, labelsegmentalpha, label_layout, label_wrap_width, label_outer_pad, add_outer, q_outer, expand_outer, bandwidth_scale, outerwidth, outerlinetype, outeralpha, add_group_outer, add_group_outer_expand, add_group_outer_color, add_group_outer_fill, add_group_outer_fill_alpha, add_group_outer_linetype, add_group_outer_linewidth, layout.module, group.by, remove, dropOthers}{\lifecycle{deprecated} Old argument names kept for backward
 compatibility; see the \emph{Deprecated arguments} section for the new name

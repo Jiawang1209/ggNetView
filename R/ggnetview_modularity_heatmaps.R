@@ -51,7 +51,7 @@ get_module_eigengene <- function(otu_mat,
   }
 
   mod_levels <- unique(modules)
-  mod_levels <- mod_levels[mod_levels != "Others"]
+  if (exclude_others) mod_levels <- mod_levels[mod_levels != "Others"]
   if (length(mod_levels) == 0) {
     stop("No non-Others modules found in graph_obj.", call. = FALSE)
   }
@@ -123,7 +123,7 @@ get_module_abundance <- function(otu_mat,
   }
 
   mod_levels <- unique(modules)
-  mod_levels <- mod_levels[mod_levels != "Others"]
+  if (exclude_others) mod_levels <- mod_levels[mod_levels != "Others"]
 
   ab_list <- list()
   for (mod in mod_levels) {
@@ -249,6 +249,8 @@ get_module_abundance <- function(otu_mat,
 #' Parameters that govern the env-env tile correlations and (when
 #' \code{relation_method = "correlation"}) the module-env link
 #' correlations: the correlation method and missing-value handling.
+#' Env-env tile significance uses raw, unadjusted pairwise p-values
+#' consistently across all display orientations.
 #'
 #' @param relation_method Character (default \code{"correlation"}). One of
 #'   \code{"correlation"} or \code{"mantel"}.
@@ -275,10 +277,13 @@ get_module_abundance <- function(otu_mat,
 #' @param spec_dist_method Character (default \code{"bray"}). Dissimilarity
 #'   method (\code{vegan::vegdist}) used to convert a module's OTU
 #'   sub-matrix into ONE community distance matrix when
-#'   \code{mantel_kind = "block_vs_col"}.
+#'   \code{mantel_kind = "block_vs_col"}. Ignored by the legacy
+#'   \code{"col_vs_col"} path, which uses Euclidean distances.
 #' @param env_dist_method Character (default \code{"euclidean"}). Distance
 #'   method (\code{vegan::vegdist}) used to convert each env column into
-#'   its own distance matrix when \code{relation_method = "mantel"}.
+#'   its own distance matrix when \code{relation_method = "mantel"} and
+#'   \code{mantel_kind = "block_vs_col"}. Ignored by the legacy
+#'   \code{"col_vs_col"} path, which uses Euclidean distances.
 #' @param permutations Integer (default \code{999L}). Number of
 #'   permutations passed to \code{vegan::mantel}.
 #' @param mantel.seed Integer (default \code{1115}). Seed forwarded to the
@@ -302,9 +307,8 @@ get_module_abundance <- function(otu_mat,
 #' choices forwarded to \code{ggNetView()}.
 #'
 #' @param distance Numeric (default \code{3}). Offset between the central
-#'   network's outer boundary and the env heatmaps. Positive pushes
-#'   heatmaps outward; \code{0} places them flush; negative values pull
-#'   them inward and may overlap the network.
+#'   network's outer boundary and the env heatmaps. Must be non-negative.
+#'   Positive values push heatmaps outward; \code{0} places them flush.
 #' @param r Numeric (default \code{6}). Effective radius for scaling the
 #'   central network.
 #' @param HeatmapScale Numeric (default \code{1}). Global scale for the
@@ -718,7 +722,7 @@ ggnetview_modularity_heatmaps <- function(
     ori <- orientation[i]
     cor_out_self <- psych::corr.test(env_list[[i]], use = cor.use, method = cor.method)
     cor_self_r <- cor_out_self$r %>% as.data.frame()
-    cor_self_p <- cor_out_self$p %>% as.data.frame()
+    cor_self_p <- .ggnv_raw_self_p(cor_out_self$p) %>% as.data.frame()
 
     if (ori %in% c("top_right", "bottom_right")) {
       cor_self_r[upper.tri(cor_self_r)] <- NA
@@ -799,7 +803,8 @@ ggnetview_modularity_heatmaps <- function(
     )
 
     df_diag %>%
-      dplyr::transmute(ID, x_to = xy_diag$x, y_to = xy_diag$y)
+      dplyr::transmute(ID, env_block = env_block_names[match(ori, orientation)],
+                       x_to = xy_diag$x, y_to = xy_diag$y)
   }
 
   if (lifecycle::is_present(layout.module)) {
@@ -844,7 +849,30 @@ ggnetview_modularity_heatmaps <- function(
     gv_call_args$nrow <- ggnetview_args$nrow
     gv_call_args$ncol <- ggnetview_args$ncol
   }
+  if (is.null(ggnetview_args$node_size_range)) ggnetview_args$node_size_range <- NULL
   gv_formals <- names(formals(ggNetView))
+  # Reuse ggNetView's renderer whenever an appearance option is supplied.
+  # The wrapper's historical no-option network uses fixed size-3 points;
+  # preserve that default while allowing an explicit range to map Degree.
+  appearance_args <- c(grep("^(node_|edge_)", gv_formals, value = TRUE),
+                       "show_edges", "group_by", "hide_others",
+                       "module_label_layout", "module_label_wrap", "module_label_pad")
+  reuse_network_render <- any(names(ggnetview_args) %in% appearance_args)
+  forwarded <- ggnetview_args[intersect(names(ggnetview_args), gv_formals)]
+  gv_call_args <- utils::modifyList(gv_call_args, forwarded, keep.null = TRUE)
+  if (reuse_network_render) {
+    if (!"node_size" %in% names(ggnetview_args)) {
+      gv_call_args$node_size <- if ("node_size_range" %in% names(ggnetview_args)) "Degree" else 3
+    }
+    if (!"node_alpha" %in% names(ggnetview_args)) gv_call_args$node_alpha <- 0.9
+    if (!"node_stroke" %in% names(ggnetview_args)) gv_call_args$node_stroke <- 0.5
+  }
+  use_network_module_labels <- reuse_network_render &&
+    any(names(ggnetview_args) %in% c("group_by", "module_label_layout", "module_label_wrap", "module_label_pad"))
+  gv_call_args$module_label <- if (use_network_module_labels) {
+    if ("module_label" %in% names(ggnetview_args)) ggnetview_args$module_label else TRUE
+  } else FALSE
+  gv_call_args$return_layout <- TRUE
   gv_call_args <- gv_call_args[names(gv_call_args) %in% gv_formals]
 
   gv_out <- do.call(ggNetView, gv_call_args)
@@ -924,7 +952,7 @@ ggnetview_modularity_heatmaps <- function(
   cor_spec_env_location <- cor_spec_env_list_out %>%
     dplyr::mutate(ID = as.character(ID), Type = as.character(Type)) %>%
     dplyr::left_join(module_centroids, by = "ID") %>%
-    dplyr::left_join(xy_targets, by = c("Type" = "ID")) %>%
+    dplyr::left_join(xy_targets, by = c("Type" = "ID", "env_block" = "env_block")) %>%
     dplyr::mutate(line_type = dplyr::if_else(.data$Pvalue <= 0.05, "solid", "dashed"))
 
   link_df <- cor_spec_env_location %>%
@@ -1030,8 +1058,10 @@ ggnetview_modularity_heatmaps <- function(
     env_cor_self_list[orientation],
     ~ .compute_y_range(.x, .y, k_gap, length_dist, side_anchor, heatmap_step)
   )
-  y_top_all <- max(y_ranges$ymax[y_ranges$orientation %in% c("top_right", "top_left")], na.rm = TRUE)
-  y_bottom_all <- min(y_ranges$ymin[y_ranges$orientation %in% c("bottom_right", "bottom_left")], na.rm = TRUE)
+  top_ranges <- y_ranges$ymax[y_ranges$orientation %in% c("top_right", "top_left")]
+  bottom_ranges <- y_ranges$ymin[y_ranges$orientation %in% c("bottom_right", "bottom_left")]
+  y_top_all <- if (length(top_ranges)) max(top_ranges, na.rm = TRUE) else -Inf
+  y_bottom_all <- if (length(bottom_ranges)) min(bottom_ranges, na.rm = TRUE) else Inf
 
   packs <- purrr::imap(
     env_cor_self_list[orientation],
@@ -1098,6 +1128,7 @@ ggnetview_modularity_heatmaps <- function(
   add_group_outer <- isTRUE(ggnetview_args$network_outline)
   label_arg <- if ("module_label" %in% names(ggnetview_args)) ggnetview_args$module_label else TRUE
   show_module_label <- isTRUE(label_arg) || (is.character(label_arg) && length(label_arg) == 1 && nchar(trimws(label_arg)) > 0)
+  if (use_network_module_labels) show_module_label <- FALSE
   module_label_prefix <- if (is.character(label_arg) && length(label_arg) == 1) trimws(label_arg) else "Modularity"
   if (identical(module_label_prefix, "")) module_label_prefix <- "Modularity"
   labelsize <- if (!is.null(ggnetview_args$module_label_size)) as.numeric(ggnetview_args$module_label_size) else 10
@@ -1136,90 +1167,101 @@ ggnetview_modularity_heatmaps <- function(
   outerlinetype <- if (!is.null(ggnetview_args$module_outline_linetype)) ggnetview_args$module_outline_linetype else 2
   outeralpha <- if (!is.null(ggnetview_args$module_outline_alpha)) as.numeric(ggnetview_args$module_outline_alpha) else 0.5
 
-  p0 <- p_heatmaps +
-    ggnewscale::new_scale_fill() +
-    ggnewscale::new_scale_color()
-  p0 <- p0 +
-    ggplot2::geom_segment(
-      data = edge_plot_df,
-      ggplot2::aes(x = from_x, y = from_y, xend = to_x, yend = to_y),
-      alpha = 0.25,
-      colour = "grey70"
-    )
-
-  if (add_group_outer && nrow(node_plot_df) > 0) {
-    group_circle_df <- node_plot_df %>% dplyr::mutate(.group_outer = 1L)
-    circle_n_grp <- max(40, min(300, as.integer(round(8 * sqrt(nrow(group_circle_df))))))
-    fill_grp <- if (!is.null(ggnetview_args$network_outline_fill) && length(ggnetview_args$network_outline_fill) > 0)
-      ggnetview_args$network_outline_fill[1L] else NA
-    alpha_grp <- if (is.na(fill_grp)) 1 else
-      if (!is.null(ggnetview_args$network_outline_fill_alpha)) ggnetview_args$network_outline_fill_alpha else 0.2
-    p0 <- p0 +
-      ggforce::geom_mark_circle(
-        data = group_circle_df,
-        mapping = ggplot2::aes(x = x, y = y, group = .group_outer),
-        fill = fill_grp,
-        alpha = alpha_grp,
-        color = if (!is.null(ggnetview_args$network_outline_color)) ggnetview_args$network_outline_color else "grey50",
-        linetype = if (!is.null(ggnetview_args$network_outline_linetype)) ggnetview_args$network_outline_linetype else 1,
-        linewidth = if (!is.null(ggnetview_args$network_outline_width)) ggnetview_args$network_outline_width else 0.5,
-        n = circle_n_grp,
-        expand = grid::unit(if (!is.null(ggnetview_args$network_outline_expand)) ggnetview_args$network_outline_expand else 2, "mm")
-      )
-  }
-
-  if (add_outer) {
-    maskTable <- generateMask_ggnetview(
-      dims = graph_ly_scaled[, c("x", "y")],
-      clusters = graph_ly_scaled$Modularity,
-      q = q_outer,
-      expand = expand_outer,
-      bandwidth_scale = bandwidth_scale,
-      method = outline_method
-    )
-    if (nrow(maskTable) > 0L) {
-      maskTable <- maskTable %>%
-        dplyr::mutate(cluster = factor(cluster, levels = levels(graph_ly_scaled$Modularity), ordered = TRUE))
-      mask_classes <- levels(maskTable$cluster)
-      fill_scale_mask <- if (!is.null(ggnetview_args$node_fill_values)) {
-        ggplot2::scale_fill_manual(values = ggnetview_args$node_fill_values, guide = "none")
-      } else {
-        scale_fill_ggnetview(mask_classes, guide = "none")
-      }
-      color_scale_mask <- if (!is.null(ggnetview_args$node_fill_values)) {
-        ggplot2::scale_color_manual(values = ggnetview_args$node_fill_values, guide = "none")
-      } else {
-        scale_color_ggnetview(mask_classes, guide = "none")
-      }
-      p0 <- p0 +
-        ggnewscale::new_scale_fill() +
-        ggnewscale::new_scale_color() +
-        ggplot2::geom_polygon(
-          data = maskTable %>% dplyr::filter(cluster != "Others"),
-          mapping = ggplot2::aes(x = x, y = y,
-                                 group = interaction(cluster, polygon_id),
-                                 fill = cluster, color = cluster),
-          linewidth = outerwidth,
-          linetype = outerlinetype,
-          alpha = outeralpha,
-          show.legend = FALSE
-        ) +
-        fill_scale_mask +
-        color_scale_mask +
-        ggnewscale::new_scale_fill() +
-        ggnewscale::new_scale_color()
+  if (reuse_network_render) {
+    p0 <- gv_out$plot + ggplot2::labs(title = NULL)
+    for (i in seq_along(packs)) {
+      p0 <- p0 + ggnewscale::new_scale_fill()
+      p0 <- .add_quadrant_layers(p0, packs[[i]], idx = i, pal_low, pal_high)
     }
-  }
+  } else {
+    p0 <- p_heatmaps +
+      ggnewscale::new_scale_fill() +
+      ggnewscale::new_scale_color()
+    p0 <- p0 +
+      ggplot2::geom_segment(
+        data = edge_plot_df,
+        ggplot2::aes(x = from_x, y = from_y, xend = to_x, yend = to_y),
+        alpha = 0.25,
+        colour = "grey70"
+      )
 
-  p0 <- p0 +
-    ggplot2::geom_point(
-      data = node_plot_df,
-      ggplot2::aes(x = x, y = y, fill = Modularity),
-      shape = 21,
-      size = 3,
-      alpha = 0.9
-    ) +
-    fill_scale_net
+    if (add_group_outer && nrow(node_plot_df) > 0) {
+      group_circle_df <- node_plot_df %>% dplyr::mutate(.group_outer = 1L)
+      circle_n_grp <- max(40, min(300, as.integer(round(8 * sqrt(nrow(group_circle_df))))))
+      fill_grp <- if (!is.null(ggnetview_args$network_outline_fill) && length(ggnetview_args$network_outline_fill) > 0)
+        ggnetview_args$network_outline_fill[1L] else NA
+      alpha_grp <- if (is.na(fill_grp)) 1 else
+        if (!is.null(ggnetview_args$network_outline_fill_alpha)) ggnetview_args$network_outline_fill_alpha else 0.2
+      p0 <- p0 +
+        ggforce::geom_mark_circle(
+          data = group_circle_df,
+          mapping = ggplot2::aes(x = x, y = y, group = .group_outer),
+          fill = fill_grp,
+          alpha = alpha_grp,
+          color = if (!is.null(ggnetview_args$network_outline_color)) ggnetview_args$network_outline_color else "grey50",
+          linetype = if (!is.null(ggnetview_args$network_outline_linetype)) ggnetview_args$network_outline_linetype else 1,
+          linewidth = if (!is.null(ggnetview_args$network_outline_width)) ggnetview_args$network_outline_width else 0.5,
+          n = circle_n_grp,
+          expand = grid::unit(if (!is.null(ggnetview_args$network_outline_expand)) ggnetview_args$network_outline_expand else 2, "mm")
+        )
+    }
+
+    if (add_outer) {
+      maskTable <- generateMask_ggnetview(
+        dims = graph_ly_scaled[, c("x", "y")],
+        clusters = graph_ly_scaled$Modularity,
+        q = q_outer,
+        expand = expand_outer,
+        bandwidth_scale = bandwidth_scale,
+        method = outline_method
+      )
+      if (nrow(maskTable) > 0L) {
+        maskTable <- maskTable %>%
+          dplyr::mutate(cluster = factor(cluster, levels = levels(graph_ly_scaled$Modularity), ordered = TRUE))
+        mask_classes <- levels(maskTable$cluster)
+        fill_scale_mask <- if (!is.null(ggnetview_args$node_fill_values)) {
+          ggplot2::scale_fill_manual(values = ggnetview_args$node_fill_values, guide = "none")
+        } else {
+          scale_fill_ggnetview(mask_classes, guide = "none")
+        }
+        color_scale_mask <- if (!is.null(ggnetview_args$node_fill_values)) {
+          ggplot2::scale_color_manual(values = ggnetview_args$node_fill_values, guide = "none")
+        } else {
+          scale_color_ggnetview(mask_classes, guide = "none")
+        }
+        p0 <- p0 +
+          ggnewscale::new_scale_fill() +
+          ggnewscale::new_scale_color() +
+          ggplot2::geom_polygon(
+            data = maskTable %>% dplyr::filter(cluster != "Others"),
+            mapping = ggplot2::aes(x = x, y = y,
+                                   group = interaction(cluster, polygon_id),
+                                   fill = cluster, color = cluster),
+            linewidth = outerwidth,
+            linetype = outerlinetype,
+            alpha = outeralpha,
+            show.legend = FALSE
+          ) +
+          fill_scale_mask +
+          color_scale_mask +
+          ggnewscale::new_scale_fill() +
+          ggnewscale::new_scale_color()
+      }
+    }
+
+    p0 <- p0 +
+      ggplot2::geom_point(
+        data = node_plot_df,
+        ggplot2::aes(x = x, y = y, fill = Modularity),
+        shape = 21,
+        size = 3,
+        alpha = 0.9
+      ) +
+      fill_scale_net
+
+  }
+  # Significance link scales must not overwrite mapped network edge scales.
+  p0 <- p0 + ggnewscale::new_scale("linewidth") + ggnewscale::new_scale("linetype")
 
   p1 <- p0 +
     ggnewscale::new_scale_color() +

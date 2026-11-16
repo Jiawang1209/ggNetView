@@ -75,7 +75,7 @@
 #' @param inner_shrink Numeric (default = 1).
 #' Intra-module compactness factor for \code{layout = "WGCNA"} only.
 #' See \code{\link{ggNetView}} for details.  Ignored by other layouts.
-#' @param k_nn Numeric (default = 8).
+#' @param k_nn Numeric (default = 12).
 #' Number of nearest neighbors used to build the local adjacency graph.
 #' @param push_others_delta Numeric (default = 0).
 #' Radial offset applied to the "Others" module to slightly
@@ -84,9 +84,11 @@
 #' - adjacent : modules are positioned close to each other, minimizing inter-module gaps.
 #' - order : modules are distributed by order, applicable to `Bipartite, Tripartite, Quadripartite, Multipartite, Pentapartite Layout`
 #' @param group_by Character (default = "Modularity").
-#' Change group for nodes
+#' Node column used to group visual module outlines. Biological module overlap
+#' statistics and cross-network module links continue to use Modularity.
 #' @param node_fill Character (default = "Modularity").
-#' Change fill for nodes
+#' Node fill: a node column name, or a single fixed colour. Numeric columns
+#' use a gradient; discrete columns use node_fill_values or the default palette.
 #' @param node_fill_values Named vector of colors for node/module fill (e.g. \code{c("M1" = "red", "M2" = "blue")}).
 #' If \code{NULL} (default), uses viridis discrete fill scale
 #' (\code{scale_fill_viridis_d});
@@ -522,7 +524,7 @@ ggNetView_multi_link <- function(mat = NULL,
         comparisons_groups <- lapply(comparisons_groups, function(x) gsub("_", "-", as.character(x), fixed = TRUE))
       }
     }
-    valid_groups <- unique(group_info$Group)
+    valid_groups <- unique(as.character(group_info$Group))
   }
 
   if (!is.logical(comparisons) || length(comparisons) != 1 || is.na(comparisons)) {
@@ -712,7 +714,7 @@ ggNetView_multi_link <- function(mat = NULL,
         dplyr::select(all_of(group_info_sub$Sample)) %>%
         tibble::rownames_to_column(var = "ID") %>%
         dplyr::rowwise() %>%
-        dplyr::mutate(sum = sum(dplyr::c_across(where(is.numeric)))) %>%
+        dplyr::mutate(sum = any(dplyr::c_across(where(is.numeric)) != 0)) %>%
         dplyr::ungroup() %>%
         dplyr::filter(sum != 0) %>%
         dplyr::select(-sum) %>%
@@ -1165,39 +1167,31 @@ ggNetView_multi_link <- function(mat = NULL,
   if (isTRUE(scale_groups)) {
 
     for (i in seq_along(names(graph_info))) {
-      graph_info[[i]]$ggplot_node_df <- graph_info[[i]]$ggplot_node_df %>%
-        dplyr::mutate(Group = names(graph_info)[i]) %>%
-        # dplyr::select(name, x, y, Group) %>%
-        dplyr::mutate(
-          ymin = min(y),
-          ymax = max(y),
-          xmin = min(x),
-          xmax = max(x),
-          xmind = (max(x) + min(x)) / 2,
-          ymind = (max(y) + min(y)) / 2,
-          scale_v = max(xmax - xmin, ymax - ymin),
-          x = (x - xmind)/scale_v,
-          y = (y - ymind)/scale_v
-        ) %>%
-        dplyr::mutate(
-          x = x + anchors_df[i,1],
-          y = y + anchors_df[i,2]
-        )
+      node_data <- graph_info[[i]]$ggplot_node_df
+      xmin_group <- min(node_data$x); xmax_group <- max(node_data$x)
+      ymin_group <- min(node_data$y); ymax_group <- max(node_data$y)
+      xmid_group <- (xmax_group + xmin_group) / 2
+      ymid_group <- (ymax_group + ymin_group) / 2
+      group_scale <- max(xmax_group - xmin_group, ymax_group - ymin_group,
+                         .Machine$double.eps)
+      # Retain historical diagnostic columns when available, but never let
+      # temporary scaling values replace supplied annotation columns.
+      node_details <- list(Group = names(graph_info)[i],
+        ymin = ymin_group, ymax = ymax_group, xmin = xmin_group, xmax = xmax_group,
+        xmind = xmid_group, ymind = ymid_group, scale_v = group_scale)
+      for (field in setdiff(names(node_details), names(node_data))) {
+        node_data[[field]] <- node_details[[field]]
+      }
+      node_data$x <- (node_data$x - xmid_group) / group_scale + anchors_df[i, 1]
+      node_data$y <- (node_data$y - ymid_group) / group_scale + anchors_df[i, 2]
+      graph_info[[i]]$ggplot_node_df <- node_data
 
-      graph_info[[i]]$ggplot_edge_df <- graph_info[[i]]$ggplot_edge_df %>%
-        dplyr::mutate(xmid = unique(graph_info[[i]]$ggplot_node_df$xmind),
-                      ymid = unique(graph_info[[i]]$ggplot_node_df$ymind),
-                      scale_v = unique(graph_info[[i]]$ggplot_node_df$scale_v),
-                      from_x = (from_x - xmid)/scale_v,
-                      from_y = (from_y - ymid)/scale_v,
-                      to_x = (to_x - xmid)/scale_v,
-                      to_y = (to_y - ymid)/scale_v) %>%
-        dplyr::mutate(
-          from_x = from_x + anchors_df[i,1],
-          from_y = from_y + anchors_df[i,2],
-          to_x = to_x + anchors_df[i,1],
-          to_y = to_y + anchors_df[i,2]
-        )
+      edge_data <- graph_info[[i]]$ggplot_edge_df
+      edge_details <- list(xmid = xmid_group, ymid = ymid_group, scale_v = group_scale)
+      for (field in setdiff(names(edge_details), names(edge_data))) {
+        edge_data[[field]] <- edge_details[[field]]
+      }
+      graph_info[[i]]$ggplot_edge_df <- .ggnv_refresh_edge_positions(edge_data, node_data)
 
     }
     # node_jitter TRUE
@@ -1209,18 +1203,8 @@ ggNetView_multi_link <- function(mat = NULL,
             y = y + stats::rnorm(dplyr::n(), mean = 0, sd = node_jitter_sd)
           )
 
-        graph_info[[i]]$ggplot_edge_df <- graph_info[[i]]$ggplot_edge_df %>%
-          dplyr::select(from, to, weight, correlation, corr_direction, from_id, to_id) %>%
-          dplyr::left_join(graph_info[[i]]$ggplot_node_df %>%
-                             dplyr::select(name, x, y),
-                           by = c("from_id" = "name")) %>%
-          dplyr::rename(from_x = x,
-                        from_y = y) %>%
-          dplyr::left_join(graph_info[[i]]$ggplot_node_df %>%
-                             dplyr::select(name, x, y),
-                           by = c("to_id" = "name")) %>%
-          dplyr::rename(to_x = x,
-                        to_y = y)
+        graph_info[[i]]$ggplot_edge_df <- .ggnv_refresh_edge_positions(
+          graph_info[[i]]$ggplot_edge_df, graph_info[[i]]$ggplot_node_df)
       }
     }
   }
@@ -1233,18 +1217,8 @@ ggNetView_multi_link <- function(mat = NULL,
           y = y + anchors_df[i,2]
         )
 
-      graph_info[[i]]$ggplot_edge_df <- graph_info[[i]]$ggplot_edge_df %>%
-        dplyr::select(from, to, weight, correlation, corr_direction, from_id, to_id) %>%
-        dplyr::left_join(graph_info[[i]]$ggplot_node_df %>%
-                           dplyr::select(name, x, y),
-                         by = c("from_id" = "name")) %>%
-        dplyr::rename(from_x = x,
-                      from_y = y) %>%
-        dplyr::left_join(graph_info[[i]]$ggplot_node_df %>%
-                           dplyr::select(name, x, y),
-                         by = c("to_id" = "name")) %>%
-        dplyr::rename(to_x = x,
-                      to_y = y)
+      graph_info[[i]]$ggplot_edge_df <- .ggnv_refresh_edge_positions(
+          graph_info[[i]]$ggplot_edge_df, graph_info[[i]]$ggplot_node_df)
 
     # node_jitter TRUE
     if (isTRUE(node_jitter)) {
@@ -1255,18 +1229,8 @@ ggNetView_multi_link <- function(mat = NULL,
             y = y + stats::rnorm(dplyr::n(), mean = 0, sd = node_jitter_sd)
           )
 
-        graph_info[[i]]$ggplot_edge_df <- graph_info[[i]]$ggplot_edge_df %>%
-          dplyr::select(from, to, weight, correlation, corr_direction, from_id, to_id) %>%
-          dplyr::left_join(graph_info[[i]]$ggplot_node_df %>%
-                             dplyr::select(name, x, y),
-                           by = c("from_id" = "name")) %>%
-          dplyr::rename(from_x = x,
-                        from_y = y) %>%
-          dplyr::left_join(graph_info[[i]]$ggplot_node_df %>%
-                             dplyr::select(name, x, y),
-                           by = c("to_id" = "name")) %>%
-          dplyr::rename(to_x = x,
-                        to_y = y)
+        graph_info[[i]]$ggplot_edge_df <- .ggnv_refresh_edge_positions(
+          graph_info[[i]]$ggplot_edge_df, graph_info[[i]]$ggplot_node_df)
        }
      }
     }
@@ -1282,39 +1246,28 @@ ggNetView_multi_link <- function(mat = NULL,
   p <- ggplot()
 
   add_inner_link_geom <- function(edge_data, mapping_obj, color_fixed = NULL) {
+    make_geom <- function(geom, data = edge_data, curvature = NULL) {
+      params <- list(data = data, mapping = mapping_obj, alpha = edge_alpha)
+      if (!is.null(color_fixed)) params$colour <- color_fixed
+      if (!is.null(curvature)) params$curvature <- curvature
+      do.call(geom, params)
+    }
     if (!isTRUE(edge_curve)) {
       return(
-        ggplot2::geom_segment(
-          data = edge_data,
-          mapping = mapping_obj,
-          alpha = edge_alpha,
-          color = color_fixed
-        )
+        make_geom(ggplot2::geom_segment)
       )
     }
 
     if (!isTRUE(edge_curve_adaptive) || nrow(edge_data) < 2) {
       return(
-        ggplot2::geom_curve(
-          data = edge_data,
-          mapping = mapping_obj,
-          curvature = edge_curvature,
-          alpha = edge_alpha,
-          color = color_fixed
-        )
+        make_geom(ggplot2::geom_curve, curvature = edge_curvature)
       )
     }
 
     edge_dist <- sqrt((edge_data$to_x - edge_data$from_x)^2 + (edge_data$to_y - edge_data$from_y)^2)
     if (all(!is.finite(edge_dist)) || diff(range(edge_dist, na.rm = TRUE)) <= .Machine$double.eps) {
       return(
-        ggplot2::geom_curve(
-          data = edge_data,
-          mapping = mapping_obj,
-          curvature = edge_curvature,
-          alpha = edge_alpha,
-          color = color_fixed
-        )
+        make_geom(ggplot2::geom_curve, curvature = edge_curvature)
       )
     }
 
@@ -1322,13 +1275,7 @@ ggNetView_multi_link <- function(mat = NULL,
     breaks <- unique(stats::quantile(edge_dist, probs = seq(0, 1, length.out = n_bins + 1), na.rm = TRUE))
     if (length(breaks) <= 2) {
       return(
-        ggplot2::geom_curve(
-          data = edge_data,
-          mapping = mapping_obj,
-          curvature = edge_curvature,
-          alpha = edge_alpha,
-          color = color_fixed
-        )
+        make_geom(ggplot2::geom_curve, curvature = edge_curvature)
       )
     }
 
@@ -1339,13 +1286,7 @@ ggNetView_multi_link <- function(mat = NULL,
     bins_present <- sort(unique(stats::na.omit(edge_data$.curve_bin)))
     if (length(bins_present) == 0) {
       return(
-        ggplot2::geom_curve(
-          data = edge_data,
-          mapping = mapping_obj,
-          curvature = edge_curvature,
-          alpha = edge_alpha,
-          color = color_fixed
-        )
+        make_geom(ggplot2::geom_curve, curvature = edge_curvature)
       )
     }
 
@@ -1355,13 +1296,9 @@ ggNetView_multi_link <- function(mat = NULL,
     )
 
     layers <- lapply(bins_present, function(b) {
-      ggplot2::geom_curve(
+      make_geom(ggplot2::geom_curve,
         data = edge_data %>% dplyr::filter(.curve_bin == b),
-        mapping = mapping_obj,
-        curvature = edge_curvature * bin_mult[as.character(b)],
-        alpha = edge_alpha,
-        color = color_fixed
-      )
+        curvature = edge_curvature * bin_mult[as.character(b)])
     })
 
     return(layers)
@@ -1858,13 +1795,23 @@ ggNetView_multi_link <- function(mat = NULL,
                                  dplyr::filter(Modularity %in% module_targets) %>%
                                  dplyr::pull(name)))
 
-    module_levels_group <- graph_info[[index]]$ggplot_node_df %>%
-      dplyr::mutate(Modularity = as.character(Modularity)) %>%
-      dplyr::pull(Modularity) %>%
-      unique()
-
-    fill_scale_group <- if (is.null(node_fill_values)) {
-      ggplot2::scale_fill_viridis_d(drop = FALSE, limits = module_levels_group)
+    node_data <- graph_info[[index]]$ggplot_node_df
+    if (!is.character(group_by) || length(group_by) != 1L ||
+        is.na(group_by) || !group_by %in% names(node_data)) {
+      stop("`group_by` must name a node column.", call. = FALSE)
+    }
+    if (!is.character(node_fill) || length(node_fill) != 1L || is.na(node_fill)) {
+      stop("`node_fill` must be a single colour or node column name.", call. = FALSE)
+    }
+    node_fill_mapped <- node_fill %in% names(node_data)
+    module_levels_group <- unique(as.character(node_data$Modularity))
+    fill_scale_group <- if (!node_fill_mapped) {
+      NULL
+    } else if (is.numeric(node_data[[node_fill]])) {
+      ggplot2::scale_fill_gradient(low = "#4393c3", high = "#d6604d", name = node_fill)
+    } else if (is.null(node_fill_values)) {
+      ggplot2::scale_fill_viridis_d(drop = FALSE,
+        limits = unique(as.character(node_data[[node_fill]])))
     } else {
       ggplot2::scale_fill_manual(values = node_fill_values, drop = FALSE)
     }
@@ -1878,44 +1825,39 @@ ggNetView_multi_link <- function(mat = NULL,
       ggplot2::scale_color_manual(values = node_color_values, drop = FALSE)
     }
 
-    if (is.null(node_color_values)) {
-      p <- p +
-        ggnewscale::new_scale_fill() +
-        ggplot2::geom_point(data = graph_info[[index]]$ggplot_node_df,
-                            mapping = ggplot2::aes(x = x,
-                                                   y = y,
-                                                   fill = Modularity,
-                                                   size = Degree),
-                            shape = 21) +
-        fill_scale_group +
-        ggnewscale::new_scale_fill()
-    } else if (isTRUE(color_is_fixed)) {
-      p <- p +
-        ggnewscale::new_scale_fill() +
-        ggplot2::geom_point(data = graph_info[[index]]$ggplot_node_df,
-                            mapping = ggplot2::aes(x = x,
-                                                   y = y,
-                                                   fill = Modularity,
-                                                   size = Degree),
-                            shape = 21,
-                            color = node_color_values) +
-        fill_scale_group +
-        ggnewscale::new_scale_fill()
-    } else {
-      p <- p +
-        ggnewscale::new_scale_color() +
-        ggnewscale::new_scale_fill() +
-        ggplot2::geom_point(data = graph_info[[index]]$ggplot_node_df,
-                            mapping = ggplot2::aes(x = x,
-                                                   y = y,
-                                                   fill = Modularity,
-                                                   color = Modularity,
-                                                   size = Degree),
-                            shape = 21) +
-        fill_scale_group +
-        color_scale_group +
-        ggnewscale::new_scale_fill()
+    point_mapping <- ggplot2::aes(x = x, y = y)
+    if (node_fill_mapped) point_mapping$fill <- rlang::sym(node_fill)
+    point_mapping$size <- rlang::sym("Degree")
+    point_args <- list(data = node_data, mapping = point_mapping, shape = 21)
+    if (!node_fill_mapped) point_args$fill <- node_fill
+    if (isTRUE(color_is_fixed)) point_args$color <- node_color_values
+    if (!is.null(node_color_values) && !isTRUE(color_is_fixed)) {
+      point_mapping$colour <- rlang::sym("Modularity")
+      point_args$mapping <- point_mapping
+      p <- p + ggnewscale::new_scale_color()
     }
+    p <- p + ggnewscale::new_scale_fill() +
+      do.call(ggplot2::geom_point, point_args) + fill_scale_group +
+      (if (!is.null(node_color_values) && !isTRUE(color_is_fixed)) color_scale_group else NULL) +
+      ggnewscale::new_scale_fill()
+
+    # Visual grouping is independent of the biological Modularity field used
+    # for overlap statistics and cross-network module links.
+    outline_classes <- unique(as.character(node_data[[group_by]]))
+    if (!is.factor(outer_node_df[[group_by]]) && !is.character(outer_node_df[[group_by]])) {
+      outer_node_df[[group_by]] <- factor(as.character(outer_node_df[[group_by]]),
+        levels = outline_classes)
+    }
+    outline_palette <- if (node_fill_mapped && isTRUE(node_fill == group_by)) node_fill_values else NULL
+    outline_fill_scale <- if (is.null(outline_palette)) {
+      ggplot2::scale_fill_viridis_d(drop = FALSE, limits = outline_classes)
+    } else ggplot2::scale_fill_manual(values = outline_palette, drop = FALSE)
+    same_module_groups <- identical(as.character(node_data[[group_by]]),
+      as.character(node_data$Modularity))
+    outline_color_scale <- if (is.null(node_color_values) ||
+      (!isTRUE(color_is_fixed) && !same_module_groups)) {
+      ggplot2::scale_color_viridis_d(drop = FALSE, limits = outline_classes)
+    } else color_scale_group
 
     p <- p + ggplot2::scale_size(range = node_size_range, guide = "none")
 
@@ -1927,7 +1869,7 @@ ggNetView_multi_link <- function(mat = NULL,
           if (isTRUE(color_is_fixed)) {
             ggforce::geom_mark_circle(
               data = outer_node_df,
-              mapping = ggplot2::aes(x = x, y = y, fill = Modularity),
+              mapping = ggplot2::aes(x = x, y = y, fill = .data[[group_by]]),
               color = node_color_values,
               n = circle_n,
               expand = grid::unit(1, "mm")
@@ -1935,22 +1877,22 @@ ggNetView_multi_link <- function(mat = NULL,
           } else {
             ggforce::geom_mark_circle(
               data = outer_node_df,
-              mapping = ggplot2::aes(x = x, y = y, fill = Modularity, color = Modularity),
+              mapping = ggplot2::aes(x = x, y = y, fill = .data[[group_by]], color = .data[[group_by]]),
               n = circle_n,
               expand = grid::unit(1, "mm")
             )
           }
         } +
-        fill_scale_group +
+        outline_fill_scale +
         {
-          if (isTRUE(color_is_fixed)) ggplot2::guides(color = "none") else color_scale_group
+          if (isTRUE(color_is_fixed)) ggplot2::guides(color = "none") else outline_color_scale
         }
     }
 
     if (module_outline == "manual" && nrow(outer_node_df) > 2) {
       maskTable <- generateMask_ggnetview(
         dims = outer_node_df %>% dplyr::select(x, y),
-        clusters = outer_node_df %>% dplyr::pull(Modularity),
+        clusters = outer_node_df[[group_by]],
         q = module_outline_q,
         expand = module_outline_expand,
         bandwidth_scale = module_outline_bandwidth,
@@ -1985,9 +1927,9 @@ ggNetView_multi_link <- function(mat = NULL,
             )
           }
         } +
-        fill_scale_group +
+        outline_fill_scale +
         {
-          if (isTRUE(color_is_fixed)) ggplot2::guides(color = "none") else color_scale_group
+          if (isTRUE(color_is_fixed)) ggplot2::guides(color = "none") else outline_color_scale
         }
     }
 

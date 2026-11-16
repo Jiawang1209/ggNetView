@@ -220,6 +220,13 @@ ggnetview_subgraph <- function(
   # which ggNetView draws itself.)
   mod_classes  <- .ggnv_class_order(full_ly[["Modularity"]])
   full_palette <- get_palette(mod_classes)
+  custom_palette <- full_args[["node_fill_values"]]
+  if (!is.null(custom_palette)) {
+    full_palette <- custom_palette
+    if (is.null(names(full_palette))) {
+      full_palette <- stats::setNames(full_palette[seq_along(mod_classes)], mod_classes)
+    }
+  }
 
   # Legend on the left (the magnified subgraph sits on the right).
   full_plot <- full_plot +
@@ -269,7 +276,8 @@ ggnetview_subgraph <- function(
     # `mod_classes` (computed above) keeps the palette identical to the
     # full-network panel.
     fill_scale <- if (is.null(sub_fill)) {
-      scale_fill_ggnetview(mod_classes)
+      if (is.null(custom_palette)) scale_fill_ggnetview(mod_classes) else
+        ggplot2::scale_fill_manual(values = full_palette)
     } else {
       ggplot2::scale_fill_manual(values = stats::setNames(
         rep(sub_fill[1L], length(select_module)), select_module))
@@ -376,7 +384,8 @@ ggnetview_subgraph <- function(
       linetype  = getd(sub_args[["module_outline_linetype"]], 1),
       alpha     = getd(sub_args[["module_outline_alpha"]], 0.5),
       fb_color = "grey30", fb_linetype = "dashed",
-      fb_linewidth = 0.8, fb_expand_mm = 8
+      fb_linewidth = 0.8, fb_expand_mm = 8,
+      palette = if (is.null(custom_palette)) NULL else full_palette
     )
   }
 
@@ -433,7 +442,7 @@ ggnetview_subgraph <- function(
                                   q, expand, bandwidth, method,
                                   linewidth, linetype, alpha,
                                   fb_color, fb_linetype, fb_linewidth,
-                                  fb_expand_mm) {
+                                  fb_expand_mm, palette = NULL) {
   maskTable <- tryCatch(
     generateMask_ggnetview(
       dims            = xy_df,
@@ -459,8 +468,10 @@ ggnetview_subgraph <- function(
         alpha       = alpha,
         show.legend = FALSE
       ) +
-      scale_fill_ggnetview(classes) +
-      scale_color_ggnetview(classes)
+      (if (is.null(palette)) scale_fill_ggnetview(classes) else
+        ggplot2::scale_fill_manual(values = palette)) +
+      (if (is.null(palette)) scale_color_ggnetview(classes) else
+        ggplot2::scale_color_manual(values = palette))
   } else {
     # Too few nodes for a KDE contour: fall back to a dashed ring.
     df <- as.data.frame(xy_df)
