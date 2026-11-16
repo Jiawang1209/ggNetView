@@ -15,7 +15,10 @@ A numeric matrix with rownames and colnames set to node IDs (\code{name}).
 \description{
 Returns the adjacency matrix of the graph with node names as rownames and
 colnames. Non-zero entries indicate edges; values correspond to edge weights
-when the graph is weighted.
+when the graph is weighted. For graphs made by ggNetView's association
+builders, `weight` is the magnitude of the signed `correlation` attribute.
+Unweighted inputs return binary adjacency. The active tidygraph table does
+not affect the output.
 }
 \examples{
 data(ppi_example)

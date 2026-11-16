@@ -118,6 +118,12 @@ build_graph_from_multi_mat <- function(mat1,
     dplyr::select(from, to, Correlation) %>%
     dplyr::rename(weight = Correlation)
 
+  # The complete correlation matrix includes both orientations of every pair.
+  # Retain one before simplify() so an undirected edge remains r, not 2r.
+  if (!directed) {
+    df <- df[match(df$from, all_names) < match(df$to, all_names), , drop = FALSE]
+  }
+
   g <- igraph::graph_from_data_frame(
     d = df,
     vertices = node_annotation,

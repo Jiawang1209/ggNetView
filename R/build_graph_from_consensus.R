@@ -465,7 +465,9 @@ build_graph_from_consensus <- function(
   if (diff(score_range) > 0) {
     score_norm <- (score - score_range[1L]) / diff(score_range)
   } else {
-    score_norm <- rep(0, length(score))
+    # Equal ranks contain no ordering information, but can still represent
+    # unanimous nonzero support. Absent pairs are cleared by signed_pair below.
+    score_norm <- rep(1, length(score))
   }
 
   # Sign from the mean signed weight of each pair.

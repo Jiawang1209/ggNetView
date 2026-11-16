@@ -37,6 +37,7 @@ build_graph_from_double_mat_with_module <- function(mat1,
   # (e.g. community detection on tied modularity scores) are reproducible.
   .ggnv_local_seed(seed)
 
+  mat2 <- .ggnv_align_double_samples(mat1, mat2)
   df1 = mat1 %>% t() %>% as.data.frame()
   df2 = mat2 %>% t() %>% as.data.frame()
 

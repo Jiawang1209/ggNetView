@@ -139,7 +139,7 @@ build_graph_from_mat <- function(mat,
     as.data.frame() %>%
     tibble::rownames_to_column(var = "ID") %>%
     dplyr::rowwise() %>%
-    dplyr::mutate(sum = sum(dplyr::c_across(where(is.numeric)))) %>%
+    dplyr::mutate(sum = any(dplyr::c_across(where(is.numeric)) != 0)) %>%
     dplyr::ungroup() %>%
     dplyr::filter(sum != 0) %>%
     dplyr::select(-sum) %>%
@@ -195,6 +195,7 @@ build_graph_from_mat <- function(mat,
     # mat: ASV x samples -> t(mat): samples x taxa for sparcc_matrix_rcpp
     occor.r <- sparcc_matrix_rcpp(as.matrix(t(mat)))
     p_mat <- sparcc_pvalue_rcpp(as.matrix(t(mat)), R = sparcc_R, seed = seed)
+    p_mat <- adjust_p_matrix(p_mat, proc)
     diag(occor.r) <- 0
     occor.r[abs(occor.r) < r.threshold | is.na(p_mat) | p_mat > p.threshold] <- 0
     occor.r[is.na(occor.r)] <- 0

@@ -108,7 +108,7 @@ ggNetView_multi <- function(mat,
       dplyr::select(all_of(group_info_sub$Sample)) %>%
       tibble::rownames_to_column(var = "ID") %>%
       dplyr::rowwise() %>%
-      dplyr::mutate(sum = sum(dplyr::c_across(where(is.numeric)))) %>%
+      dplyr::mutate(sum = any(dplyr::c_across(where(is.numeric)) != 0)) %>%
       dplyr::ungroup() %>%
       dplyr::filter(sum != 0) %>%
       dplyr::select(-sum) %>%

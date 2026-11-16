@@ -44,6 +44,7 @@ build_graph_from_double_mat <- function(mat1,
 
   module.method <- match.arg(module.method)
 
+  mat2 <- .ggnv_align_double_samples(mat1, mat2)
   df1 = mat1 %>% t() %>% as.data.frame()
   df2 = mat2 %>% t() %>% as.data.frame()
 
