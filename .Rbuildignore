@@ -23,3 +23,5 @@
 ^\.Rhistory$
 ^\.RData$
 ^CODE_REVIEW_ggNetView\.md$
+
+^\.git$
