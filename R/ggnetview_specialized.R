@@ -13,7 +13,7 @@
   if (!"name" %in% names(nd)) ig <- igraph::set_vertex_attr(ig, "name", value = ids)
   palette <- c('#66c2a5', '#fc8d62', '#a6d854', '#e78ac3')
 
-  if (identical(layout, "dendrogram")) {
+  if (isTRUE(layout == "dendrogram")) {
     if (!"node" %in% names(nd)) ig <- igraph::set_vertex_attr(ig, "node", value = ids)
     if (!"node_size" %in% names(nd)) {
       sizes <- if ("Degree" %in% names(nd)) nd$Degree else igraph::degree(ig)
@@ -47,20 +47,19 @@
         fontface = "bold", size = 3, family = "sans") +
       ggplot2::coord_fixed(clip = "off") + theme_ggnetview()
   } else {
-    # Numeric annotation columns are the pie components. Do not accidentally
-    # include layout coordinates, graph indices or derived topology statistics.
-    internal <- c("Degree", "Segree", "Strength", "modularity", "modularity2",
-                  "modularity3", "Modularity", "node_size", "x", "y", "r",
-                  "name", ".ggraph.orig_index", ".ggraph.index", "circular")
-    components <- setdiff(names(nd)[vapply(nd, is.numeric, logical(1))], internal)
-    # Legacy pie annotations followed the identifier column. Numeric metadata
-    # before `name` was not a component and must remain excluded.
-    if ("name" %in% names(nd)) {
-      after_name <- which(seq_along(nd) > match("name", names(nd)))
-      components <- intersect(components, names(nd)[after_name])
+    # Read components from the supplied annotation, before the layout adds
+    # coordinates/indices. Column names are user data, not a reserved-name
+    # blacklist; logical compositions are supported by scatterpie as 0/1.
+    components <- names(nd)[vapply(nd, function(x) is.numeric(x) || is.logical(x), logical(1))]
+    # Preserve the historical convention: composition columns follow the ID.
+    id_column <- if ("name" %in% names(nd)) "name" else
+      if ("node" %in% names(nd)) "node" else NULL
+    if (!is.null(id_column)) {
+      after_id <- which(seq_along(nd) > match(id_column, names(nd)))
+      components <- intersect(components, names(nd)[after_id])
     }
     if (length(components) == 0L) {
-      stop("Pie plots require numeric composition columns in the node annotation.", call. = FALSE)
+      stop("Pie plots require numeric or logical composition columns in the node annotation.", call. = FALSE)
     }
     # Preserve the historical pie layout backend rather than introducing
     # package-specific coordinate constructors with different vertex orders.

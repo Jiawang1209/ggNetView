@@ -95,7 +95,7 @@
 #' @param group_by Character (default = `"Modularity"`).
 #'   Node column used to group nodes into modules (drives module labels and
 #'   top-N node labels). `"pie"` switches to the scatterpie rendering path,
-#'   using numeric node annotation columns as composition components and the
+#'   using numeric or logical node annotation columns as composition components and the
 #'   existing ggraph layout backend. GO dendrograms and pie-builder outputs
 #'   do not require modularity or degree columns.
 #'
@@ -586,12 +586,12 @@ ggNetView <- function(graph_obj,
   # and RNG advancement, so their final ggraph layout keeps identical seeds.
   # Raw specialized-builder inputs lack those columns and dispatch directly.
   .pie_has_module_schema <- FALSE
-  if (identical(group_by, "pie")) {
+  if (isTRUE(group_by == "pie")) {
     .pie_columns <- names(tidygraph::as_tibble(tidygraph::activate(graph_obj, nodes)))
     .pie_has_module_schema <- all(c("modularity3", "Degree") %in% .pie_columns)
   }
-  if (identical(layout, "dendrogram") ||
-      (identical(group_by, "pie") && !.pie_has_module_schema)) {
+  if (isTRUE(layout == "dendrogram") ||
+      (isTRUE(group_by == "pie") && !.pie_has_module_schema)) {
     return(.special_plot())
   }
 
@@ -733,7 +733,7 @@ ggNetView <- function(graph_obj,
     )
   }
 
-  if (identical(group_by, "pie")) return(.special_plot())
+  if (isTRUE(group_by == "pie")) return(.special_plot())
 
   # Normal layout
 

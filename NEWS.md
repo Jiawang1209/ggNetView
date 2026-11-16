@@ -40,6 +40,10 @@ numbers and should be recalculated.
   missing display attributes; existing annotated dendrogram styling and
   ordinary network plot layers/coordinates are retained.
   Specialized plots now honor the documented `return_layout` list contract.
+* Pre-merge compatibility review preserves arbitrary numeric composition
+  column names (including `Strength`, `Segree` and `node_size`) and logical
+  pie components. Named scalar layout/grouping parameters and factor pie
+  grouping values retain their original dispatch behavior.
 
 
 ## New features
