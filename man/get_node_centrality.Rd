@@ -20,13 +20,13 @@ get_node_centrality(
 Pass `"all"` to compute every supported measure. Defaults to all
 eight measures listed in \strong{Available measures}.}
 
-\item{weighted}{Logical (default `FALSE`). If `TRUE`, the edge
-`weight` attribute is used as a distance (`igraph` convention:
-higher weight = farther). Because correlation networks have
-`weight = |correlation|` -- where higher means *closer* -- the
-distance used internally is `1 / weight` so that strongly
-correlated pairs count as short paths. Set `FALSE` (default) for
-the textbook unweighted versions.}
+\item{weighted}{Logical (default `FALSE`). Set `FALSE` for explicitly
+unweighted measures, ignoring any edge `weight` attribute. With `TRUE`,
+positive edge weights are interpreted as connection strengths:
+shortest-path measures (Betweenness, Closeness, Harmonic) use `1 / weight`
+as distance, while Eigenvector, PageRank and HITS use `weight` directly.
+Coreness is always unweighted. Missing, non-positive or non-finite weights
+produce a warning and fall back to unweighted measures.}
 
 \item{overwrite}{Logical (default `TRUE`). If a measure column
 already exists on the input graph, controls whether to overwrite

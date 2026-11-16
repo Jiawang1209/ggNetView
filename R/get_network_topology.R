@@ -3,6 +3,12 @@
 #' Generates a data frame containing network topology information from either a
 #' pre-built graph object or directly from an adjacency matrix.
 #'
+#' @details Shortest-path summaries (distance, diameter, betweenness,
+#'   closeness, efficiency and efficiency-derived vulnerability/information
+#'   centrality) use unweighted paths for both target and random networks.
+#'   Association strengths are not treated as path lengths. Spectral and
+#'   community summaries retain their existing strength-weight conventions.
+#'
 #' @param graph_obj An graph object from build_graph_from_mat or build_graph_from_df.
 #'   The network object to be visualized.
 #' @param graph_obj_list A list of graph objects. Optional alternative to
@@ -234,16 +240,17 @@ get_network_topology <- function(graph_obj = NULL,
       sp.ra <- colMeans(t(mat))
       occor.r <- sparcc_matrix_rcpp(as.matrix(t(mat)))
       p_mat <- sparcc_pvalue_rcpp(as.matrix(t(mat)), R = sparcc_R, seed = seed)
+      p_mat <- adjust_p_matrix(p_mat, proc)
       diag(occor.r) <- 0
       occor.r[abs(occor.r) < r.threshold | is.na(p_mat) | p_mat > p.threshold] <- 0
       occor.r[is.na(occor.r)] <- 0
       rownames(occor.r) <- rownames(mat)
       colnames(occor.r) <- rownames(mat)
-      SparCC_graph2 <- Matrix::Matrix(occor.r, sparse = TRUE)
-      # coerce back to a dense base matrix: downstream .cohension_compute()
-      # calls as.data.frame(), which cannot coerce a sparse dgCMatrix/dsCMatrix.
-      network.raw <- as.matrix(SparCC_graph2[colSums(abs(SparCC_graph2)) > 0, colSums(abs(SparCC_graph2)) > 0])
-      sp.ra2 <- sp.ra[colSums(abs(SparCC_graph2)) > 0]
+      # Keep the already dense correlation matrix for the dense cohesion and
+      # robustness routines; no sparse round-trip or attached Matrix methods.
+      keep <- colSums(abs(occor.r)) > 0
+      network.raw <- occor.r[keep, keep, drop = FALSE]
+      sp.ra2 <- sp.ra[keep]
     }
 
     # cor
@@ -309,9 +316,11 @@ get_network_topology <- function(graph_obj = NULL,
   }
 
 
+  # Structural paths are explicitly unweighted for both target and null graphs;
+  # spectral and community metrics retain their strength-weight conventions.
   # function
   .network.efficiency <- function(ig){
-    dd <- 1/igraph::distances(ig)
+    dd <- 1/igraph::distances(ig, weights = NA)
     diag(dd) <- NA
     efficiency <- mean(dd, na.rm=TRUE)
     return(efficiency)
@@ -352,10 +361,10 @@ get_network_topology <- function(graph_obj = NULL,
     # same output
 
     # mean_distance
-    distance_mean <- igraph::mean_distance(ig, directed = FALSE)
+    distance_mean <- igraph::mean_distance(ig, directed = FALSE, weights = NA)
 
     # diameter
-    dia <- igraph::diameter(ig, directed = FALSE)
+    dia <- igraph::diameter(ig, directed = FALSE, weights = NA)
 
     # transitivity (global/local)
     clust_global <- igraph::transitivity(ig, type = "global")
@@ -371,15 +380,15 @@ get_network_topology <- function(graph_obj = NULL,
     network_info.centrality <- sum(.info.centrality.vertex(ig))
 
     # betweenness
-    betweenness_vals <- mean(igraph::betweenness(ig), na.rm = TRUE)
-    betweenness_edge_vals <- mean(igraph::edge_betweenness(ig), na.rm = TRUE)
+    betweenness_vals <- mean(igraph::betweenness(ig, weights = NA), na.rm = TRUE)
+    betweenness_edge_vals <- mean(igraph::edge_betweenness(ig, weights = NA), na.rm = TRUE)
 
     # closeness
-    closeness_vals <- mean(igraph::closeness(ig), na.rm = TRUE)
-    closeness_vals_out <- mean(igraph::closeness(ig, mode = "out"), na.rm = TRUE)
-    closeness_vals_in <- mean(igraph::closeness(ig, mode = "in"), na.rm = TRUE)
-    closeness_vals_all <- mean(igraph::closeness(ig, mode = "all"), na.rm = TRUE)
-    closeness_vals_total <- mean(igraph::closeness(ig, mode = "total"), na.rm = TRUE)
+    closeness_vals <- mean(igraph::closeness(ig, weights = NA), na.rm = TRUE)
+    closeness_vals_out <- mean(igraph::closeness(ig, mode = "out", weights = NA), na.rm = TRUE)
+    closeness_vals_in <- mean(igraph::closeness(ig, mode = "in", weights = NA), na.rm = TRUE)
+    closeness_vals_all <- mean(igraph::closeness(ig, mode = "all", weights = NA), na.rm = TRUE)
+    closeness_vals_total <- mean(igraph::closeness(ig, mode = "total", weights = NA), na.rm = TRUE)
     # same output
 
 

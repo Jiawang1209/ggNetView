@@ -251,7 +251,7 @@ ggNetView_RMT <- function(
     if (length(sp) < 10) return(list(
       N = length(sp), kld_exp = NA, kld_wig = NA, ks_p = NA, sse_exp = NA, frac_small = NA
     ))
-    brks <- seq(min(sp), max(sp), length.out = nbins)
+    brks <- seq(min(sp), max(sp), length.out = max(2L, nbins))
     h <- hist(sp, breaks = brks, plot = FALSE)
     mids <- h$mids
     obs  <- h$density
@@ -385,10 +385,19 @@ ggNetView_RMT <- function(
 
   score_df <- do.call(rbind, res_tbl)
   rownames(score_df) <- NULL
-  if (nrow(score_df) == 0) stop("No valid threshold result (matrix may be too sparse or 'min.mat.dim' too large).")
+  if (is.null(score_df) || nrow(score_df) == 0L) stop("No valid threshold result (matrix may be too sparse or 'min.mat.dim' too large).")
 
   ## ---------- auto selection (no interaction) ----------
-  scl <- function(x) if (all(is.na(x))) rep(0, length(x)) else as.numeric(scale(x))
+  # Missing or invariant components carry no comparative information. Center
+  # and scale only finite observations, preserving the nondegenerate scores.
+  scl <- function(x) {
+    ok <- is.finite(x)
+    out <- numeric(length(x))
+    if (sum(ok) > 1L && stats::sd(x[ok]) > 0) {
+      out[ok] <- as.numeric(scale(x[ok]))
+    }
+    out
+  }
   w1 <- 0.35; w2 <- 0.25; w3 <- 0.20; w4 <- 0.10; w5 <- 0.10
   score <- w1 * scl(score_df$ks_p) +
     w2 * scl(-score_df$kld_exp) +
@@ -397,8 +406,13 @@ ggNetView_RMT <- function(
     w5 * scl(score_df$eff_dim)
   score_df$auto_score <- score
 
-  cand1_idx <- which(score_df$kld_exp == min(score_df$kld_exp, na.rm = TRUE))
-  cand1_idx <- cand1_idx[which.max(score_df$eff_dim[cand1_idx])]
+  valid_kld <- which(is.finite(score_df$kld_exp))
+  cand1_idx <- if (length(valid_kld)) {
+    candidates <- valid_kld[score_df$kld_exp[valid_kld] == min(score_df$kld_exp[valid_kld])]
+    candidates[which.max(score_df$eff_dim[candidates])]
+  } else {
+    which.max(score_df$auto_score)
+  }
 
   best_idx <- which.max(score_df$auto_score)
   chosen_idx <- if (abs(score_df$threshold[best_idx] - score_df$threshold[cand1_idx]) < 1e-8) cand1_idx else best_idx

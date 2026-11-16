@@ -40,13 +40,13 @@
 #' @param measures Character vector. Which centralities to compute.
 #'   Pass `"all"` to compute every supported measure. Defaults to all
 #'   eight measures listed in \strong{Available measures}.
-#' @param weighted Logical (default `FALSE`). If `TRUE`, the edge
-#'   `weight` attribute is used as a distance (`igraph` convention:
-#'   higher weight = farther). Because correlation networks have
-#'   `weight = |correlation|` -- where higher means *closer* -- the
-#'   distance used internally is `1 / weight` so that strongly
-#'   correlated pairs count as short paths. Set `FALSE` (default) for
-#'   the textbook unweighted versions.
+#' @param weighted Logical (default `FALSE`). Set `FALSE` for explicitly
+#'   unweighted measures, ignoring any edge `weight` attribute. With `TRUE`,
+#'   positive edge weights are interpreted as connection strengths:
+#'   shortest-path measures (Betweenness, Closeness, Harmonic) use `1 / weight`
+#'   as distance, while Eigenvector, PageRank and HITS use `weight` directly.
+#'   Coreness is always unweighted. Missing, non-positive or non-finite weights
+#'   produce a warning and fall back to unweighted measures.
 #' @param overwrite Logical (default `TRUE`). If a measure column
 #'   already exists on the input graph, controls whether to overwrite
 #'   it (silent overwrite when `TRUE`; warning + skip when `FALSE`).
@@ -119,30 +119,26 @@ get_node_centrality <- function(
     stop("`graph_obj` has zero vertices.", call. = FALSE)
   }
 
-  # Edge-weight handling.  igraph treats edge weights as DISTANCES
-  # (higher weight = farther apart), but ggNetView's build_graph_from_*()
-  # family stores |correlation| as `weight` (higher = closer).  Inverting
-  # to `1 / weight` makes strongly correlated pairs count as short paths,
-  # which is the semantic users expect for "weighted centrality" on a
-  # correlation network.
-  w <- NULL
+  # Path algorithms use reciprocal strength as distance; spectral/random-walk
+  # algorithms use strength itself. NA explicitly disables igraph's automatic
+  # use of the graph's `weight` attribute.
+  distance_w <- strength_w <- NA
   if (isTRUE(weighted)) {
     if ("weight" %in% igraph::edge_attr_names(ig) && igraph::ecount(ig) > 0L) {
       raw_w <- igraph::E(ig)$weight
-      if (any(raw_w <= 0, na.rm = TRUE)) {
+      if (any(!is.finite(raw_w) | raw_w <= 0)) {
         warning(
-          "`weighted = TRUE` but the graph has non-positive edge weights; ",
-          "falling back to the unweighted computation.",
-          call. = FALSE
+          "`weighted = TRUE` but the graph has non-finite or non-positive edge weights; ",
+          "falling back to the unweighted computation.", call. = FALSE
         )
       } else {
-        w <- 1 / raw_w
+        distance_w <- 1 / raw_w
+        strength_w <- raw_w
       }
     } else {
       warning(
         "`weighted = TRUE` but the graph has no `weight` edge attribute; ",
-        "falling back to the unweighted computation.",
-        call. = FALSE
+        "falling back to the unweighted computation.", call. = FALSE
       )
     }
   }
@@ -157,22 +153,22 @@ get_node_centrality <- function(
 
   if ("Betweenness" %in% measures) {
     values$Betweenness <- as.numeric(
-      igraph::betweenness(ig, directed = FALSE, weights = w)
+      igraph::betweenness(ig, directed = FALSE, weights = distance_w)
     )
   }
   if ("Closeness" %in% measures) {
     values$Closeness <- as.numeric(
-      igraph::closeness(ig, mode = "all", weights = w)
+      igraph::closeness(ig, mode = "all", weights = distance_w)
     )
   }
   if ("Eigenvector" %in% measures) {
     values$Eigenvector <- as.numeric(
-      igraph::eigen_centrality(ig, weights = w, directed = FALSE)$vector
+      igraph::eigen_centrality(ig, weights = strength_w, directed = FALSE)$vector
     )
   }
   if ("PageRank" %in% measures) {
     values$PageRank <- as.numeric(
-      igraph::page_rank(ig, weights = w, directed = FALSE)$vector
+      igraph::page_rank(ig, weights = strength_w, directed = FALSE)$vector
     )
   }
   # ---- HITS scores (Hub + Authority) ---------------------------------------
@@ -185,18 +181,18 @@ get_node_centrality <- function(
   if (need_hub || need_auth) {
     has_hits <- "hits_scores" %in% getNamespaceExports("igraph")
     if (has_hits) {
-      hits <- igraph::hits_scores(ig, weights = w)
+      hits <- igraph::hits_scores(ig, weights = strength_w)
       if (need_hub)  values$Hub_score       <- as.numeric(hits$hub)
       if (need_auth) values$Authority_score <- as.numeric(hits$authority)
     } else {
       if (need_hub) {
         values$Hub_score <- as.numeric(
-          igraph::hub_score(ig, weights = w)$vector
+          igraph::hub_score(ig, weights = strength_w)$vector
         )
       }
       if (need_auth) {
         values$Authority_score <- as.numeric(
-          igraph::authority_score(ig, weights = w)$vector
+          igraph::authority_score(ig, weights = strength_w)$vector
         )
       }
     }
@@ -208,7 +204,7 @@ get_node_centrality <- function(
   }
   if ("Harmonic" %in% measures) {
     values$Harmonic <- as.numeric(
-      igraph::harmonic_centrality(ig, weights = w)
+      igraph::harmonic_centrality(ig, weights = distance_w)
     )
   }
 

@@ -4,8 +4,8 @@
 #' attack on a centrality, or by knocking out a named module / node set --
 #' recomputes a panel of connectivity-sensitive topology metrics after
 #' each removal, and returns the resulting *perturbation curve* together
-#' with a single-number robustness index (Schneider R). This is the
-#' structural ("type 1") virtual-perturbation analysis: it asks how the
+#' with a single-number robustness index (trapezoidal attack-curve area).
+#' This is the structural ("type 1") virtual-perturbation analysis: it asks how the
 #' network falls apart as nodes are progressively lost.
 #'
 #' The random strategy is the multi-metric generalisation of the
@@ -35,7 +35,8 @@
 #'   \item{`Natural_connectivity`}{`log(mean(exp(eigenvalues(A))))`; a
 #'     spectral robustness measure that varies smoothly and does not
 #'     jump discretely the way component counts do.}
-#'   \item{`Efficiency`}{Mean of `1 / shortest-path-distance`.}
+#'   \item{`Efficiency`}{Mean of `1 / shortest-path-distance`, using
+#'     unweighted paths consistently before and after removal.}
 #'   \item{`Mean_degree`, `Density`, `Transitivity_global`,
 #'     `Modularity`}{Standard summaries recomputed on the survivor
 #'     subgraph.}
@@ -47,8 +48,9 @@
 #'   `"module"`, `"manual"`.
 #' @param centrality Character. Used when `strategy = "targeted"`.
 #'   One of `"degree"`, `"strength"`, `"betweenness"`, `"closeness"`,
-#'   `"eigenvector"`, `"ivi"`. `"strength"` uses the `weight` edge
-#'   attribute; `"ivi"` requires the `influential` package.
+#'   `"eigenvector"`, `"ivi"`. Betweenness and closeness use unweighted
+#'   paths; eigenvector uses raw edge strengths. `"strength"` uses the
+#'   `weight` edge attribute; `"ivi"` requires the `influential` package.
 #' @param target Character vector. The module label(s) (when
 #'   `strategy = "module"`) or node `name`s (when `strategy = "manual"`)
 #'   to remove.
@@ -56,6 +58,8 @@
 #'   holding module labels, used when `strategy = "module"`.
 #' @param fractions Numeric vector in `(0, 1]`. Removal fractions for
 #'   `"random"` / `"targeted"`. Default `seq(0.05, 1, by = 0.05)`.
+#'   Node counts are rounded from `n * fraction`; the curve retains the
+#'   requested fraction coordinates, including when zero nodes are removed.
 #' @param decreasing Logical (default `TRUE`). For `"targeted"`, remove
 #'   the most-central nodes first (`TRUE`) or least-central first
 #'   (`FALSE`).
@@ -70,8 +74,13 @@
 #'   \itemize{
 #'     \item `curve`: long data frame (`strategy`, `fraction`, `metric`,
 #'       `value`, and for random `value_sd` / `value_se`).
-#'     \item `robustness_index`: data frame with the Schneider R-index
-#'       (area under the `LCC_fraction` curve) per strategy.
+#'     \item `robustness_index`: data frame with `R_index`, the trapezoidal
+#'       area under the `LCC_fraction` curve over the sampled fraction range,
+#'       including the initial fraction zero. Partial grids and module/manual
+#'       before/after comparisons are integrated only up to their last observed
+#'       fraction, without extrapolation or normalization. This fraction-aware
+#'       area differs from the discrete Schneider sum and the historical
+#'       equal-weight mean of sampled values.
 #'     \item `plot`: ggplot of the LCC attack curve, or `NULL`.
 #'   }
 #'
@@ -126,6 +135,12 @@ get_network_perturbation <- function(
   vnames <- igraph::V(ig)$name
   if (is.null(vnames)) vnames <- as.character(seq_len(n0))
 
+  if (strategy %in% c("random", "targeted") &&
+      (!is.numeric(fractions) || length(fractions) == 0L ||
+       any(!is.finite(fractions) | fractions <= 0 | fractions > 1))) {
+    stop("`fractions` must be a non-empty numeric vector in (0, 1].", call. = FALSE)
+  }
+
   # ---- per-step metric panel on a survivor subgraph -----------------------
   .metrics <- function(sub, n_original) {
     nv <- igraph::vcount(sub)
@@ -146,7 +161,7 @@ get_network_perturbation <- function(
     ev_max <- max(ev)
     nat <- ev_max + log(mean(exp(ev - ev_max)))
 
-    dd <- 1 / igraph::distances(sub)
+    dd <- 1 / igraph::distances(sub, weights = NA)
     diag(dd) <- NA
     eff <- mean(dd, na.rm = TRUE)
 
@@ -173,8 +188,8 @@ get_network_perturbation <- function(
       centrality,
       degree      = igraph::degree(ig),
       strength    = igraph::strength(ig, weights = igraph::E(ig)$weight),
-      betweenness = igraph::betweenness(ig),
-      closeness   = igraph::closeness(ig),
+      betweenness = igraph::betweenness(ig, weights = NA),
+      closeness   = igraph::closeness(ig, weights = NA),
       eigenvector = igraph::eigen_centrality(ig)$vector,
       ivi = {
         if (!requireNamespace("influential", quietly = TRUE)) {
@@ -243,7 +258,7 @@ get_network_perturbation <- function(
       k <- round(n0 * fr)
       if (k == 0L) {
         m <- .metrics(ig, n0)
-        return(data.frame(strategy = "random", fraction = 0,
+        return(data.frame(strategy = "random", fraction = fr,
                           metric = metric_names, value = m[metric_names],
                           value_sd = 0, value_se = 0, row.names = NULL,
                           stringsAsFactors = FALSE))
@@ -262,10 +277,13 @@ get_network_perturbation <- function(
     curve <- do.call(rbind, rows)
   }
 
-  # ---- Schneider R-index (area under LCC_fraction curve) ------------------
+  # ---- R-index (trapezoidal area under LCC_fraction curve) ------------------
   lcc <- curve[curve$metric == "LCC_fraction", c("fraction", "value")]
   lcc <- lcc[order(lcc$fraction), ]
-  r_index <- mean(lcc$value)  # 1/N * sum s(Q), approximated on the grid
+  # Trapezoidal area over the observed fraction range (no extrapolation for
+  # partial grids or the before/after module/manual comparisons).
+  r_index <- sum(diff(lcc$fraction) *
+                   (utils::head(lcc$value, -1L) + utils::tail(lcc$value, -1L)) / 2)
   robustness_index <- data.frame(strategy = strategy, R_index = r_index,
                                   stringsAsFactors = FALSE)
 

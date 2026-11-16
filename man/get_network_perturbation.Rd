@@ -26,8 +26,9 @@ constructor.}
 
 \item{centrality}{Character. Used when `strategy = "targeted"`.
 One of `"degree"`, `"strength"`, `"betweenness"`, `"closeness"`,
-`"eigenvector"`, `"ivi"`. `"strength"` uses the `weight` edge
-attribute; `"ivi"` requires the `influential` package.}
+`"eigenvector"`, `"ivi"`. Betweenness and closeness use unweighted
+paths; eigenvector uses raw edge strengths. `"strength"` uses the
+`weight` edge attribute; `"ivi"` requires the `influential` package.}
 
 \item{target}{Character vector. The module label(s) (when
 `strategy = "module"`) or node `name`s (when `strategy = "manual"`)
@@ -37,7 +38,9 @@ to remove.}
 holding module labels, used when `strategy = "module"`.}
 
 \item{fractions}{Numeric vector in `(0, 1]`. Removal fractions for
-`"random"` / `"targeted"`. Default `seq(0.05, 1, by = 0.05)`.}
+`"random"` / `"targeted"`. Default `seq(0.05, 1, by = 0.05)`.
+Node counts are rounded from `n * fraction`; the curve retains the
+requested fraction coordinates, including when zero nodes are removed.}
 
 \item{decreasing}{Logical (default `TRUE`). For `"targeted"`, remove
 the most-central nodes first (`TRUE`) or least-central first
@@ -57,8 +60,13 @@ A list with:
   \itemize{
     \item `curve`: long data frame (`strategy`, `fraction`, `metric`,
       `value`, and for random `value_sd` / `value_se`).
-    \item `robustness_index`: data frame with the Schneider R-index
-      (area under the `LCC_fraction` curve) per strategy.
+    \item `robustness_index`: data frame with `R_index`, the trapezoidal
+      area under the `LCC_fraction` curve over the sampled fraction range,
+      including the initial fraction zero. Partial grids and module/manual
+      before/after comparisons are integrated only up to their last observed
+      fraction, without extrapolation or normalization. This fraction-aware
+      area differs from the discrete Schneider sum and the historical
+      equal-weight mean of sampled values.
     \item `plot`: ggplot of the LCC attack curve, or `NULL`.
   }
 }
@@ -67,8 +75,8 @@ Repeatedly removes nodes from a network -- at random, by targeted
 attack on a centrality, or by knocking out a named module / node set --
 recomputes a panel of connectivity-sensitive topology metrics after
 each removal, and returns the resulting *perturbation curve* together
-with a single-number robustness index (Schneider R). This is the
-structural ("type 1") virtual-perturbation analysis: it asks how the
+with a single-number robustness index (trapezoidal attack-curve area).
+This is the structural ("type 1") virtual-perturbation analysis: it asks how the
 network falls apart as nodes are progressively lost.
 }
 \details{
@@ -102,7 +110,8 @@ answer "which nodes (or whole modules) hold the network together?".
   \item{`Natural_connectivity`}{`log(mean(exp(eigenvalues(A))))`; a
     spectral robustness measure that varies smoothly and does not
     jump discretely the way component counts do.}
-  \item{`Efficiency`}{Mean of `1 / shortest-path-distance`.}
+  \item{`Efficiency`}{Mean of `1 / shortest-path-distance`, using
+    unweighted paths consistently before and after removal.}
   \item{`Mean_degree`, `Density`, `Transitivity_global`,
     `Modularity`}{Standard summaries recomputed on the survivor
     subgraph.}

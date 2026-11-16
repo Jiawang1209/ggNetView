@@ -99,6 +99,13 @@ A list containing topology output and robustness output for a single
 Generates a data frame containing network topology information from either a
 pre-built graph object or directly from an adjacency matrix.
 }
+\details{
+Shortest-path summaries (distance, diameter, betweenness,
+  closeness, efficiency and efficiency-derived vulnerability/information
+  centrality) use unweighted paths for both target and random networks.
+  Association strengths are not treated as path lengths. Spectral and
+  community summaries retain their existing strength-weight conventions.
+}
 \section{Reproducibility note}{
 
 For a given \code{seed}, this function returns bit-for-bit identical results
