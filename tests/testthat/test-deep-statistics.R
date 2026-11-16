@@ -97,10 +97,13 @@ test_that('S04 count wrappers reject nonfinite negatives and insufficient dimens
 })
 
 test_that('S05 materially asymmetric backend precision has an explicit diagnostic', {
-  x <- as.matrix(.deep_stats_data()$spec)
-  for (out in c('precision','partial_correlation')) {
-    expect_error(spieceasi_matrix_rcpp(x, output=out,
-      pulsar.select=FALSE, verbose=FALSE, nlambda=5), 'asymmetr|converg')
+  # Deliberately invalid estimates must be rejected even after a backend
+  # upgrade stops producing the original asymmetric real-data fit.
+  asymmetric <- Matrix::Matrix(matrix(c(2, .6, .3, 3), 2), sparse = TRUE)
+  fit <- list(est = list(path = list(1L), icov = list(asymmetric), cov = list(asymmetric)))
+  for (extract in list(ggNetView:::get_opt_icov_local, ggNetView:::get_opt_cov_local,
+    function(fit) ggNetView:::precision_to_partial_corr(fit$est$icov[[1L]]))) {
+    expect_error(extract(fit), 'asymmetr|converg')
   }
   theta <- matrix(c(2, .3, .3, 3), 2)
   expect_equal(ggNetView:::precision_to_partial_corr(theta),

@@ -15,7 +15,9 @@ build_graph_from_wgcna(
 \arguments{
 \item{wgcna_tom}{Long-format TOM edge data frame with \code{from},
 \code{to}, and numeric \code{weight}, as returned by
-[trans_TOM_in_WGCNA()].}
+[trans_TOM_in_WGCNA()].
+Numeric-coercible text weights from legacy edge matrices are retained;
+factor weights use their displayed numeric values.}
 
 \item{module}{Required precomputed module data frame with unique
 \code{ID} and \code{Module} columns. The legacy \code{NULL} default

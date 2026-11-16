@@ -83,6 +83,20 @@ test_that("magnified modules inherit the effective custom full palette (PF07)", 
   }
 })
 
+test_that("non-module full palettes do not recolour magnified modules (PF07)", {
+  g <- tidygraph::mutate(deep_plot_fixture(), Category = rep(c("X", "Y", "Z"), length.out = 7))
+  expected <- unname(get_palette(c("A", "B"))["B"])
+  for (layout in c("same", "circle")) {
+    p <- ggnetview_subgraph(g, "B", full_layout = "circle", sub_layout = layout,
+      full_args = list(node_fill = "Category",
+        node_fill_values = c(X = "red", Y = "blue", Z = "green")), arrow = FALSE)
+    points <- Filter(function(d) "fill" %in% names(d) && nrow(d) == 3,
+      suppressWarnings(ggplot2::ggplot_build(p))$data)
+    expect_length(points, 1L)
+    expect_setequal(points[[1]]$fill, expected)
+  }
+})
+
 test_that("multi-network wrappers accept numeric group labels (PF08)", {
   set.seed(3)
   mat <- matrix(rnorm(4 * 16), 4,
@@ -161,6 +175,25 @@ test_that("custom group labels share their mapped node palette (PF09)", {
   built <- ggplot2::ggplot_build(p)
   index <- which(vapply(p$layers, function(l) inherits(l$geom, "GeomTextRepel"), logical(1)))
   expect_setequal(built$data[[index]]$colour, c("red", "blue", "green"))
+})
+
+test_that("custom group label and leader colours survive module outlines (PF09)", {
+  g <- tidygraph::mutate(deep_plot_fixture(), Category = rep(c("X", "Y", "Z"), length.out = 7))
+  palette <- c(X = "red", Y = "blue", Z = "green")
+  for (placement in c("two_column", "two_column_follow", "label_circle")) {
+    p <- ggNetView(g, layout = "circle", group_by = "Category", node_fill = "Category",
+      node_fill_values = palette, module_label = TRUE, module_outline = TRUE,
+      module_label_layout = placement)
+    built <- suppressWarnings(ggplot2::ggplot_build(p))
+    labels <- which(vapply(p$layers, function(l) inherits(l$geom, "GeomTextRepel"), logical(1)))
+    expect_setequal(built$data[[labels]]$colour, unname(palette))
+    leaders <- which(vapply(p$layers, function(l) {
+      inherits(l$geom, "GeomSegment") && "elbow_x" %in% names(l$data)
+    }, logical(1)))
+    for (index in leaders) {
+      expect_equal(built$data[[index]]$colour, unname(palette[as.character(p$layers[[index]]$data$Category)]))
+    }
+  }
 })
 
 test_that("numeric outline groups are discrete independently of numeric node fill (PF05)", {

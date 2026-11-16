@@ -837,6 +837,9 @@ ggnetview_modularity_heatmaps <- function(
     k_nn = if (!is.null(ggnetview_args$k_nn)) ggnetview_args$k_nn else 12,
     push_others_delta = if (!is.null(ggnetview_args$push_others_delta)) ggnetview_args$push_others_delta else 0,
     module_outline = if (!is.null(ggnetview_args$module_outline)) ggnetview_args$module_outline else FALSE,
+    module_outline_bandwidth = 1,
+    module_outline_width = 1.25,
+    module_outline_linetype = 2,
     node_fill_values = ggnetview_args$node_fill_values,
     seed = if (!is.null(ggnetview_args$seed)) ggnetview_args$seed else 1115
   )
@@ -1169,6 +1172,34 @@ ggnetview_modularity_heatmaps <- function(
 
   if (reuse_network_render) {
     p0 <- gv_out$plot + ggplot2::labs(title = NULL)
+    # Keep the wrapper's original stacking: edges, network boundary, module
+    # boundaries, nodes, labels. Reusing ggNetView must not overpaint nodes.
+    layer_order <- vapply(p0$layers, function(layer) {
+      if (inherits(layer$geom, "GeomMarkCircle")) return(2L)
+      if (inherits(layer$geom, "GeomPolygon")) return(3L)
+      if (inherits(layer$geom, "GeomPoint")) return(4L)
+      if ((inherits(layer$geom, "GeomSegment") || inherits(layer$geom, "GeomCurve")) &&
+          "from_x" %in% names(layer$data)) return(1L)
+      5L
+    }, integer(1))
+    p0$layers <- p0$layers[order(layer_order)]
+    module_fill <- gv_call_args[["node_fill"]]
+    if (is.null(module_fill)) module_fill <- "Modularity"
+    if (tolower(module_fill) %in% c("modularity", "modularity2", "modularity3")) {
+      # Module-fill legends were suppressed by the legacy wrapper. Name the
+      # actual aesthetic because ggnewscale may already have renamed it.
+      point_layers <- Filter(function(layer) inherits(layer$geom, "GeomPoint"), p0$layers)
+      fill_aesthetics <- unique(unlist(lapply(point_layers, function(layer) {
+        candidates <- grep("^(fill|colour)($|_ggnewscale_)", names(layer$mapping), value = TRUE)
+        Filter(function(aesthetic) {
+          identical(rlang::get_expr(layer$mapping[[aesthetic]]), rlang::sym(module_fill))
+        }, candidates)
+      })))
+      if (length(fill_aesthetics)) {
+        p0 <- p0 + do.call(ggplot2::guides,
+          stats::setNames(rep(list("none"), length(fill_aesthetics)), fill_aesthetics))
+      }
+    }
     for (i in seq_along(packs)) {
       p0 <- p0 + ggnewscale::new_scale_fill()
       p0 <- .add_quadrant_layers(p0, packs[[i]], idx = i, pal_low, pal_high)

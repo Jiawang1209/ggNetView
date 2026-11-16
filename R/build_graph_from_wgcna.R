@@ -3,6 +3,8 @@
 #' @param wgcna_tom Long-format TOM edge data frame with \code{from},
 #'   \code{to}, and numeric \code{weight}, as returned by
 #'   [trans_TOM_in_WGCNA()].
+#'   Numeric-coercible text weights from legacy edge matrices are retained;
+#'   factor weights use their displayed numeric values.
 #'
 #' @param module Required precomputed module data frame with unique
 #'   \code{ID} and \code{Module} columns. The legacy \code{NULL} default
@@ -46,8 +48,16 @@ build_graph_from_wgcna <- function(wgcna_tom,
   }
   if (is.matrix(wgcna_tom)) wgcna_tom <- as.data.frame(wgcna_tom)
   if (!is.data.frame(wgcna_tom) || ncol(wgcna_tom) < 3L ||
-      !"weight" %in% names(wgcna_tom) || !is.numeric(wgcna_tom$weight)) {
+      !"weight" %in% names(wgcna_tom)) {
     stop("`wgcna_tom` must be a long-format edge data frame with from, to and numeric weight; use trans_TOM_in_WGCNA() for a TOM matrix.", call. = FALSE)
+  }
+  # as.matrix(edge_df) commonly turns numeric weights into strings along with
+  # the gene IDs. Preserve those historically accepted values and attributes;
+  # factors must use their labels rather than integer level codes.
+  if (is.factor(wgcna_tom$weight)) wgcna_tom$weight <- as.character(wgcna_tom$weight)
+  if (!is.numeric(wgcna_tom$weight) &&
+      (!is.character(wgcna_tom$weight) || anyNA(suppressWarnings(as.numeric(wgcna_tom$weight))))) {
+    stop("`wgcna_tom$weight` must contain numeric or numeric-coercible values.", call. = FALSE)
   }
   .ggnv_local_seed(seed)
 

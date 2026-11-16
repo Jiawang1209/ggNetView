@@ -193,6 +193,23 @@ test_that("B27 numeric long-format TOM edge matrices remain accepted", {
   expect_equal(sort(igraph::E(g)$weight), c(.4, .8))
 })
 
+test_that("B27 character-ID TOM edge matrices retain numeric weight values", {
+  module <- data.frame(ID = c("A", "B", "C"), Module = "M1")
+  edges <- data.frame(from = c("A", "B"), to = c("B", "C"), weight = c("0.8", "0.4"))
+  factors <- edges
+  factors$weight <- factor(factors$weight)
+  for (input in list(edges, as.matrix(edges), factors)) {
+    g <- NULL
+    expect_no_error(g <- suppressMessages(build_graph_from_wgcna(input, module)))
+    if (!is.null(g)) {
+      nodes <- tidygraph::as_tibble(tidygraph::activate(g, nodes))
+      expect_equal(unname(nodes$Strength[match(module$ID, nodes$name)]), c(.8, 1.2, .4))
+      expect_equal(sort(as.numeric(as.character(igraph::E(g)$weight))), c(.4, .8))
+      if (!is.factor(input[, "weight"])) expect_type(igraph::E(g)$weight, "character")
+    }
+  }
+})
+
 test_that("BF03 node edge builder preserves explicit global aggregation policies", {
   old <- igraph::igraph_opt("edge.attr.comb")
   on.exit(igraph::igraph_options(edge.attr.comb = old), add = TRUE)

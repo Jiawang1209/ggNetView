@@ -1,5 +1,8 @@
 # ggNetView confirmed audit fixes
 
+This records the initial repair phase. Subsequent user-authorized local merge
+review is recorded in [deep-audit-merge-validation.md](deep-audit-merge-validation.md).
+
 Baseline: `3607261`. User approved the conservative fixes described in the
 2026-11-16 function/parameter audit, with regression verification for every
 confirmed issue. Keep released public signatures, defaults and successful

@@ -1,5 +1,9 @@
 # Confirmed audit fixes: disposition and validation
 
+This records the first completed repair snapshot. Additional compatibility
+review and the subsequently authorized local merge are recorded in
+[deep-audit-merge-validation.md](deep-audit-merge-validation.md).
+
 Baseline: `36072618495143aec28d93a2b3f4721c00c6090e` (main).
 Repair branch: `codex/fix-confirmed-audit-issues`.
 Date: 2026-11-16. Runtime: `/usr/local/bin/R`, R 4.6.1, macOS arm64.

@@ -220,7 +220,13 @@ ggnetview_subgraph <- function(
   # which ggNetView draws itself.)
   mod_classes  <- .ggnv_class_order(full_ly[["Modularity"]])
   full_palette <- get_palette(mod_classes)
-  custom_palette <- full_args[["node_fill_values"]]
+  full_fill <- full_args[["node_fill"]]
+  if (is.null(full_fill)) full_fill <- "Modularity"
+  # Only module mappings define a module palette. A palette for taxonomy or
+  # another node attribute must not be looked up using module IDs below.
+  custom_palette <- if (tolower(full_fill) %in% c("modularity", "modularity2", "modularity3")) {
+    full_args[["node_fill_values"]]
+  } else NULL
   if (!is.null(custom_palette)) {
     full_palette <- custom_palette
     if (is.null(names(full_palette))) {

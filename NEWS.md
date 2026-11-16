@@ -54,6 +54,13 @@ The following corrections intentionally change affected erroneous results:
   correlations before scanning and reports only thresholds actually scored.
   Export size/default documentation is synchronized with the released API.
 
+Pre-merge compatibility review also preserves character-ID WGCNA edge matrices
+and numeric text weights, and reads factor weights through their displayed
+values. Magnified module palettes no longer reuse unrelated node-attribute
+palettes. Custom grouped labels keep their colours when module outlines are
+enabled. Module heatmap appearance overrides retain the wrapper's historical
+outline defaults, drawing order and hidden module-fill legends.
+
 ## Compatibility-preserving bug fixes
 
 Existing exported function signatures, argument defaults, legacy plotting

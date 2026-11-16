@@ -140,3 +140,81 @@ test_that("PF06 explicit grouping controls the final module label groups", {
   expect_setequal(as.character(labels[[1]]$data$Category), c("first", "second", "third"))
   expect_no_error(ggplot2::ggplotGrob(p))
 })
+
+test_that("PF06 appearance options preserve historical module outline defaults", {
+  polygon <- function(p) {
+    index <- which(vapply(p$layers, function(l) inherits(l$geom, "GeomPolygon") &&
+      !inherits(l$geom, "GeomMarkCircle"), logical(1)))
+    expect_length(index, 1L)
+    data <- ggplot2::ggplot_build(p)$data[[index]]
+    expect_gt(nrow(data), 0L)
+    fields <- c("x", "y", "group", "fill", "colour", "linewidth", "linetype", "alpha")
+    stats::setNames(lapply(fields, function(field) {
+      data[[grep(paste0("^", field, "($|_ggnewscale_)"), names(data), value = TRUE)[1L]]]
+    }), fields)
+  }
+  args <- .deep_module_fixture()
+  ig <- igraph::disjoint_union(igraph::make_full_graph(15), igraph::make_full_graph(12))
+  igraph::V(ig)$name <- paste0("N", 1:27)
+  igraph::V(ig)$Modularity <- rep(c("A", "B"), c(15, 12))
+  args$graph_obj <- suppressMessages(build_graph_from_igraph(ig, use_existing_modules = TRUE))
+  withr::local_seed(44)
+  args$otu_mat <- matrix(runif(27 * nrow(args$env), 1, 5), 27,
+    dimnames = list(igraph::V(ig)$name, rownames(args$env)))
+  args$layout <- "fr"
+  args$module_outline <- TRUE
+  args$network_outline <- TRUE
+  network_order <- function(p) {
+    kinds <- vapply(p$layers, function(layer) {
+      if ("from_x" %in% names(layer$data)) return("edges")
+      if (inherits(layer$geom, "GeomMarkCircle")) return("network_outline")
+      if (inherits(layer$geom, "GeomPolygon")) return("module_outline")
+      if (inherits(layer$geom, "GeomPoint") && "Degree" %in% names(layer$data)) return("nodes")
+      "other"
+    }, character(1))
+    unname(kinds[kinds != "other"])
+  }
+  for (method in c("spline", "kde")) {
+    for (style in list(list(), list(module_outline_width = 2.5,
+      module_outline_linetype = 3, module_outline_bandwidth = .8))) {
+      baseline <- do.call(.deep_module_plot, c(list(args),
+        list(module_outline_method = method), style))[[1]]
+      reused <- do.call(.deep_module_plot, c(list(args),
+        list(module_outline_method = method, node_jitter = FALSE), style))[[1]]
+      expect_equal(polygon(reused), polygon(baseline), tolerance = 1e-12)
+      expect_equal(network_order(reused), network_order(baseline))
+      points <- Filter(function(layer) inherits(layer$geom, "GeomPoint") &&
+        "Degree" %in% names(layer$data), reused$layers)[[1L]]
+      fill_aesthetic <- grep("^fill($|_ggnewscale_)", names(points$mapping), value = TRUE)
+      expect_false(any(fill_aesthetic %in% ggplot2::ggplot_build(reused)$plot$guides$aesthetics))
+    }
+  }
+})
+
+test_that("PF06 module fill legends stay hidden without hiding other attributes", {
+  active_point_guide <- function(p, aesthetic) {
+    point <- Filter(function(layer) inherits(layer$geom, "GeomPoint") &&
+      "Degree" %in% names(layer$data), p$layers)[[1L]]
+    keys <- grep(paste0("^", aesthetic, "($|_ggnewscale_)"), names(point$mapping), value = TRUE)
+    any(keys %in% ggplot2::ggplot_build(p)$plot$guides$aesthetics)
+  }
+  args <- .deep_module_fixture()
+  solid <- .deep_module_plot(args, node_shape = 16)[[1L]]
+  expect_false(active_point_guide(solid, "colour"))
+  border <- .deep_module_plot(args, node_color = "Category")[[1L]]
+  expect_false(active_point_guide(border, "fill"))
+  expect_true(active_point_guide(border, "colour"))
+  category <- .deep_module_plot(args, node_shape = 16, node_fill = "Category")[[1L]]
+  expect_true(active_point_guide(category, "colour"))
+})
+
+test_that("PF06 a standalone module palette remains a valid wrapper call", {
+  p <- NULL
+  expect_no_error(p <- .deep_module_plot(.deep_module_fixture(),
+    node_fill_values = c(A = "red", B = "blue"))[[1L]])
+  if (!is.null(p)) {
+    nodes <- .deep_module_network_points(p)
+    fill <- grep("^fill($|_ggnewscale_)", names(nodes), value = TRUE)
+    expect_setequal(nodes[[fill]], c("red", "blue"))
+  }
+})
