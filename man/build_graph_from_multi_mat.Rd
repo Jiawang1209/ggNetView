@@ -16,13 +16,11 @@ build_graph_from_multi_mat(
 )
 }
 \arguments{
-\item{mat1}{Numeric matrix.
-A numeric matrix with samples in colums and variables in rows}
+\item{mat1, mat2}{Numeric matrices with samples in columns and features in
+rows. Feature IDs (row names) must be unique across all matrices.}
 
-\item{mat2}{Numeric matrix.
-A numeric matrix with samples in colums and variables in rows}
-
-\item{...}{Additional numeric matrices with samples in columns and variables in rows.}
+\item{...}{Additional numeric matrices with samples in columns and variables in rows.
+Named and positional arguments retain the original feature IDs.}
 
 \item{module.method}{Character.
 Network community detection (module identification) method.

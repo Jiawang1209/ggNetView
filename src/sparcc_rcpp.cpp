@@ -129,27 +129,24 @@ void C_from_V(const arma::mat& T_mat, const arma::vec& Vbase,
 // Exclude pairs: find max off-diagonal (i,j), subtract 1 from M[[i,j],[i,j]]
 bool exclude_pairs(arma::mat& Cor, arma::mat& M, double th,
                   arma::uvec& excluded) {
-  int p = Cor.n_rows;
+  const arma::uword p = Cor.n_rows;
   arma::mat C_temp = abs(Cor - diagmat(diagvec(Cor)));
   if (excluded.n_elem > 0) {
     for (arma::uword k = 0; k < excluded.n_elem; k++) {
       C_temp(excluded(k)) = 0;
     }
   }
-  double cmax = C_temp.max();
-  if (cmax <= th) return true;
-  arma::uvec idx = find(abs(C_temp - cmax) < 1e-10);
-  if (idx.n_elem < 1) return true;
-  int i = idx(0) % p;
-  int j = idx(0) / p;
+  const arma::uword idx = C_temp.index_max();
+  if (C_temp(idx) <= th) return true;
+  const arma::uword i = idx % p;
+  const arma::uword j = idx / p;
   M(i, i) -= 1;
   M(i, j) -= 1;
   M(j, i) -= 1;
   M(j, j) -= 1;
-  excluded = join_cols(excluded, idx.subvec(0, 0));
-  if (idx.n_elem > 1 && idx(1) != idx(0)) {
-    excluded = join_cols(excluded, idx.subvec(1, 1));
-  }
+  // When several pairs tie, the next maximum can belong to a different
+  // pair. Mask precisely the two entries that were just updated in M.
+  excluded = join_cols(excluded, arma::uvec{idx, j + i * p});
   return false;
 }
 

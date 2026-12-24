@@ -21,7 +21,10 @@ set.seed(2026)
 N_SAMP <- 30L
 
 cat_sec <- function(x) cat("\n==== ", x, " ", strrep("=", max(0, 50 - nchar(x))), "\n", sep = "")
-ok <- function(cond, msg) cat(if (isTRUE(cond)) "[OK]   " else "[FAIL] ", msg, "\n", sep = "")
+ok <- function(cond, msg) {
+  if (!isTRUE(cond)) stop("[FAIL] ", msg, call. = FALSE)
+  cat("[OK]   ", msg, "\n", sep = "")
+}
 
 
 # ============================================================
@@ -184,7 +187,7 @@ if (!is.null(res_link_col)) {
   # block_vs_col vs col_vs_col should give clearly different numerics
   if (!is.null(res_link_block)) {
     n_unique_block <- length(unique(res_link_block[[3]]$Correlation))
-    n_unique_col   <- length(unique(res_link_col$Correlation))
+    n_unique_col   <- length(unique(res_link_col[[3]]$Correlation))
     cat("unique correlations: block_vs_col =", n_unique_block,
         "  col_vs_col =", n_unique_col, "\n")
   }
@@ -195,6 +198,7 @@ if (!is.null(res_link_col)) {
 # 4) ggnetview_modularity_heatmaps: block_vs_col
 # ============================================================
 cat_sec("4) ggnetview_modularity_heatmaps + block_vs_col")
+expected_rows <- length(unique(nodes$Modularity)) * sum(lengths(env_select))
 res_mod_block <- tryCatch(
   ggnetview_modularity_heatmaps(
     graph_obj        = graph_obj,
@@ -215,7 +219,6 @@ if (!is.null(res_mod_block)) {
   print(head(stats_df))
   ok(all(stats_df$method == "mantel"),               "method column == 'mantel'")
   ok(all(stats_df$ID %in% c("M1","M2","M3","M4")),    "ID values are module names")
-  expected_rows <- length(unique(stats_df$ID)) * sum(lengths(env_select))
   cat("expected rows  :", expected_rows, "\n")
   ok(nrow(stats_df) == expected_rows, "rows = (#modules) x (#env cols across all blocks)")
 }
@@ -243,9 +246,12 @@ if (!is.null(res_mod_col)) {
   print(head(stats_df))
   ok(all(stats_df$method == "mantel"), "method column == 'mantel'")
   ok(all(stats_df$ID %in% c("M1","M2","M3","M4")), "ID values are module names")
+  ok(nrow(stats_df) == expected_rows, "rows = (#modules) x (#env cols across all blocks)")
 }
 
-
+# The tryCatch handlers above let the remaining modes run after an error.
+# Make those errors visible to scripts that check only the exit status.
+stopifnot(!is.null(res_link_block), !is.null(res_link_col),
+          !is.null(res_mod_block), !is.null(res_mod_col))
 cat_sec("DONE")
-cat("If every line above starts with [OK], the unified Mantel API works on\n",
-    "synthetic data and you can move on to your real datasets.\n", sep = "")
+cat("All Mantel checks passed on synthetic data.\n")

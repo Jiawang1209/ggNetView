@@ -1,10 +1,9 @@
 #' Build a graph object from multiple numeric matrices
 #'
-#' @param mat1 Numeric matrix.
-#' A numeric matrix with samples in colums and variables in rows
-#' @param mat2 Numeric matrix.
-#' A numeric matrix with samples in colums and variables in rows
+#' @param mat1,mat2 Numeric matrices with samples in columns and features in
+#'   rows. Feature IDs (row names) must be unique across all matrices.
 #' @param ... Additional numeric matrices with samples in columns and variables in rows.
+#'   Named and positional arguments retain the original feature IDs.
 #' @param module.method Character.
 #' Network community detection (module identification) method.
 #' Options include "Fast_greedy", "Walktrap", "Edge_betweenness", and "Spinglass".
@@ -67,7 +66,9 @@ build_graph_from_multi_mat <- function(mat1,
     stop("Duplicated feature names across matrices are not supported.")
   }
 
-  df_all <- do.call(cbind, dfs)
+  # Named cbind arguments prefix the columns of a data frame, breaking the
+  # match to the original feature IDs in var_group below.
+  df_all <- do.call(cbind, unname(dfs))
 
   cor_out_odata <- psych::corr.test(df_all, adjust = "none")
 

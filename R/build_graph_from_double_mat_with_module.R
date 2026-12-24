@@ -1,9 +1,9 @@
 #' Build a graph object from Two numeric matrix
 #'
-#' @param mat1 Numeric matrix.
-#' A numeric matrix with samples in colums and variables in rows
-#' @param mat2 Numeric matrix.
-#' A numeric matrix with samples in colums and variables in rows
+#' @param mat1,mat2 Numeric matrices with samples in columns and features in
+#'   rows. Feature IDs (row names) must be unique across both matrices.
+#'   If IDs overlap, prefix each set of row names and use the same IDs in
+#'   the first column of \code{node_annotation}.
 #' @param node_annotation Data frame.
 #' Optional node annotation table, containing metadata such as taxonomy or functional categories.
 #' @param directed Logical (default: \code{FALSE}).
@@ -40,6 +40,7 @@ build_graph_from_double_mat_with_module <- function(mat1,
   mat2 <- .ggnv_align_double_samples(mat1, mat2)
   df1 = mat1 %>% t() %>% as.data.frame()
   df2 = mat2 %>% t() %>% as.data.frame()
+  .ggnv_check_double_features(df1, df2)
 
   cor_out_odata <- psych::corr.test(df1, df2)
 

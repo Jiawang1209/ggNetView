@@ -23,6 +23,26 @@
   mat2
 }
 
+# Both blocks share one vertex namespace. Check the effective IDs (including
+# automatically generated names) before igraph can combine distinct pairs.
+.ggnv_check_double_features <- function(df1, df2) {
+  ids <- c(names(df1), names(df2))
+  conflicts <- unique(ids[duplicated(ids)])
+  if (length(conflicts)) {
+    stop("Duplicated feature IDs in mat1 and mat2: ", paste(conflicts, collapse = ", "),
+         ". Use unique row names, e.g. prefix each block's IDs, and update ",
+         "the first column of node_annotation if supplied.", call. = FALSE)
+  }
+  invisible(NULL)
+}
+
+# Keep original feature IDs and all sample columns, including "ID" and "sum".
+# A centered feature may sum to zero even when its observations are nonzero.
+.ggnv_drop_zero_features <- function(mat) {
+  mat <- as.data.frame(mat)
+  mat[rowSums(mat != 0) > 0L, , drop = FALSE]
+}
+
 # Keep generated node columns authoritative, retaining conflicting annotations
 # under a deterministic suffix without losing pre-existing annotation names.
 .ggnv_join_node_annotation <- function(graph_obj, node_annotation) {

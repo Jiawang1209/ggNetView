@@ -9,6 +9,22 @@
 #' @noRd
 NULL
 
+# Match build_graph_from_mat(): the magnitude cutoff is inclusive and the
+# adjusted significance cutoff is strict, even when p.threshold is 1.
+.ggnv_topology_correlations <- function(r, p, r.threshold, p.threshold) {
+  diag(r) <- 0
+  r[is.na(p) | is.na(r) | p >= p.threshold | abs(r) < r.threshold] <- 0
+  r
+}
+
+# Fast-greedy needs undirected edges. Use the same strength projection for
+# static topology and for every survivor graph in a perturbation curve.
+.ggnv_community_graph <- function(ig) {
+  if (!igraph::is_directed(ig)) return(ig)
+  igraph::as_undirected(ig, mode = "collapse",
+                        edge.attr.comb = list(weight = "sum", "ignore"))
+}
+
 #' Compute per-network cohesion (positive / negative).
 #'
 #' Mirrors the historical nested `.cohension_compute()`; `mat` (variables in

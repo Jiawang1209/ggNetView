@@ -116,7 +116,9 @@ answer "which nodes (or whole modules) hold the network together?".
     unweighted paths consistently before and after removal.}
   \item{`Mean_degree`, `Density`, `Transitivity_global`,
     `Modularity`}{Standard summaries recomputed on the survivor
-    subgraph.}
+    subgraph. For directed input, modularity uses the same undirected
+    projection as \code{get_network_topology()}, summing the strengths
+    of reciprocal edges.}
 }
 }
 

@@ -214,10 +214,7 @@ get_network_topology <- function(graph_obj = NULL,
       occor.p <- adjust_p_matrix(occor$p, proc)
 
       # R and pvalue
-      occor.r <- occor$cor
-      diag(occor.r) <- 0
-      occor.r[is.na(occor.p) | is.na(occor.r) | occor.p > p.threshold | abs(occor.r) < r.threshold] = 0
-      occor.r[is.na(occor.r)]=0
+      occor.r <- .ggnv_topology_correlations(occor$cor, occor.p, r.threshold, p.threshold)
 
       network.raw <- occor.r[colSums(abs(occor.r)) > 0, colSums(abs(occor.r)) > 0, drop = FALSE]
       sp.ra2 <- sp.ra[colSums(abs(occor.r))>0]
@@ -248,9 +245,7 @@ get_network_topology <- function(graph_obj = NULL,
       occor.r <- sparcc_matrix_rcpp(as.matrix(t(mat)))
       p_mat <- sparcc_pvalue_rcpp(as.matrix(t(mat)), R = sparcc_R, seed = seed)
       p_mat <- adjust_p_matrix(p_mat, proc)
-      diag(occor.r) <- 0
-      occor.r[abs(occor.r) < r.threshold | is.na(p_mat) | p_mat > p.threshold] <- 0
-      occor.r[is.na(occor.r)] <- 0
+      occor.r <- .ggnv_topology_correlations(occor.r, p_mat, r.threshold, p.threshold)
       rownames(occor.r) <- rownames(mat)
       colnames(occor.r) <- rownames(mat)
       # Keep the already dense correlation matrix for the dense cohesion and
@@ -268,10 +263,7 @@ get_network_topology <- function(graph_obj = NULL,
       occor.p <- adjust_p_matrix(occor$p, proc)
 
       # R and pvalue
-      occor.r <- occor$r
-      diag(occor.r) <- 0
-      occor.r[is.na(occor.p) | is.na(occor.r) | occor.p > p.threshold | abs(occor.r) < r.threshold] = 0
-      occor.r[is.na(occor.r)]=0
+      occor.r <- .ggnv_topology_correlations(occor$r, occor.p, r.threshold, p.threshold)
 
       network.raw <- occor.r[colSums(abs(occor.r)) > 0, colSums(abs(occor.r)) > 0, drop = FALSE]
       sp.ra2 <- sp.ra[colSums(abs(occor.r))>0]
@@ -406,10 +398,7 @@ get_network_topology <- function(graph_obj = NULL,
     # Fast-greedy requires undirected input. Measure this community statistic
     # on the undirected projection, summing strengths of reciprocal edges.
     # All directed-capable metrics above/below still receive the original ig.
-    community_graph <- if (igraph::is_directed(ig)) {
-      igraph::as_undirected(ig, mode = "collapse",
-                            edge.attr.comb = list(weight = "sum", "ignore"))
-    } else ig
+    community_graph <- .ggnv_community_graph(ig)
     fc <- igraph::cluster_fast_greedy(community_graph)
     modularity <- igraph::modularity(community_graph, igraph::membership(fc))
 

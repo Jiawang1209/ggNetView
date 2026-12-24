@@ -107,6 +107,7 @@ create_layout_bipartite_gephi_layout <- function(
   })
 
   ly <- do.call(rbind, ly_list)
+  ly$group <- rep(mod_levels, n_vec)
 
 
   if (theta_shift != 0) {

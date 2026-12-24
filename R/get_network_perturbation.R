@@ -41,7 +41,9 @@
 #'     unweighted paths consistently before and after removal.}
 #'   \item{`Mean_degree`, `Density`, `Transitivity_global`,
 #'     `Modularity`}{Standard summaries recomputed on the survivor
-#'     subgraph.}
+#'     subgraph. For directed input, modularity uses the same undirected
+#'     projection as \code{get_network_topology()}, summing the strengths
+#'     of reciprocal edges.}
 #' }
 #'
 #' @param graph_obj A `tbl_graph` from any `build_graph_from_*()`
@@ -161,10 +163,9 @@ get_network_perturbation <- function(
     # For directed graphs this structural metric is defined on the unweighted
     # undirected union projection: either arc creates one undirected edge.
     # This yields real eigenvalues and is invariant to vertex ordering.
-    spectral_graph <- if (igraph::is_directed(sub)) {
-      igraph::as_undirected(sub, mode = "collapse")
-    } else sub
-    A  <- as.matrix(igraph::as_adjacency_matrix(spectral_graph, sparse = FALSE))
+    # Reuse the projection for modularity, which also uses its edge strengths.
+    community_graph <- .ggnv_community_graph(sub)
+    A  <- as.matrix(igraph::as_adjacency_matrix(community_graph, sparse = FALSE))
     ev <- eigen(A, symmetric = TRUE, only.values = TRUE)$values
     ev_max <- max(ev)
     nat <- ev_max + log(mean(exp(ev - ev_max)))
@@ -177,7 +178,8 @@ get_network_perturbation <- function(
     den <- igraph::edge_density(sub)
     tg  <- igraph::transitivity(sub, type = "global")
     mod <- tryCatch(
-      igraph::modularity(sub, igraph::membership(igraph::cluster_fast_greedy(sub))),
+      igraph::modularity(community_graph,
+                         igraph::membership(igraph::cluster_fast_greedy(community_graph))),
       error = function(e) NA_real_
     )
     c(LCC_fraction = lcc, N_components = ncomp, Natural_connectivity = nat,

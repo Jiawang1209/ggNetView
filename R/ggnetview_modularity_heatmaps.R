@@ -146,6 +146,37 @@ get_module_abundance <- function(otu_mat,
 }
 
 
+# Complete the plotting fields of a plain tbl_graph without rebuilding it.
+# Preserve existing factor levels, edge identities and user annotations.
+.ggnv_heatmap_graph <- function(graph_obj) {
+  graph_obj <- tidygraph::activate(graph_obj, nodes)
+  node_df <- tidygraph::as_tibble(graph_obj)
+  if (!"name" %in% names(node_df)) {
+    stop("`graph_obj` nodes must have a `name` column.", call. = FALSE)
+  }
+  candidates <- intersect(c("Modularity", "modularity3", "modularity2"), names(node_df))
+  if (!length(candidates)) stop("No module column found.", call. = FALSE)
+  labels <- node_df[[candidates[1L]]]
+  if (!is.factor(labels)) {
+    groups <- names(sort(table(as.character(labels)), decreasing = TRUE))
+    labels <- factor(labels, levels = groups[order(groups == "Others")], ordered = TRUE)
+  }
+  if (!is.factor(node_df[["Modularity"]])) {
+    graph_obj <- igraph::set_vertex_attr(graph_obj, "Modularity", value = labels)
+  }
+  if (!"modularity2" %in% names(node_df)) {
+    graph_obj <- igraph::set_vertex_attr(graph_obj, "modularity2", value = labels)
+  }
+  if (!"modularity3" %in% names(node_df)) {
+    graph_obj <- igraph::set_vertex_attr(graph_obj, "modularity3", value = as.character(labels))
+  }
+  if (!"Degree" %in% names(node_df)) {
+    graph_obj <- tidygraph::mutate(graph_obj, Degree = tidygraph::centrality_degree(mode = "out"))
+  }
+  graph_obj
+}
+
+
 #' Network + module-environment heatmaps with shared Mantel API
 #'
 #' @description
@@ -561,6 +592,7 @@ ggnetview_modularity_heatmaps <- function(
   env <- env[common_samples, , drop = FALSE]
   otu_mat <- otu_mat[, common_samples, drop = FALSE]
 
+  graph_obj <- .ggnv_heatmap_graph(graph_obj)
   if (module_index == "eigengene") {
     spec_df <- get_module_eigengene(otu_mat, graph_obj, exclude_others = TRUE)
   } else {

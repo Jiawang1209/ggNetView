@@ -70,16 +70,16 @@ symBeta_local <- function(beta, mode = "maxabs") {
   } else if (mode == "maxabs") {
     upt <- Matrix::triu(beta)
     lot <- t_beta(Matrix::tril(beta))
-    suppressMessages(maxt <- pmax(abs(upt), abs(lot)))
-    uptind <- Matrix::which(maxt == abs(upt))
-    lotind <- Matrix::which(maxt == abs(lot))
-    if (length(uptind) != 0) {
-      maxt[uptind] <- maxt[uptind] * sign(upt[uptind])
+    # Select a signed coefficient once. Only nonzero lower entries can
+    # replace an upper entry. Opposite-sign ties still select the negative.
+    idx <- Matrix::which(lot != 0)
+    if (length(idx)) {
+      lower <- lot[idx]
+      upper <- upt[idx]
+      take_lower <- abs(lower) > abs(upper) | (abs(lower) == abs(upper) & lower < upper)
+      if (any(take_lower)) upt[idx[take_lower]] <- lower[take_lower]
     }
-    if (length(lotind) != 0) {
-      maxt[lotind] <- maxt[lotind] * sign(lot[lotind])
-    }
-    symbeta <- maxt + t_beta(maxt)
+    symbeta <- upt + t_beta(upt)
   } else {
     stop("mode not recognized")
   }

@@ -125,13 +125,19 @@ test_that("SparCC one-replicate p-values retain a square matrix", {
 test_that("SparCC default bootstrap math and serial or parallel RNG are preserved", {
   x <- matrix(((seq_len(80) * 17) %% 43) + 1, 20, 4,
     dimnames = list(NULL, letters[1:4]))
-  # Captured from b699041 before the shape-only repair, default iter and R.
-  expected <- matrix(c(0, .5, 0, .8, .5, 0, 0, 0, 0, 0, 0, .1, .8, 0, .1, 0), 4,
+  # The old fixture excluded unrelated pairs on tied maxima. Recomputed
+  # independently in R using a symmetric mask and the retained degrees.
+  # test-usage-inference.R also checks the first tied step analytically.
+  expected <- matrix(c(0, .1, .1, 0, .1, 0, .1, 0, .1, .1, 0, .7, 0, 0, .7, 0), 4,
+    dimnames = list(letters[1:4], letters[1:4]))
+  # With exclusions disabled, retain the exact pre-fix bootstrap result.
+  no_exclusions <- matrix(c(0, .1, .1, .3, .1, 0, .1, .1, .1, .1, 0, .1, .3, .1, .1, 0), 4,
     dimnames = list(letters[1:4], letters[1:4]))
   set.seed(394)
   before <- .Random.seed
   kinds <- RNGkind()
   expect_equal(sparcc_pvalue_rcpp(x, seed = 902), expected)
+  expect_equal(sparcc_pvalue_rcpp(x, seed = 902, th = 1), no_exclusions)
   expect_identical(.Random.seed, before)
   expect_identical(RNGkind(), kinds)
   if (.Platform$OS.type != "windows") {

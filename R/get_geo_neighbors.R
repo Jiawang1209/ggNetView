@@ -839,24 +839,25 @@ module_layout4 <- function(graph_obj,
     tidygraph::as_tibble()
 
 
-  node_df %>%
-    dplyr::count(modularity3, name = "size") %>%
-    dplyr::arrange(desc(size)) %>%
-    dplyr::mutate(modularity4 = factor(modularity3,
-                                       levels = c(setdiff(modularity3, "Others"), "Others"),
-                                       ordered = TRUE)) %>%
-    dplyr::arrange(modularity4) %>%
-    dplyr::mutate(modularity4 = as.character(modularity4)) %>%
-    dplyr::pull(modularity4) -> mod_levels
-
-
-  node_df_sorted <- node_df %>%
-    tidygraph::mutate(modularity3 = factor(modularity3, levels = mod_levels)) %>%
-    tidygraph::arrange(modularity3, dplyr::desc(Degree))
-
-
-  node_df_sorted_number <- node_df_sorted %>%
-    dplyr::count(modularity3)
+  # Multipartite, circular-module and consensus layouts label their slots by
+  # module. Equal-size variants can return slots in the original node order.
+  # Sort both sides stably by the same levels before binding the coordinates.
+  # A ggraph layout may instead carry a user's unrelated "group" attribute.
+  if ("group" %in% names(layout) && !inherits(layout, "layout_ggraph")) {
+    mod_levels <- levels(droplevels(node_df$Modularity))
+    layout <- layout[order(match(layout$group, mod_levels)), , drop = FALSE]
+  } else {
+    # WGCNA and unlabeled slot layouts use the historical size-based order.
+    node_df %>%
+      dplyr::count(modularity3, name = "size") %>%
+      dplyr::arrange(desc(size)) %>%
+      dplyr::mutate(modularity4 = factor(modularity3,
+                                         levels = c(setdiff(modularity3, "Others"), "Others"),
+                                         ordered = TRUE)) %>%
+      dplyr::arrange(modularity4) %>%
+      dplyr::mutate(modularity4 = as.character(modularity4)) %>%
+      dplyr::pull(modularity4) -> mod_levels
+  }
 
 
   graph_obj_sort <- graph_obj %>%

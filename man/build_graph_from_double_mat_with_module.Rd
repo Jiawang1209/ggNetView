@@ -14,11 +14,10 @@ build_graph_from_double_mat_with_module(
 )
 }
 \arguments{
-\item{mat1}{Numeric matrix.
-A numeric matrix with samples in colums and variables in rows}
-
-\item{mat2}{Numeric matrix.
-A numeric matrix with samples in colums and variables in rows}
+\item{mat1, mat2}{Numeric matrices with samples in columns and features in
+rows. Feature IDs (row names) must be unique across both matrices.
+If IDs overlap, prefix each set of row names and use the same IDs in
+the first column of \code{node_annotation}.}
 
 \item{node_annotation}{Data frame.
 Optional node annotation table, containing metadata such as taxonomy or functional categories.}

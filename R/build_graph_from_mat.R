@@ -136,16 +136,7 @@ build_graph_from_mat <- function(mat,
   module.method <- match.arg(module.method)
   SpiecEasi.method <- match.arg(SpiecEasi.method)
 
-  # filter mat
-  mat <- mat %>%
-    as.data.frame() %>%
-    tibble::rownames_to_column(var = "ID") %>%
-    dplyr::rowwise() %>%
-    dplyr::mutate(sum = any(dplyr::c_across(where(is.numeric)) != 0)) %>%
-    dplyr::ungroup() %>%
-    dplyr::filter(sum != 0) %>%
-    dplyr::select(-sum) %>%
-    tibble::column_to_rownames(var = "ID")
+  mat <- .ggnv_drop_zero_features(mat)
 
   # data transfrom
   mat <- apply_transform_method(mat, transfrom.method)

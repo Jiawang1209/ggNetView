@@ -1,5 +1,21 @@
 # ggNetView (development version)
 
+## Network construction, analysis and plotting fixes
+
+* Both two-matrix builders report conflicting feature IDs before joining
+  nodes. Give the two sets of row names distinct prefixes and update the
+  annotation IDs to match. Named extra matrices keep their original feature
+  IDs. Sample names such as `sum` and `ID` work in single and grouped inputs.
+* SPIEC-EASI MB retains the sign of equal negative coefficients. SparCC
+  excludes the two directions of the same pair when several maxima tie.
+* Serial and parallel topology use the same strict `p < p.threshold` rule as
+  network construction. Directed perturbation curves use the same weighted
+  projection for modularity as static topology.
+* Ordered partition layouts keep nodes in their assigned modules.
+  `ggNetView_multi_link()` applies its seed locally, including for supplied
+  graphs. Module heatmaps accept a plain `tbl_graph` with `name` and any
+  documented module column.
+
 ## Confirmed function and parameter audit fixes
 
 Public signatures, declared defaults and legacy plotting aliases are retained.

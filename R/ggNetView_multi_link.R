@@ -688,6 +688,9 @@ ggNetView_multi_link <- function(mat = NULL,
   }
   layout <- as.character(layout)
 
+  # Seed the whole sequence of layouts, including prebuilt graphs and jitter.
+  .ggnv_local_seed(seed)
+
   graph_list <- list()
 
   graph_info <- list()
@@ -711,14 +714,9 @@ ggNetView_multi_link <- function(mat = NULL,
 
       mat_sub <- mat %>%
         as.data.frame() %>%
-        dplyr::select(all_of(group_info_sub$Sample)) %>%
-        tibble::rownames_to_column(var = "ID") %>%
-        dplyr::rowwise() %>%
-        dplyr::mutate(sum = any(dplyr::c_across(where(is.numeric)) != 0)) %>%
-        dplyr::ungroup() %>%
-        dplyr::filter(sum != 0) %>%
-        dplyr::select(-sum) %>%
-        tibble::column_to_rownames(var = "ID")
+        dplyr::select(all_of(group_info_sub$Sample))
+      # The topology calculations below reuse the group's filtered matrix.
+      if (isTRUE(calculate_topology)) mat_sub <- .ggnv_drop_zero_features(mat_sub)
 
       graph <- build_graph_from_mat(
         mat = mat_sub,
