@@ -132,14 +132,15 @@
 #' \code{"manual"} (use smoothed polygon boundary like \code{ggNetView}),
 #' and \code{"none"} (disable). Logical \code{TRUE}/\code{FALSE} are
 #' accepted and mapped to \code{"circle"}/\code{"none"}.
-#' @param module_outline_method Character (default = "spline").
-#' Boundary algorithm when \code{module_outline = "manual"}: \code{"spline"}
-#' (rounded polar-quantile outline smoothed with \code{smooth.spline()}) or
-#' \code{"kde"} (2D KDE + HDR contour). See \code{\link{ggNetView}}.
+#' @param module_outline_method Character (default = "mascarade").
+#' When \code{module_outline = "manual"}, \code{"mascarade"} computes module
+#' boundaries jointly using \code{mascarade::generateMask()}. Other choices
+#' are \code{"spline"} (smoothed polar quantiles) and \code{"kde"} (2D KDE
+#' with HDR contours). See \code{\link{ggNetView}}.
 #' @param module_outline_q Numeric (default = 0.88).
 #' Coverage of the outer boundary when \code{module_outline = "manual"}: the
 #' per-angle radius quantile for \code{"spline"}, or the HDR coverage for
-#' \code{"kde"}.
+#' \code{"kde"}. Ignored by \code{"mascarade"}.
 #' @param module_outline_expand Numeric (default = 1.02).
 #' Multiplicative scaling applied to each polygon from its own centroid
 #' when \code{module_outline = "manual"}.
@@ -358,7 +359,7 @@ ggNetView_multi_link <- function(mat = NULL,
                                  module_outline_q = 0.88,
                                  module_outline_expand = 1.02,
                                  module_outline_bandwidth = 1.0,
-                                 module_outline_method = c("spline", "kde"),
+                                 module_outline_method = c("mascarade", "spline", "kde"),
                                  module_outline_width = 1.25,
                                  module_outline_linetype = 2,
                                  module_outline_alpha = 0.5,
@@ -1903,9 +1904,7 @@ ggNetView_multi_link <- function(mat = NULL,
           if (isTRUE(color_is_fixed)) {
             ggplot2::geom_polygon(
               data = maskTable,
-              mapping = ggplot2::aes(x = x, y = y,
-                                     group = interaction(cluster, polygon_id),
-                                     fill = cluster),
+              mapping = .ggnv_mask_aes(maskTable, colour = FALSE),
               color = node_color_values,
               linewidth = module_outline_width,
               linetype = module_outline_linetype,
@@ -1915,9 +1914,7 @@ ggNetView_multi_link <- function(mat = NULL,
           } else {
             ggplot2::geom_polygon(
               data = maskTable,
-              mapping = ggplot2::aes(x = x, y = y,
-                                     group = interaction(cluster, polygon_id),
-                                     fill = cluster, color = cluster),
+              mapping = .ggnv_mask_aes(maskTable),
               linewidth = module_outline_width,
               linetype = module_outline_linetype,
               alpha = module_outline_alpha,

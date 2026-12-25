@@ -410,11 +410,16 @@ get_module_abundance <- function(otu_mat,
 #'   \code{\link{ggNetView}} network call. Commonly used:
 #'   \code{shrink}, \code{inner_shrink} (intra-module compactness, only
 #'   for \code{layout = "WGCNA"}), \code{node_jitter}, \code{module_outline},
-#'   \code{module_outline_method} (\code{"spline"} or \code{"kde"}),
+#'   \code{module_outline_method} (\code{"mascarade"} by default,
+#'   \code{"spline"} or \code{"kde"}),
 #'   \code{network_outline}, \code{module_label} (logical or character --
 #'   module labels in ggNetView style), \code{module_label_size},
 #'   \code{module_label_segment_width}, \code{module_label_segment_alpha},
-#'   \code{node_fill_values}, \code{node_size_range}. Deprecated pre-0.2.0
+#'   \code{node_fill_values}, \code{node_size_range}. Set
+#'   \code{module_outline = TRUE} to draw module polygons and use
+#'   \code{module_outline_expand} to scale them about their centroids.
+#'   The \code{"mascarade"} method ignores \code{module_outline_q} and
+#'   \code{module_outline_bandwidth}. Deprecated pre-0.2.0
 #'   names (\code{add_outer}, \code{label}, \code{fill}, ...) are still
 #'   accepted with a lifecycle warning.
 #'
@@ -848,6 +853,9 @@ ggnetview_modularity_heatmaps <- function(
   # translate deprecated (< 0.2.0) ggNetView() argument names in `...`
   ggnetview_args <- .ggnv_rename_args(list(...), fn = "ggnetview_modularity_heatmaps",
                                       env = environment(), user_env = parent.frame())
+  add_outer <- isTRUE(ggnetview_args[["module_outline"]])
+  outline_method <- match.arg(ggnetview_args[["module_outline_method"]],
+                              c("mascarade", "spline", "kde"))
 
   gv_call_args <- list(
     graph_obj = graph_obj,
@@ -868,7 +876,6 @@ ggnetview_modularity_heatmaps <- function(
     node_jitter_sd = if (!is.null(ggnetview_args$node_jitter_sd)) ggnetview_args$node_jitter_sd else 0.1,
     k_nn = if (!is.null(ggnetview_args$k_nn)) ggnetview_args$k_nn else 12,
     push_others_delta = if (!is.null(ggnetview_args$push_others_delta)) ggnetview_args$push_others_delta else 0,
-    module_outline = if (!is.null(ggnetview_args$module_outline)) ggnetview_args$module_outline else FALSE,
     module_outline_bandwidth = 1,
     module_outline_width = 1.25,
     module_outline_linetype = 2,
@@ -895,6 +902,10 @@ ggnetview_modularity_heatmaps <- function(
   reuse_network_render <- any(names(ggnetview_args) %in% appearance_args)
   forwarded <- ggnetview_args[intersect(names(ggnetview_args), gv_formals)]
   gv_call_args <- utils::modifyList(gv_call_args, forwarded, keep.null = TRUE)
+  # The fixed-size renderer draws its own outlines on the scaled coordinates.
+  # Only compute them in ggNetView when we reuse that plot.
+  gv_call_args$module_outline <- reuse_network_render && add_outer
+  gv_call_args$module_outline_method <- outline_method
   if (reuse_network_render) {
     if (!"node_size" %in% names(ggnetview_args)) {
       gv_call_args$node_size <- if ("node_size_range" %in% names(ggnetview_args)) "Degree" else 3
@@ -1159,8 +1170,7 @@ ggnetview_modularity_heatmaps <- function(
     scale_fill_ggnetview(unique(node_plot_df$Modularity), guide = "none")
   }
 
-  add_outer <- isTRUE(ggnetview_args$module_outline)
-  add_group_outer <- isTRUE(ggnetview_args$network_outline)
+  add_group_outer <- isTRUE(ggnetview_args[["network_outline"]])
   label_arg <- if ("module_label" %in% names(ggnetview_args)) ggnetview_args$module_label else TRUE
   show_module_label <- isTRUE(label_arg) || (is.character(label_arg) && length(label_arg) == 1 && nchar(trimws(label_arg)) > 0)
   if (use_network_module_labels) show_module_label <- FALSE
@@ -1194,10 +1204,13 @@ ggnetview_modularity_heatmaps <- function(
       dplyr::ungroup()
   }
   module_label_fun <- function(x) paste0(module_label_prefix, " ", x)
-  q_outer <- if (!is.null(ggnetview_args$module_outline_q)) as.numeric(ggnetview_args$module_outline_q) else 0.88
+  q_outer <- if (outline_method != "mascarade" && !is.null(ggnetview_args$module_outline_q)) {
+    as.numeric(ggnetview_args$module_outline_q)
+  } else 0.88
   expand_outer <- if (!is.null(ggnetview_args$module_outline_expand)) as.numeric(ggnetview_args$module_outline_expand) else 1.02
-  bandwidth_scale <- if (!is.null(ggnetview_args$module_outline_bandwidth)) as.numeric(ggnetview_args$module_outline_bandwidth) else 1.0
-  outline_method <- match.arg(if (!is.null(ggnetview_args$module_outline_method)) ggnetview_args$module_outline_method else "spline", c("spline", "kde"))
+  bandwidth_scale <- if (outline_method == "kde" && !is.null(ggnetview_args$module_outline_bandwidth)) {
+    as.numeric(ggnetview_args$module_outline_bandwidth)
+  } else 1.0
   outerwidth <- if (!is.null(ggnetview_args$module_outline_width)) as.numeric(ggnetview_args$module_outline_width) else 1.25
   outerlinetype <- if (!is.null(ggnetview_args$module_outline_linetype)) ggnetview_args$module_outline_linetype else 2
   outeralpha <- if (!is.null(ggnetview_args$module_outline_alpha)) as.numeric(ggnetview_args$module_outline_alpha) else 0.5
@@ -1297,9 +1310,7 @@ ggnetview_modularity_heatmaps <- function(
           ggnewscale::new_scale_color() +
           ggplot2::geom_polygon(
             data = maskTable %>% dplyr::filter(cluster != "Others"),
-            mapping = ggplot2::aes(x = x, y = y,
-                                   group = interaction(cluster, polygon_id),
-                                   fill = cluster, color = cluster),
+            mapping = .ggnv_mask_aes(maskTable),
             linewidth = outerwidth,
             linetype = outerlinetype,
             alpha = outeralpha,

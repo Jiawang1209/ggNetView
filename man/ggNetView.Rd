@@ -47,7 +47,7 @@ ggNetView(
   module_label_wrap = NULL,
   module_label_pad = 0.25,
   module_outline = FALSE,
-  module_outline_method = c("spline", "kde"),
+  module_outline_method = c("mascarade", "spline", "kde"),
   module_outline_q = 0.88,
   module_outline_expand = 1.02,
   module_outline_bandwidth = 2,
@@ -313,9 +313,13 @@ breathing room, \verb{0.55+} when modules sit inside a thick
 Draw a smooth outer boundary around each module; the shape is chosen by
 \code{module_outline_method}.}
 
-\item{module_outline_method}{Character (default = \code{"spline"}).
-How the module outline is computed:
+\item{module_outline_method}{Character (default = \code{"mascarade"}).
+Modules with fewer than five nodes are skipped.
 \itemize{
+\item \code{"mascarade"} uses \code{mascarade::generateMask()} to compute module
+boundaries jointly. A module can have several separate regions and
+holes. If no contour is found for a module, a convex hull is used
+when possible. This setting does not affect \code{network_outline}.
 \item \code{"spline"}: polar-quantile outline smoothed with \code{smooth.spline()}.
 Nodes are binned by angle around the module centroid, the
 \code{module_outline_q} quantile of their radius is taken per bin, and the
@@ -333,11 +337,13 @@ Coverage of the module outline. For \code{"spline"}, the per-angle radius
 quantile; for \code{"kde"}, the HDR coverage (the contour is drawn at the
 density level whose iso-density region contains a fraction
 \code{module_outline_q} of the module's probability mass). Higher values are
-more inclusive in both cases.}
+more inclusive in both cases. Ignored by \code{"mascarade"}.}
 
 \item{module_outline_expand}{Numeric (default = 1.02).
 Multiplicative scaling applied to each outline polygon from its own
-centroid (> 1 expands, < 1 shrinks).}
+centroid (> 1 expands, < 1 shrinks). Set to 1 to keep the original
+boundaries from \code{mascarade::generateMask()}. Larger values can cause
+neighbouring polygons to overlap.}
 
 \item{module_outline_bandwidth}{Numeric (default = 2).
 (\code{module_outline_method = "kde"} only.) Multiplier on the robust

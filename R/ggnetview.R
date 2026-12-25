@@ -203,8 +203,12 @@
 #' @param module_outline Logical (default = FALSE).
 #'   Draw a smooth outer boundary around each module; the shape is chosen by
 #'   `module_outline_method`.
-#' @param module_outline_method Character (default = `"spline"`).
-#'   How the module outline is computed:
+#' @param module_outline_method Character (default = `"mascarade"`).
+#'   Modules with fewer than five nodes are skipped.
+#'   - `"mascarade"` uses `mascarade::generateMask()` to compute module
+#'     boundaries jointly. A module can have several separate regions and
+#'     holes. If no contour is found for a module, a convex hull is used
+#'     when possible. This setting does not affect `network_outline`.
 #'   - `"spline"`: polar-quantile outline smoothed with `smooth.spline()`.
 #'     Nodes are binned by angle around the module centroid, the
 #'     `module_outline_q` quantile of their radius is taken per bin, and the
@@ -220,10 +224,12 @@
 #'   quantile; for `"kde"`, the HDR coverage (the contour is drawn at the
 #'   density level whose iso-density region contains a fraction
 #'   `module_outline_q` of the module's probability mass). Higher values are
-#'   more inclusive in both cases.
+#'   more inclusive in both cases. Ignored by `"mascarade"`.
 #' @param module_outline_expand Numeric (default = 1.02).
 #'   Multiplicative scaling applied to each outline polygon from its own
-#'   centroid (> 1 expands, < 1 shrinks).
+#'   centroid (> 1 expands, < 1 shrinks). Set to 1 to keep the original
+#'   boundaries from `mascarade::generateMask()`. Larger values can cause
+#'   neighbouring polygons to overlap.
 #' @param module_outline_bandwidth Numeric (default = 2).
 #'   (`module_outline_method = "kde"` only.) Multiplier on the robust
 #'   normal-reference 2D KDE bandwidth used to build the module outline
@@ -360,7 +366,7 @@ ggNetView <- function(graph_obj,
                       module_label_pad = 0.25,
                       # ---- module outline ---------------------------------
                       module_outline = FALSE,
-                      module_outline_method = c("spline", "kde"),
+                      module_outline_method = c("mascarade", "spline", "kde"),
                       module_outline_q = 0.88,
                       module_outline_expand = 1.02,
                       module_outline_bandwidth = 2,
@@ -1567,9 +1573,7 @@ ggNetView <- function(graph_obj,
         ggnewscale::new_scale_color() +
         ggplot2::geom_polygon(data=maskTable %>%
                                 dplyr::filter(cluster != "Others"),
-                              mapping = ggplot2::aes(x = x, y = y,
-                                                     group = interaction(cluster, polygon_id),
-                                                     fill = cluster, color = cluster),
+                              mapping = .ggnv_mask_aes(maskTable),
                               linewidth = module_outline_width,
                               linetype = module_outline_linetype,
                               alpha = module_outline_alpha,
@@ -1645,9 +1649,7 @@ ggNetView <- function(graph_obj,
         ggnewscale::new_scale_fill() +
         ggnewscale::new_scale_color() +
         ggplot2::geom_polygon(data= maskTable %>% dplyr::filter(cluster != "Others"),
-                              mapping = ggplot2::aes(x = x, y = y,
-                                                     group = interaction(cluster, polygon_id),
-                                                     fill = cluster, color = cluster),
+                              mapping = .ggnv_mask_aes(maskTable),
                               linewidth = module_outline_width,
                               linetype = module_outline_linetype,
                               alpha = module_outline_alpha,

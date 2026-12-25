@@ -54,13 +54,15 @@ exact.}
 respectively (e.g. \code{full_args = list(module_label = TRUE, node_size_range = c(2, 6))}).
 Deprecated pre-0.2.0 names are still accepted with a lifecycle warning.
 Anything you can pass to \code{ggNetView()} can go here, including
-\code{module_outline = TRUE} to outline modules (with \code{module_outline_q},
-\code{module_outline_alpha}, \code{module_outline_width}, etc.). On the full network this is
-drawn by \code{ggNetView} and outlines every module. On the subgraph the
-outline is drawn by this function (for \emph{any} \code{sub_layout},
-including \code{"same"}) using the full-network palette, so the outer
-colour always matches the node / full-network colours; it outlines the
-selected module(s). For \code{sub_layout = "same"} the subgraph is drawn
+\code{module_outline = TRUE} to outline modules. In each panel,
+\code{module_outline_method} defaults to \code{"mascarade"} and also
+accepts \code{"spline"} and \code{"kde"}. Use \code{module_outline_expand}
+to scale each polygon about its centroid. The \code{"mascarade"} method
+ignores \code{module_outline_q} and \code{module_outline_bandwidth}.
+\code{ggNetView} draws the full panel's outlines. The magnified panel
+outlines the selected modules using the full network's module palette
+for any \code{sub_layout}, including \code{"same"}.
+For \code{sub_layout = "same"} the subgraph is drawn
 directly, so only \code{edge_color}, \code{edge_alpha} and the
 \code{module_outline} styling keys in \code{sub_args} take effect there.}
 

@@ -2,7 +2,7 @@ test_that("spline mask gives one closed polygon per cluster", {
   set.seed(1)
   d <- data.frame(x = rnorm(60), y = rnorm(60))
   cl <- rep(c("a", "b", "c"), each = 20)
-  m <- generateMask_ggnetview(d, cl)
+  m <- generateMask_ggnetview(d, cl, method = "spline")
   expect_setequal(as.character(unique(m$cluster)), c("a", "b", "c"))
   expect_true(all(m$polygon_id == 1L))
   for (k in c("a", "b", "c")) {
@@ -23,7 +23,54 @@ test_that("mask method switches between spline and kde", {
   expect_error(generateMask_ggnetview(d, cl, method = "hull"))
 })
 
-test_that("ggNetView accepts module_outline_method", {
-  expect_true("module_outline_method" %in% names(formals(ggNetView)))
-  expect_identical(eval(formals(ggNetView)$module_outline_method), c("spline", "kde"))
+test_that("mascarade is the default only for module polygons", {
+  for (fn in list(ggNetView, ggNetView_multi_link)) {
+    expect_identical(eval(formals(fn)$module_outline_method), c("mascarade", "spline", "kde"))
+  }
+  expect_false(formals(ggNetView)$module_outline)
+  expect_identical(formals(ggNetView_multi_link)$module_outline, "circle")
+})
+
+test_that("mascarade uses a joint mask and preserves separated pieces of a module", {
+  set.seed(21)
+  d <- data.frame(x = rnorm(90) + rep(c(-8, 0, 8), each = 30), y = rnorm(90))
+  cl <- rep(c("A#1", "B", "A#1"), each = 30)
+  ref <- mascarade::generateMask(as.matrix(d), cl)
+  m <- generateMask_ggnetview(d, factor(cl), expand = 1)
+  expect_equal(m$x, ref$x)
+  expect_equal(m$y, ref$y)
+  expect_identical(as.character(m$cluster), ref$cluster)
+  expect_equal(length(unique(m$polygon_id[m$cluster == "A#1"])), 2L)
+
+  # Hidden modules and invalid rows must not change the shared density grid.
+  extra <- data.frame(x = c(101:111, Inf, NA), y = 1:13)
+  scaled <- generateMask_ggnetview(rbind(d, extra),
+    c(cl, rep("Others", 6), rep("tiny", 4), NA, "B", "B"),
+    method = "mascarade", expand = 1.1, q = .2, bandwidth_scale = 4)
+  for (axis in c("x", "y")) {
+    center <- ave(m[[axis]], m$polygon_id)
+    expect_equal(scaled[[axis]], center + 1.1 * (m[[axis]] - center))
+  }
+})
+
+test_that("a ring retains its interior boundary in the polygon layer", {
+  theta <- 1:60 * pi / 30
+  m <- generateMask_ggnetview(data.frame(x = cos(theta), y = sin(theta)), rep("A", 60))
+  p <- ggplot2::ggplot() + ggplot2::geom_polygon(.ggnv_mask_aes(m), data = m)
+  built <- ggplot2::ggplot_build(p)$data[[1L]]
+  expect_length(unique(built$group), 1L)
+  expect_length(unique(built$subgroup), 2L)
+  expect_no_error(ggplot2::ggplotGrob(p))
+})
+
+test_that("tiny and degenerate modules cannot break default plotting", {
+  d <- data.frame(x = 1:5, y = 0)
+  expect_identical(generateMask_ggnetview(d, rep("A", 5)), .empty_mask_table())
+  expect_identical(generateMask_ggnetview(d, c("A", "A", "A", "A", NA)), .empty_mask_table())
+  theta <- 1:5 * 2 * pi / 5
+  m <- generateMask_ggnetview(data.frame(x = cos(theta), y = sin(theta)), rep("A", 5))
+  expect_gt(nrow(m), 3L)
+  expect_true(all(is.finite(m$x) & is.finite(m$y)))
+  expect_equal(m$x[1], m$x[nrow(m)])
+  expect_equal(m$y[1], m$y[nrow(m)])
 })

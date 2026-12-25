@@ -125,17 +125,21 @@ numbers and should be recalculated.
 
 ## New features
 
-* `ggNetView()` gains `module_outline_method = c("spline", "kde")`. The
-  default `"spline"` brings back the rounded module outline of ggNetView
-  <= 0.2.0: node radii around each module centroid are binned by angle, the
-  `module_outline_q` quantile is taken per bin, and the result is smoothed with
-  `smooth.spline()`. `"kde"` keeps the 0.2.1 KDE + HDR contour, which could
-  look jagged or split into pieces and fell back to a straight-edged convex
-  hull for small or degenerate modules. The same option is honoured by
-  `ggNetView_multi_link(module_outline = "manual")`,
-  `ggnetview_modularity_heatmaps()` and `ggnetview_subgraph()` (via `...` /
-  `sub_args`). **Default output changes**: pass
-  `module_outline_method = "kde"` to reproduce 0.2.1 figures.
+* `mascarade` (>= 0.3.2) is now a required dependency. `ggNetView()` still leaves
+  module outlines off by default. With `module_outline = TRUE`, the new
+  default `module_outline_method = "mascarade"` uses
+  `mascarade::generateMask()` to compute module boundaries jointly.
+  Separate regions and holes are preserved. A convex hull is used when
+  an eligible module has no density contour and a hull can be drawn.
+  `module_outline_expand` scales each polygon about its centroid.
+  This method ignores `module_outline_q` and `module_outline_bandwidth`.
+* Select `"spline"` for the rounded outlines used through ggNetView 0.2.0
+  or `"kde"` for the density contours used in 0.2.1. Both methods use
+  `module_outline_q`. Only `"kde"` uses `module_outline_bandwidth`.
+  `ggnetview_modularity_heatmaps()` and `ggnetview_subgraph()` support
+  all three methods. `ggNetView_multi_link()` keeps its default circles
+  and applies the method only when `module_outline = "manual"`.
+  `network_outline` is unchanged.
 
 # ggNetView 0.2.1
 

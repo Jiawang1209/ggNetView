@@ -174,7 +174,7 @@ test_that("PF06 appearance options preserve historical module outline defaults",
     }, character(1))
     unname(kinds[kinds != "other"])
   }
-  for (method in c("spline", "kde")) {
+  for (method in c("mascarade", "spline", "kde")) {
     for (style in list(list(), list(module_outline_width = 2.5,
       module_outline_linetype = 3, module_outline_bandwidth = .8))) {
       baseline <- do.call(.deep_module_plot, c(list(args),

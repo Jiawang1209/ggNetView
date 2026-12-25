@@ -191,11 +191,16 @@ for heatmap tiles.}
 \code{\link{ggNetView}} network call. Commonly used:
 \code{shrink}, \code{inner_shrink} (intra-module compactness, only
 for \code{layout = "WGCNA"}), \code{node_jitter}, \code{module_outline},
-\code{module_outline_method} (\code{"spline"} or \code{"kde"}),
+\code{module_outline_method} (\code{"mascarade"} by default,
+\code{"spline"} or \code{"kde"}),
 \code{network_outline}, \code{module_label} (logical or character --
 module labels in ggNetView style), \code{module_label_size},
 \code{module_label_segment_width}, \code{module_label_segment_alpha},
-\code{node_fill_values}, \code{node_size_range}. Deprecated pre-0.2.0
+\code{node_fill_values}, \code{node_size_range}. Set
+\code{module_outline = TRUE} to draw module polygons and use
+\code{module_outline_expand} to scale them about their centroids.
+The \code{"mascarade"} method ignores \code{module_outline_q} and
+\code{module_outline_bandwidth}. Deprecated pre-0.2.0
 names (\code{add_outer}, \code{label}, \code{fill}, ...) are still
 accepted with a lifecycle warning.}
 

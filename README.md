@@ -30,7 +30,7 @@ Current development release: v0.2.1
     cran_pkgs <- c(
       "boot", "dplyr", "FNN", "future", "future.apply",
       "ggforce", "ggnewscale", "ggplot2", "ggraph", "ggrepel",
-      "Hmisc", "huge", "igraph", "magrittr", "MASS",
+      "Hmisc", "huge", "igraph", "magrittr", "mascarade", "MASS",
       "Matrix", "patchwork", "progressr", "psych", "purrr",
       "qgraph", "Rcpp", "RcppArmadillo", "readr", "rlang",
       "scales", "scatterpie", "stringr", "tibble", "tidygraph",
@@ -220,7 +220,11 @@ p1
            height = 10,
            width = 10)
 
-> Add outer line in netwotk plot
+> **Module outlines.** `ggNetView()` leaves outlines off by default.
+> Set `module_outline = TRUE` to draw them. The default method,
+> `"mascarade"`, calls `mascarade::generateMask()` to compute the module
+> boundaries together. The illustrated examples below explicitly select
+> `"spline"` for rounded outlines.
 
 ``` r
 p2 <- ggNetView(
@@ -236,7 +240,8 @@ p2 <- ggNetView(
   edge_color = "corr_direction", # colour edges by correlation sign
   shrink = 0.9,                 # shrink layout inward (smaller = more compact)
   edge_alpha = 0.2,             # edge transparency
-  module_outline = T,           # draw a smooth outline around each module
+  module_outline = TRUE,
+  module_outline_method = "spline",
   module_label = T              # show node labels
 )
 
@@ -250,11 +255,12 @@ p2
            height = 10,
            width = 10)
 
-> Tune the module outline. `module_outline_method = "spline"` (default)
-> draws one rounded blob per module; `"kde"` draws a density contour instead.
-> `module_outline_q` sets how many nodes the outline covers, and
-> `module_outline_expand` scales it from the module centre. Keep it near
-> 1.0-1.1, because larger values also magnify small dents in the outline.
+> Use `module_outline_expand` to scale each outline about its centre.
+> A factor of 1 keeps the original size. A factor of 1.1 moves each
+> vertex 10% farther from the centre.
+> For rounded outlines, choose `"spline"`. For density contours, choose
+> `"kde"`. Both use `module_outline_q`, and only `"kde"` uses
+> `module_outline_bandwidth`. The default `"mascarade"` ignores both.
 
 ```
 ggNetView(
@@ -262,13 +268,16 @@ ggNetView(
   layout = "gephi",
   layout_module = "adjacent",
   module_outline = TRUE,
-  module_outline_method = "spline", # "spline" (rounded) or "kde" (density contour)
-  module_outline_q = 0.9,           # share of nodes the outline covers
-  module_outline_expand = 1.1,      # scale outline from module centre
-  module_outline_linetype = 2,      # dashed outline
-  module_outline_width = 1.25       # outline line width
+  module_outline_method = "mascarade", # optional, this is the default
+  module_outline_expand = 1.1,
+  module_outline_linetype = 2,         # dashed outline
+  module_outline_width = 1.25
 )
 ```
+
+> `ggNetView_multi_link()` still draws circles by default. Set
+> `module_outline = "manual"` to use the selected outline method.
+> `network_outline` controls the boundary of the whole network separately.
 
 > Change the fill of node points.
 
@@ -286,7 +295,8 @@ p3 <- ggNetView(
   edge_color = "corr_direction", # colour edges by correlation sign
   shrink = 0.9,                 # shrink layout inward
   edge_alpha = 0.2,             # edge transparency
-  module_outline = T,           # draw a smooth outline around each module
+  module_outline = TRUE,
+  module_outline_method = "spline",
   module_label = T              # show node labels
 )
 
@@ -317,7 +327,8 @@ p4 <- ggNetView(
   edge_color = "corr_direction", # colour edges by correlation sign
   shrink = 0.9,                 # shrink layout inward
   edge_alpha = 0.2,             # edge transparency
-  module_outline = T,           # draw a smooth outline around each module
+  module_outline = TRUE,
+  module_outline_method = "spline",
   module_label = T              # show node labels
 )
 
@@ -347,7 +358,8 @@ p5 <- ggNetView(
   edge_color = "corr_direction", # colour edges by correlation sign
   shrink = 0.9,                 # shrink layout inward
   edge_alpha = 0.2,             # edge transparency
-  module_outline = T,           # draw a smooth outline around each module
+  module_outline = TRUE,
+  module_outline_method = "spline",
   module_label = T,             # show node labels
   node_label = "top1"           # label only the top-1 hub node per module
 )
@@ -574,7 +586,8 @@ res <- ggnetview_modularity_heatmaps(
   layout = "gephi",                 # node-positioning algorithm
   layout_module = "adjacent",       # place neighbouring modules close together
   node_jitter    = T,                       # jitter node positions to reduce overlap
-  module_outline = T,                    # draw a smooth outline around each module
+  module_outline = TRUE,
+  module_outline_method = "spline",
   HeatmapScale = 1.5,               # scale factor for heatmap point/tile size
   network_outline = T,              # draw an outer boundary around node groups
   module_label = F,                        # do not show node labels
@@ -613,7 +626,8 @@ res2 <- ggnetview_modularity_heatmaps(
   layout = "gephi",                 # node-positioning algorithm
   layout_module = "adjacent",       # place neighbouring modules close together
   node_jitter    = T,                       # jitter node positions to reduce overlap
-  module_outline = T,                    # draw a smooth outline around each module
+  module_outline = TRUE,
+  module_outline_method = "spline",
   HeatmapScale = 1.5,               # scale factor for heatmap point/tile size
   network_outline = T,              # draw an outer boundary around node groups
   module_label = F,                        # do not show node labels

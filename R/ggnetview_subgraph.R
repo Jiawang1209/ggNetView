@@ -43,13 +43,15 @@
 #'   respectively (e.g. \code{full_args = list(module_label = TRUE, node_size_range = c(2, 6))}).
 #'   Deprecated pre-0.2.0 names are still accepted with a lifecycle warning.
 #'   Anything you can pass to \code{ggNetView()} can go here, including
-#'   \code{module_outline = TRUE} to outline modules (with \code{module_outline_q},
-#'   \code{module_outline_alpha}, \code{module_outline_width}, etc.). On the full network this is
-#'   drawn by \code{ggNetView} and outlines every module. On the subgraph the
-#'   outline is drawn by this function (for \emph{any} \code{sub_layout},
-#'   including \code{"same"}) using the full-network palette, so the outer
-#'   colour always matches the node / full-network colours; it outlines the
-#'   selected module(s). For \code{sub_layout = "same"} the subgraph is drawn
+#'   \code{module_outline = TRUE} to outline modules. In each panel,
+#'   \code{module_outline_method} defaults to \code{"mascarade"} and also
+#'   accepts \code{"spline"} and \code{"kde"}. Use \code{module_outline_expand}
+#'   to scale each polygon about its centroid. The \code{"mascarade"} method
+#'   ignores \code{module_outline_q} and \code{module_outline_bandwidth}.
+#'   \code{ggNetView} draws the full panel's outlines. The magnified panel
+#'   outlines the selected modules using the full network's module palette
+#'   for any \code{sub_layout}, including \code{"same"}.
+#'   For \code{sub_layout = "same"} the subgraph is drawn
 #'   directly, so only \code{edge_color}, \code{edge_alpha} and the
 #'   \code{module_outline} styling keys in \code{sub_args} take effect there.
 #' @param sub_fill Optional single colour used to recolour every node of the
@@ -385,7 +387,7 @@ ggnetview_subgraph <- function(
       q         = getd(sub_args[["module_outline_q"]], 0.88),
       expand    = getd(sub_args[["module_outline_expand"]], 1.02),
       bandwidth = getd(sub_args[["module_outline_bandwidth"]], 2),
-      method    = getd(sub_args[["module_outline_method"]], "spline"),
+      method    = sub_args[["module_outline_method"]],
       linewidth = getd(sub_args[["module_outline_width"]], 1),
       linetype  = getd(sub_args[["module_outline_linetype"]], 1),
       alpha     = getd(sub_args[["module_outline_alpha"]], 0.5),
@@ -434,14 +436,10 @@ ggnetview_subgraph <- function(
 }
 
 
-#' Add an HDR module-outline layer to a ggNetView plot
+#' Add module outlines to the magnified subgraph
 #'
-#' Internal helper shared by the full-network and subgraph panels of
-#' \code{\link{ggnetview_subgraph}}. Draws the same HDR contour that
-#' \code{ggNetView(module_outline = TRUE)} uses, but for an explicit set of node
-#' coordinates / clusters, and coloured from a fixed class palette so colours
-#' stay consistent with the rest of the figure. Falls back to a dashed ring
-#' when the point cloud is too small for a KDE contour.
+#' Both inherited and recomputed layouts use the full network's palette.
+#' If no polygon can be drawn, a dashed ring marks the selection.
 #'
 #' @noRd
 .ggnv_add_outer_layer <- function(p, xy_df, clusters, classes,
@@ -449,6 +447,8 @@ ggnetview_subgraph <- function(
                                   linewidth, linetype, alpha,
                                   fb_color, fb_linetype, fb_linewidth,
                                   fb_expand_mm, palette = NULL) {
+  # Validate before the small-sample fallback, including for inherited layouts.
+  method <- match.arg(method, c("mascarade", "spline", "kde"))
   maskTable <- tryCatch(
     generateMask_ggnetview(
       dims            = xy_df,
@@ -458,7 +458,10 @@ ggnetview_subgraph <- function(
       bandwidth_scale = bandwidth,
       method          = method
     ),
-    error = function(e) NULL
+    error = function(e) {
+      if (method == "mascarade") stop(e)
+      NULL
+    }
   )
   if (!is.null(maskTable) && nrow(maskTable) > 0L) {
     p +
@@ -466,9 +469,7 @@ ggnetview_subgraph <- function(
       ggnewscale::new_scale_color() +
       ggplot2::geom_polygon(
         data    = maskTable,
-        mapping = ggplot2::aes(x = x, y = y,
-                               group = interaction(cluster, polygon_id),
-                               fill = cluster, colour = cluster),
+        mapping = .ggnv_mask_aes(maskTable),
         linewidth   = linewidth,
         linetype    = linetype,
         alpha       = alpha,
@@ -479,7 +480,7 @@ ggnetview_subgraph <- function(
       (if (is.null(palette)) scale_color_ggnetview(classes) else
         ggplot2::scale_color_manual(values = palette))
   } else {
-    # Too few nodes for a KDE contour: fall back to a dashed ring.
+    # No polygon available for this selection.
     df <- as.data.frame(xy_df)
     df[[".mag_group"]] <- 1L
     p +

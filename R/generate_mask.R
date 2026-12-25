@@ -1,9 +1,11 @@
-#' Generate cluster masks (smooth-spline or KDE + HDR contour)
+#' Generate module outline polygons
 #'
 #' Produces one or more closed polygons per cluster that visually enclose the
-#' cluster's points. Two methods are available:
+#' cluster's points. Three methods are available:
 #'
-#' - `"spline"` (default): polar-quantile outline. Points are binned by angle
+#' - `"mascarade"` (default) uses `mascarade::generateMask()` to compute
+#'   the boundaries of all eligible modules on a common density grid.
+#' - `"spline"`: polar-quantile outline. Points are binned by angle
 #'   around the cluster centroid, the `q` quantile of the radius is taken in
 #'   each bin, and the radii are joined by a periodic `smooth.spline()` fit.
 #'   Gives one rounded blob per cluster (the pre-0.2.1 behaviour).
@@ -13,15 +15,13 @@
 #'   mass. Small clusters (n < 10) fall back to a convex hull, since KDE
 #'   bandwidth selection is unreliable for very few points.
 #'
-#' @param method `"spline"` (default) or `"kde"`; see above.
+#' @param method `"mascarade"` (default), `"spline"` or `"kde"`.
 #' @param dims data.frame / tibble with numeric columns `x` and `y`
 #'        (node coordinates).
 #' @param clusters Vector (same length as `nrow(dims)`) giving the cluster /
 #'        module id for each node.
-#' @param q HDR coverage. The contour is drawn at the density level whose
-#'        iso-density region contains a fraction `q` of the empirical
-#'        probability mass. Same semantic as the previous polar-quantile
-#'        `q_outer`: larger `q` -> wider mask; smaller `q` -> tighter mask.
+#' @param q Per-angle radius quantile for `"spline"` or HDR coverage for
+#'        `"kde"`. Ignored by `"mascarade"`.
 #' @param expand Multiplicative scaling applied to each polygon from its own
 #'        centroid. Same semantic as the previous polar `expand_outer`.
 #' @param bandwidth_scale (`"kde"` only) Multiplier on the robust
@@ -33,8 +33,8 @@
 #'        have to be kept. Used to drop degenerate tiny artifacts.
 #'
 #' @return A data.frame with columns `x`, `y`, `cluster`, `polygon_id`.
-#'         A single cluster may produce multiple rows of `polygon_id` if its
-#'         HDR contour has multiple disconnected components.
+#'         Disconnected components have separate polygon IDs. Mascarade
+#'         polygons also have a `ring_id` for the exterior and any holes.
 #'
 #' @noRd
 generateMask_ggnetview <- function(dims,
@@ -44,7 +44,7 @@ generateMask_ggnetview <- function(dims,
                                    bandwidth_scale = 1.0,
                                    n_grid = 100L,
                                    min_polygon_points = 4L,
-                                   method = c("spline", "kde")) {
+                                   method = c("mascarade", "spline", "kde")) {
 
   method <- match.arg(method)
 
@@ -64,6 +64,10 @@ generateMask_ggnetview <- function(dims,
 
   df <- dims
   df$cluster <- clusters
+
+  if (method == "mascarade") {
+    return(.mask_mascarade(df, expand))
+  }
 
   polys <- lapply(split(df, df$cluster), function(d) {
     d <- stats::na.omit(d[, c("x", "y", "cluster")])
@@ -113,6 +117,81 @@ generateMask_ggnetview <- function(dims,
                          ordered = TRUE)
   rownames(mask) <- NULL
   mask
+}
+
+
+# Mascarade resolves competing densities jointly. Splitting by module before
+# this call would allow neighbouring modules to cover each other.
+.mask_mascarade <- function(df, expand) {
+  df$cluster <- as.character(df$cluster)
+  keep <- is.finite(df$x) & is.finite(df$y) & !is.na(df$cluster) & df$cluster != "Others"
+  df <- df[keep, c("x", "y", "cluster"), drop = FALSE]
+  counts <- table(df$cluster)
+  df <- df[df$cluster %in% names(counts[counts >= 5L]), , drop = FALSE]
+  if (!nrow(df)) return(.empty_mask_table())
+
+  # A flat layout has no area on which to build the density grid.
+  spans <- c(diff(range(df$x)), diff(range(df$y)))
+  if (min(spans) <= max(spans) * sqrt(.Machine$double.eps)) return(.empty_mask_table())
+
+  modules <- unique(df$cluster)
+  empty <- character()
+  borders <- tryCatch(
+    withCallingHandlers(
+      mascarade::generateMask(dims = as.matrix(df[c("x", "y")]), clusters = df$cluster),
+      warning = function(w) {
+        # Sparse modules can lose every density component. Supply a hull
+        # for these below, leaving unrelated warnings visible.
+        prefix <- "Mask is empty for cluster "
+        if (startsWith(conditionMessage(w), prefix)) {
+          empty <<- c(empty, substring(conditionMessage(w), nchar(prefix) + 1L))
+          invokeRestart("muffleWarning")
+        }
+      }
+    ),
+    error = function(e) {
+      # generateMask may try to rename x/y in a table with no columns.
+      if (all(modules %in% empty)) return(NULL)
+      stop(e)
+    }
+  )
+
+  mask <- .empty_mask_table()
+  mask$ring_id <- integer()
+  if (NROW(borders)) {
+    mask <- data.frame(x = borders$x, y = borders$y, cluster = borders$cluster,
+                       polygon_id = match(borders$part, unique(borders$part)),
+                       ring_id = match(borders$group, unique(borders$group)))
+    # ggNetView's expand is a multiplier. Mascarade's own expand is a
+    # dilation distance. Scale each part and all of its holes together.
+    if (expand != 1) {
+      for (axis in c("x", "y")) {
+        center <- stats::ave(mask[[axis]], mask$polygon_id)
+        mask[[axis]] <- center + (mask[[axis]] - center) * expand
+      }
+    }
+  }
+
+  for (id in setdiff(modules, mask$cluster)) {
+    hull <- .mask_convex_hull(df[df$cluster == id, ], expand)
+    if (nrow(hull) < 4L) next
+    hull$polygon_id <- max(0L, mask$polygon_id) + 1L
+    hull$ring_id <- max(0L, mask$ring_id) + 1L
+    mask <- rbind(mask, hull)
+  }
+  if (!nrow(mask)) return(.empty_mask_table())
+  mask$cluster <- factor(mask$cluster, levels = unique(mask$cluster), ordered = TRUE)
+  mask
+}
+
+
+# Separate polygons are distinct groups. A hole is a subgroup of its polygon.
+.ggnv_mask_aes <- function(mask, colour = TRUE) {
+  mapping <- ggplot2::aes(x = x, y = y, group = interaction(cluster, polygon_id),
+                          fill = cluster, colour = cluster)
+  if (!colour) mapping$colour <- NULL
+  if ("ring_id" %in% names(mask)) mapping$subgroup <- rlang::sym("ring_id")
+  mapping
 }
 
 

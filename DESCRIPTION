@@ -36,6 +36,7 @@ Imports:
     igraph,
     lifecycle,
     magrittr,
+    mascarade (>= 0.3.2),
     MASS,
     Matrix,
     methods,

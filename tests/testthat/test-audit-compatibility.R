@@ -7,9 +7,13 @@
                    "Captured plot regression data targets a different R/dependency runtime")
 }
 
-test_that("all released exports keep their argument names order and defaults", {
+test_that("released signatures change only the module polygon method choices", {
   released <- readRDS(testthat::test_path("fixtures", "released-formals.rds"))
   expect_setequal(getNamespaceExports("ggNetView"), names(released))
+  for (nm in c("ggNetView", "ggNetView_multi_link")) {
+    expect_identical(released[[nm]]$module_outline_method, quote(c("spline", "kde")))
+    released[[nm]]$module_outline_method <- quote(c("mascarade", "spline", "kde"))
+  }
   for (nm in names(released)) {
     value <- getExportedValue("ggNetView", nm)
     signature <- if (is.function(value)) formals(value) else class(value)
@@ -25,8 +29,10 @@ test_that("unaffected network plots retain released layers coordinates and outli
   for (ly in c("fr", "gephi", "circle", "WGCNA", "circular_modules_equal_gephi_layout")) {
     for (outline in c(FALSE, TRUE)) {
       key <- paste(ly, outline)
-      p <- suppressWarnings(ggNetView(g, layout = ly, module_outline = outline,
-                   module_label = TRUE, return_layout = TRUE, seed = 1115))
+      args <- list(graph_obj = g, layout = ly, module_outline = outline,
+                   module_label = TRUE, return_layout = TRUE, seed = 1115)
+      if (outline) args$module_outline_method <- "spline"
+      p <- suppressWarnings(do.call(ggNetView, args))
       expect_equal(p$layout_data$graph_ly_final[c("name", "x", "y")],
                    released[[key]]$coords, tolerance = 1e-10, info = key)
       built <- suppressWarnings(ggplot2::ggplot_build(p$plot))
