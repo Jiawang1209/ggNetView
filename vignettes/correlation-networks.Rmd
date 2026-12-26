@@ -24,16 +24,15 @@ This vignette walks through the correlation-network family of builders in
 tables into a unified, module-annotated graph object that can be plotted
 directly with `ggNetView()`.
 
-The three main entry points are:
+Choose a builder according to your input and module labels.
 
 * `build_graph_from_mat()` — single matrix, correlation network across its
   rows (e.g. OTUs, genes, metabolites).
-* `build_graph_from_double_mat()` — two matrices (two feature blocks)
-  measured on the same samples; edges represent cross-block correlations.
-* `build_graph_from_multi_mat()` — generalizes the double-matrix case to
-  three or more feature blocks.
+* `build_graph_from_double_mat()` detects modules across two feature matrices.
+* `build_graph_from_double_mat_with_module()` uses the module labels you supply.
+* `build_graph_from_multi_mat()` accepts two or more matrices.
 
-All three return a `tidygraph` object carrying correlation sign, edge
+All four return a `tidygraph` object carrying correlation sign, edge
 weight, and a deterministic module assignment.
 
 ```{r setup}
@@ -144,7 +143,9 @@ Use `build_graph_from_double_mat()` when you have two feature blocks
 measured on the same samples and want edges that only cross between the
 two blocks (e.g. bacteria ↔ fungi, or microbes ↔ metabolites).
 
-Both matrices must share the same sample column names.
+Give features distinct IDs across matrices. The two matrices must contain
+the same samples. The builder matches named columns and pairs columns by
+position when either input has no sample names.
 
 ```{r double-mat}
 data(BASV_tab)
@@ -163,8 +164,8 @@ double_obj <- build_graph_from_double_mat(
 double_obj
 ```
 
-The returned graph behaves identically to the single-matrix case, so the
-same `ggNetView()` call works:
+The default keeps all finite cross-matrix Pearson correlations. Use
+`matrix_source` to see which input each node came from.
 
 ```{r plot-double}
 ggNetView(
@@ -172,19 +173,53 @@ ggNetView(
   layout    = "fr",
   seed      = 1,
   node_size_range = c(2, 6),
-  node_fill   = "Modularity",
+  node_fill   = "matrix_source",
   module_label     = FALSE
 )
 ```
 
-For a bipartite-style rendering, swap `layout = "fr"` for
-`"bipartite"` and supply the block assignment via `node_annotation`.
+### Filter pairs and inspect their p-values
+
+Each filter is optional. A pair passes the magnitude filter when
+`abs(correlation) >= r.threshold` and the significance filter when
+`p_adjusted < p.threshold`. The adjustment includes all unique pairs
+in the selected scope, including pairs later removed by the magnitude
+filter. With `proc = "none"`, the significance filter uses raw p-values.
+
+```{r double-filtered}
+filtered <- build_graph_from_double_mat(
+  mat_b, mat_f,
+  transfrom.method = c("log2", "none"),
+  method = "WGCNA", cor.method = "spearman",
+  proc = "BH", r.threshold = 0.7
+)
+edges <- get_info_from_graph(filtered)$edge_info
+head(edges[order(edges$p_adjusted), ], 5)
+sum(edges$p_adjusted < 0.05, na.rm = TRUE)
+```
+
+To enforce both thresholds, add `p.threshold = 0.05` to the call above.
+With only ten samples, this example may return an empty graph. Check
+`igraph::ecount()` before plotting a filtered graph.
+
+For precomputed modules, supply a table with feature IDs in the first
+column and labels in `Modularity`. The same filters are available.
+
+```{r double-supplied}
+data(double_mat_node_df_with_modularity)
+known <- build_graph_from_double_mat_with_module(
+  mat_b, mat_f, node_annotation = double_mat_node_df_with_modularity,
+  r.threshold = 0.7, edge_scope = "cross"
+)
+table(igraph::V(known)$matrix_source, igraph::V(known)$Modularity)
+```
 
 ## 4. Multi-block networks
 
 `build_graph_from_multi_mat()` is the natural extension to three or more
-blocks. Matrices are passed positionally or via `...`; the function
-intersects sample names and stacks features.
+blocks. It aligns the samples shared by every input before transforming
+each matrix. Extra matrices can be named or positional. A named extra
+matrix keeps its name as the node source. Pass options by name.
 
 ```{r multi-mat}
 set.seed(1)
@@ -199,7 +234,9 @@ colnames(mat_a) <- colnames(mat_b) <- colnames(mat_c) <-
   paste0("sample", seq_len(nsamp))
 
 multi_obj <- build_graph_from_multi_mat(
-  mat_a, mat_b, mat_c,
+  mat_a, mat_b, soil = mat_c,
+  transfrom.method = c(mat1 = "scale", mat2 = "none", soil = "center"),
+  edge_scope = "all",
   module.method = "Fast_greedy",
   seed          = 1
 )
@@ -207,9 +244,22 @@ multi_obj <- build_graph_from_multi_mat(
 multi_obj
 ```
 
+The default `edge_scope = "cross"` only tests pairs from different inputs.
+Here `"all"` also includes within-matrix pairs. The edge scope determines
+which tests enter the adjustment, so changing it can change adjusted p-values.
+
+The correlation methods are `"cor"`, `"WGCNA"` and `"Hmisc"`. The first
+two support Pearson, Spearman and Kendall. Hmisc supports Pearson and
+Spearman. Use `"SPARCC"` or `"SpiecEasi"` only when the combined rows form
+a meaningful single composition of nonnegative data. Both methods fit
+the stacked inputs jointly before selecting edges by scope. Set `sparcc_R`
+for SparCC resampling. SPIEC-EASI uses StARS selection with
+`SpiecEasi.method = "mb"` or `"glasso"`, ignores the correlation and
+p-value thresholds, and returns missing p-values.
+
 ## 5. Inspecting the result
 
-All three builders return a `tidygraph` object, so node- and edge-level
+All four builders return a `tidygraph` object, so node- and edge-level
 tibbles are directly accessible via `get_graph_nodes()` and
 `get_info_from_graph()`:
 

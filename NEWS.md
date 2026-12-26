@@ -1,5 +1,19 @@
 # ggNetView (development version)
 
+## Two-matrix and multi-matrix networks
+
+* `build_graph_from_double_mat()`, `build_graph_from_double_mat_with_module()`
+  and `build_graph_from_multi_mat()` keep their original positional arguments
+  and default to unfiltered Pearson correlations between matrices.
+  Set `r.threshold` and `p.threshold` independently to filter edges.
+  Use `edge_scope = "all"` to include pairs within each matrix.
+* The three functions now accept the single-matrix inference methods and
+  allow a different `transfrom.method` per matrix. The `proc` adjustment
+  covers unique pairs in the selected scope before filtering. SPIEC-EASI
+  uses its own model selection and provides no pairwise p-values.
+* Nodes record `matrix_source`. Edges record `p_value` and `p_adjusted`.
+  These fields are also available through `get_info_from_graph()`.
+
 ## Network construction, analysis and plotting fixes
 
 * Both two-matrix builders report conflicting feature IDs before joining

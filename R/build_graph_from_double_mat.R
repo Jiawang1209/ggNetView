@@ -1,22 +1,66 @@
-#' Build a graph object from Two numeric matrix
+#' Build a network from two feature matrices
 #'
-#' @param mat1,mat2 Numeric matrices with samples in columns and features in
-#'   rows. Feature IDs (row names) must be unique across both matrices.
-#'   If IDs overlap, prefix each set of row names and use the same IDs in
-#'   the first column of \code{node_annotation}.
-#' @param module.method Character.
-#' Network community detection (module identification) method.
-#' Options include "Fast_greedy", "Walktrap", "Edge_betweenness", and "Spinglass".
-#' @param node_annotation Data frame.
-#' Optional node annotation table, containing metadata such as taxonomy or functional categories.
-#' @param directed Logical (default: \code{FALSE}).
-#' Whether edges between nodes are directed.
-#' @param top_modules  Integer.
-#' Number of top-ranked modules to retain for downstream visualization or analysis.
-#' @param seed Integer (default = 1115).
-#' Random seed for reproducibility.
+#' @param mat1,mat2 Numeric matrices or data frames with features in rows
+#'   and samples in columns. The two matrices must have the same samples.
+#'   Named samples are aligned by ID. If either input lacks sample names,
+#'   columns are paired by position. Use unique feature IDs across both
+#'   inputs and the same IDs in the first column of \code{node_annotation}.
+#' @param module.method Community detection algorithm. Choices are
+#'   \code{"Fast_greedy"}, \code{"Walktrap"}, \code{"Edge_betweenness"}
+#'   and \code{"Spinglass"}. Fast greedy uses an undirected projection.
+#'   Spin glass is applied to each connected component separately.
+#' @param node_annotation Optional data frame with feature IDs in its first
+#'   column and node annotations in the remaining columns.
+#' @param directed If \code{TRUE}, cross-matrix edges run from \code{mat1}
+#'   to \code{mat2}. Within a matrix both directions are returned.
+#' @param top_modules Number of largest modules to retain. Smaller modules
+#'   are labelled \code{"Others"}. Use \code{Inf} to keep all modules.
+#' @param seed Random seed for reproducible transformations and inference.
+#' @param transfrom.method One transformation for every matrix or one per
+#'   input in order, e.g. \code{c("log2", "none")}. Named vectors are
+#'   matched to the matrix sources. Choices are \code{"none"}, \code{"scale"},
+#'   \code{"center"}, \code{"log2"}, \code{"log10"}, \code{"ln"},
+#'   \code{"rrarefy"} and \code{"rrarefy_relative"}. The spelling follows
+#'   \code{\link{build_graph_from_mat}}.
+#' @param r.threshold Optional minimum absolute correlation (inclusive).
+#'   \code{NULL} disables this filter.
+#' @param p.threshold Optional upper bound on the adjusted p-value (strict).
+#'   \code{NULL} disables this filter. Use \code{proc = "none"} to filter
+#'   raw p-values.
+#' @param method One of \code{"cor"} (the default, using \code{psych::corr.test}),
+#'   \code{"WGCNA"}, \code{"Hmisc"}, \code{"SPARCC"} or \code{"SpiecEasi"}.
+#' @param cor.method Correlation method for \code{"cor"} and \code{"WGCNA"}.
+#'   Choose \code{"pearson"}, \code{"spearman"} or \code{"kendall"}.
+#'   \code{"Hmisc"} supports Pearson and Spearman only.
+#' @param proc Multiplicity adjustment from \code{\link[stats]{p.adjust}}
+#'   (default \code{"holm"}). Other choices are \code{"hochberg"},
+#'   \code{"hommel"}, \code{"bonferroni"}, \code{"BH"}, \code{"BY"},
+#'   \code{"fdr"} and \code{"none"}.
+#' @param SpiecEasi.method Use \code{"mb"} (symmetrised regression coefficients)
+#'   or \code{"glasso"} (partial correlations) for SPIEC-EASI.
+#' @param sparcc_R Number of resampling replicates for SparCC p-values.
+#' @param edge_scope Use \code{"cross"} for edges between different matrices
+#'   only (default), or \code{"all"} to include within-matrix pairs too.
 #'
-#' @returns A graph object representing the correlation-based two numeric matrix.
+#' @details
+#' Legacy calls retain all finite cross-matrix Pearson correlations.
+#' Each transformation is applied separately after aligning samples.
+#' The p-values for all unique feature pairs in the selected scope are
+#' adjusted together before either threshold is applied. A missing p-value
+#' cannot pass an active significance filter.
+#'
+#' SparCC and SPIEC-EASI jointly fit the stacked matrices before selecting
+#' the requested pairs. Use these methods only for nonnegative inputs that
+#' can be interpreted as a single composition. SPIEC-EASI uses the nonzero
+#' StARS-selected estimates. It ignores both thresholds and \code{proc}
+#' and returns \code{NA} in both p-value columns.
+#'
+#' @return A \code{tbl_graph}. The node field \code{matrix_source} identifies
+#'   the input matrix (\code{"mat1"}, \code{"mat2"}, etc.). A conflicting
+#'   annotation is retained with an \code{_annotation} suffix. Edges carry
+#'   \code{correlation}, its absolute \code{weight}, \code{corr_direction},
+#'   the raw \code{p_value} and the adjusted \code{p_adjusted}. Isolated
+#'   nodes are removed. If no edges remain the result is an empty graph.
 #' @export
 #'
 #' @examples
@@ -40,111 +84,22 @@ build_graph_from_double_mat <- function(mat1,
                                         node_annotation = NULL,
                                         directed = FALSE,
                                         top_modules = 15,
-                                        seed = 1115){
-
-  module.method <- match.arg(module.method)
-
-  mat2 <- .ggnv_align_double_samples(mat1, mat2)
-  df1 = mat1 %>% t() %>% as.data.frame()
-  df2 = mat2 %>% t() %>% as.data.frame()
-  .ggnv_check_double_features(df1, df2)
-
-  cor_out_odata <- psych::corr.test(df1, df2)
-
-  cor_out_odata_r <- cor_out_odata$r %>%
-    as.data.frame() %>%
-    tibble::rownames_to_column(var = "from") %>%
-    tidyr::pivot_longer(cols = -from, names_to = "to", values_to = "Correlation")
-
-  cor_out_odata_p <- cor_out_odata$p %>%
-    as.data.frame() %>%
-    tibble::rownames_to_column(var = "from") %>%
-    tidyr::pivot_longer(cols = -from, names_to = "to", values_to = "Pvalue") %>%
-    dplyr::mutate(signif = dplyr::case_when(
-      Pvalue > 0.05                    ~ "",
-      Pvalue > 0.01  & Pvalue <= 0.05  ~ "*",
-      Pvalue <= 0.01 & Pvalue >= 0.001 ~ "**",
-      Pvalue < 0.001                   ~ "***"
-    ))
-
-  cor_out <- cor_out_odata_r %>%
-    dplyr::left_join(cor_out_odata_p, by = c("from", "to")) %>%
-    purrr::set_names(c("from", "to", "Correlation", "Pvalue", "Signif")) %>%
-    dplyr::mutate(Correlated = dplyr::case_when(
-      Correlation > 0 ~ "Positive",
-      Correlation < 0 ~ "Negative"
-    )) %>%
-    dplyr::mutate(Signif2 = dplyr::case_when(
-      Pvalue > 0.05                    ~ "P > 0.05",
-      Pvalue > 0.01  & Pvalue <= 0.05  ~ "0.01 < P <= 0.05",
-      Pvalue <= 0.01 & Pvalue >= 0.001 ~ "0.001 <= P <= 0.01",
-      Pvalue < 0.001                   ~ "P < 0.001"
-    ))
-
-  df <- cor_out %>%
-    dplyr::select(from, to, Correlation) %>%
-    dplyr::rename(weight = Correlation)
-
-  g <- igraph::graph_from_data_frame(
-    d = df,
-    vertices = node_annotation,
-    directed = directed
+                                        seed = 1115,
+                                        transfrom.method = "none",
+                                        r.threshold = NULL,
+                                        p.threshold = NULL,
+                                        method = "cor",
+                                        cor.method = "pearson",
+                                        proc = "holm",
+                                        SpiecEasi.method = "mb",
+                                        sparcc_R = 20,
+                                        edge_scope = "cross") {
+  .ggnv_matrix_graph(
+    list(mat1 = mat1, mat2 = mat2), multi = FALSE, module.method = match.arg(module.method),
+    node_annotation = node_annotation, directed = directed, top_modules = top_modules,
+    seed = seed, transfrom.method = transfrom.method, r.threshold = r.threshold,
+    p.threshold = p.threshold, method = method, cor.method = cor.method,
+    proc = proc, SpiecEasi.method = SpiecEasi.method, sparcc_R = sparcc_R,
+    edge_scope = edge_scope
   )
-
-
-  g <- igraph::simplify(g)
-
-
-  g <- igraph::delete_vertices(g, which(igraph::degree(g)==0))
-
-
-  igraph::E(g)$correlation <- igraph::E(g)$weight
-  igraph::E(g)$weight <- abs(igraph::E(g)$weight)
-  igraph::E(g)$corr_direction <- ifelse(igraph::E(g)$correlation > 0, "Positive", "Negative")
-
-
-  # honour the documented `seed`: community detection (e.g. Spinglass) is
-  # stochastic, so seed before it to keep module assignment reproducible.
-  .ggnv_local_seed(seed)
-  membership_vec <- switch(
-    module.method,
-    Fast_greedy = igraph::membership(igraph::cluster_fast_greedy(g)),
-    Walktrap = igraph::membership(igraph::cluster_walktrap(g)),
-    Edge_betweenness = igraph::membership(igraph::cluster_edge_betweenness(g)),
-    Spinglass = igraph::membership(igraph::cluster_spinglass(g))
-  )
-
-  igraph::V(g)$modularity  <- membership_vec
-  igraph::V(g)$modularity2 <- as.character(membership_vec)
-
-  table(igraph::V(g)$modularity2) %>% sort(., decreasing = TRUE)
-
-  # max model length
-  max_model <- length(table(igraph::V(g)$modularity2) %>% sort(., decreasing = TRUE))
-
-  if (max_model < top_modules) {
-
-    message(paste("The max module in network is", max_model, "we use the", max_model, " modules for next analysis"))
-    modularity_top_15 <- igraph::V(g)$modularity2 %>% table() %>% sort(., decreasing = TRUE) %>% .[seq_len(max_model)] %>% names()
-
-  }else if (max_model >= top_modules) {
-
-    modularity_top_15 <- igraph::V(g)$modularity2 %>% table() %>% sort(., decreasing = TRUE) %>% .[seq_len(top_modules)] %>% names()
-  }
-
-  igraph::V(g)$modularity2 <- ifelse(igraph::V(g)$modularity2 %in% modularity_top_15, igraph::V(g)$modularity2, "Others")
-
-
-  graph_obj <- tidygraph::as_tbl_graph(g) %>%
-    tidygraph::mutate(modularity = factor(modularity),
-                      modularity2 = factor(modularity2),
-                      modularity3 = as.character(modularity2),
-                      Modularity = modularity2,
-                      Degree = tidygraph::centrality_degree(mode = "out"),
-                      Segree = tidygraph::centrality_degree(mode = "out"),
-                      Strength = tidygraph::centrality_degree(weights = weight)
-    ) %>%
-    tidygraph::arrange(modularity2, desc(Degree))
-
-  return(graph_obj)
 }

@@ -7,12 +7,21 @@
                    "Captured plot regression data targets a different R/dependency runtime")
 }
 
-test_that("released signatures change only the module polygon method choices", {
+test_that("released signatures keep their order and defaults with documented additions", {
   released <- readRDS(testthat::test_path("fixtures", "released-formals.rds"))
   expect_setequal(getNamespaceExports("ggNetView"), names(released))
   for (nm in c("ggNetView", "ggNetView_multi_link")) {
     expect_identical(released[[nm]]$module_outline_method, quote(c("spline", "kde")))
     released[[nm]]$module_outline_method <- quote(c("mascarade", "spline", "kde"))
+  }
+  # All original arguments (including ... and the positional seed) stay put.
+  matrix_options <- alist(transfrom.method = "none", r.threshold = NULL,
+                          p.threshold = NULL, method = "cor", cor.method = "pearson",
+                          proc = "holm", SpiecEasi.method = "mb", sparcc_R = 20,
+                          edge_scope = "cross")
+  for (nm in c("build_graph_from_double_mat", "build_graph_from_double_mat_with_module",
+               "build_graph_from_multi_mat")) {
+    released[[nm]] <- as.pairlist(c(released[[nm]], matrix_options))
   }
   for (nm in names(released)) {
     value <- getExportedValue("ggNetView", nm)

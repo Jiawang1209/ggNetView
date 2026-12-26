@@ -25,8 +25,8 @@
 
 # Both blocks share one vertex namespace. Check the effective IDs (including
 # automatically generated names) before igraph can combine distinct pairs.
-.ggnv_check_double_features <- function(df1, df2) {
-  ids <- c(names(df1), names(df2))
+.ggnv_check_double_features <- function(ids1, ids2) {
+  ids <- c(ids1, ids2)
   conflicts <- unique(ids[duplicated(ids)])
   if (length(conflicts)) {
     stop("Duplicated feature IDs in mat1 and mat2: ", paste(conflicts, collapse = ", "),

@@ -3,7 +3,9 @@
 #' @param graph_obj An graph object from build_graph_from_mat or build_graph_from_df.
 #' The network object to be visualized.
 #'
-#' @returns a list
+#' @returns A list containing \code{node_info} and \code{edge_info}.
+#'   Matrix networks include \code{matrix_source} on nodes and
+#'   \code{p_value} and \code{p_adjusted} on edges when present.
 #' @export
 #'
 #' @examples
@@ -30,7 +32,8 @@ get_info_from_graph <- function(graph_obj){
 
 
   # edge info
-  edge_cols <- c("name_from", "name_to", "weight", "correlation", "corr_direction")
+  edge_cols <- c("name_from", "name_to", "weight", "correlation", "corr_direction",
+                 "p_value", "p_adjusted")
   edge_info <- graph_obj %>%
     tidygraph::activate(edges) %>%
     tidygraph::as_tibble() %>%

@@ -11,7 +11,9 @@ get_info_from_graph(graph_obj)
 The network object to be visualized.}
 }
 \value{
-a list
+A list containing \code{node_info} and \code{edge_info}.
+  Matrix networks include \code{matrix_source} on nodes and
+  \code{p_value} and \code{p_adjusted} on edges when present.
 }
 \description{
 Extract node and edge information from graph object
