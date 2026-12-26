@@ -1,4 +1,4 @@
-# ggNetView (development version)
+# ggNetView 0.3.0
 
 ## Two-matrix and multi-matrix networks
 

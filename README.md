@@ -25,7 +25,7 @@ Run `citation("ggNetView")` in R for the reference and BibTeX entry.
 
 ## Installation
 
-Use **R 4.2 or later** and a C++ toolchain for source installation. These examples use the development version (0.2.1). To install this exact checkout, run `R CMD INSTALL .` in the project directory after installing the [dependencies](DESCRIPTION), including `mascarade` (at least 0.3.2).
+Use **R 4.2 or later** and a C++ toolchain for source installation. These examples use ggNetView 0.3.0. To install this exact checkout, run `R CMD INSTALL .` in the project directory after installing the [dependencies](DESCRIPTION), including `mascarade` (at least 0.3.2).
 
 To install the latest version available on GitHub, run the following in R.
 
@@ -105,7 +105,7 @@ library(ggNetView)
 #>   Methods in Ecology and Evolution, 17, 3405–3417.
 #>   https://doi.org/10.1111/2041-210x.70446
 #>
-#> Version: 0.2.1
+#> Version: 0.3.0
 #>
 #>   Authors:     Yue Liu, Chao Wang
 #>   Maintainer:  Yue Liu <yueliu@iae.ac.cn>
@@ -990,7 +990,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base
 #>
 #> other attached packages:
-#> [1] future_1.70.0    ggNetView_0.2.1  ggnewscale_0.5.2 ggplot2_4.0.3
+#> [1] future_1.70.0    ggNetView_0.3.0  ggnewscale_0.5.2 ggplot2_4.0.3
 #>
 #> loaded via a namespace (and not attached):
 #>   [1] mnormt_2.1.2           deldir_2.0-4           gridExtra_2.3.1
@@ -1007,13 +1007,13 @@ sessionInfo()
 #>  [34] R6_2.6.1               stringi_1.8.7          RColorBrewer_1.1-3
 #>  [37] spatstat.data_3.1-9    parallelly_1.48.0      spatstat.univar_3.2-0
 #>  [40] rpart_4.1.27           Rcpp_1.1.2             iterators_1.0.14
-#>  [43] knitr_1.51             future.apply_1.20.2    tensor_1.5.1
+#>  [43] knitr_1.51             tensor_1.5.1           future.apply_1.20.2
 #>  [46] WGCNA_1.74             base64enc_0.1-6        FNN_1.1.4.1
 #>  [49] Matrix_1.7-5           splines_4.6.1          nnet_7.3-20
-#>  [52] igraph_2.3.3           tidyselect_1.2.1       rstudioapi_0.19.0
-#>  [55] dichromat_2.0-0.1      abind_1.4-8            yaml_2.3.12
-#>  [58] viridis_0.6.5          vegan_2.7-5            doParallel_1.0.17
-#>  [61] codetools_0.2-20       spatstat.random_3.5-0  spatstat.explore_3.8-1
+#>  [52] igraph_2.3.3           tidyselect_1.2.1       abind_1.4-8
+#>  [55] rstudioapi_0.19.0      dichromat_2.0-0.1      yaml_2.3.12
+#>  [58] viridis_0.6.5          vegan_2.7-5            spatstat.explore_3.8-1
+#>  [61] spatstat.random_3.5-0  doParallel_1.0.17      codetools_0.2-20
 #>  [64] listenv_1.0.0          lattice_0.22-9         tibble_3.3.1
 #>  [67] withr_3.0.3            S7_0.2.2               evaluate_1.0.5
 #>  [70] foreign_0.8-91         survival_3.8-6         polyclip_1.10-7

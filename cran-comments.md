@@ -9,7 +9,7 @@
 
 ## R CMD check results
 
-Local `--as-cran` run on the version in this repository (0.2.1):
+The local `--as-cran` check on 2026-09-08 covered ggNetView 0.2.1.
 
     0 errors | 0 warnings | 0 notes
 

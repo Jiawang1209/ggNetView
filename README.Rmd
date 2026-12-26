@@ -47,7 +47,7 @@ Run `citation("ggNetView")` in R for the reference and BibTeX entry.
 
 ## Installation
 
-Use **R 4.2 or later** and a C++ toolchain for source installation. These examples use the development version (`r as.character(utils::packageVersion("ggNetView"))`). To install this exact checkout, run `R CMD INSTALL .` in the project directory after installing the [dependencies](DESCRIPTION), including `mascarade` (at least 0.3.2).
+Use **R 4.2 or later** and a C++ toolchain for source installation. These examples use ggNetView `r as.character(utils::packageVersion("ggNetView"))`. To install this exact checkout, run `R CMD INSTALL .` in the project directory after installing the [dependencies](DESCRIPTION), including `mascarade` (at least 0.3.2).
 
 To install the latest version available on GitHub, run the following in R.
 
