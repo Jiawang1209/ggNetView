@@ -44,8 +44,8 @@
 #'   Deprecated pre-0.2.0 names are still accepted with a lifecycle warning.
 #'   Anything you can pass to \code{ggNetView()} can go here, including
 #'   \code{module_outline = TRUE} to outline modules. In each panel,
-#'   \code{module_outline_method} defaults to \code{"mascarade"} and also
-#'   accepts \code{"spline"} and \code{"kde"}. Use \code{module_outline_expand}
+#'   \code{module_outline_method} defaults to \code{"spline"} and also
+#'   accepts \code{"kde"} and \code{"mascarade"}. Use \code{module_outline_expand}
 #'   to scale each polygon about its centroid. The \code{"mascarade"} method
 #'   ignores \code{module_outline_q} and \code{module_outline_bandwidth}.
 #'   \code{ggNetView} draws the full panel's outlines. The magnified panel
@@ -448,7 +448,7 @@ ggnetview_subgraph <- function(
                                   fb_color, fb_linetype, fb_linewidth,
                                   fb_expand_mm, palette = NULL) {
   # Validate before the small-sample fallback, including for inherited layouts.
-  method <- match.arg(method, c("mascarade", "spline", "kde"))
+  method <- match.arg(method, c("spline", "kde", "mascarade"))
   maskTable <- tryCatch(
     generateMask_ggnetview(
       dims            = xy_df,

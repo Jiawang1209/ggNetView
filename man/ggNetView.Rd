@@ -47,7 +47,7 @@ ggNetView(
   module_label_wrap = NULL,
   module_label_pad = 0.25,
   module_outline = FALSE,
-  module_outline_method = c("mascarade", "spline", "kde"),
+  module_outline_method = c("spline", "kde", "mascarade"),
   module_outline_q = 0.88,
   module_outline_expand = 1.02,
   module_outline_bandwidth = 2,
@@ -313,23 +313,23 @@ breathing room, \verb{0.55+} when modules sit inside a thick
 Draw a smooth outer boundary around each module; the shape is chosen by
 \code{module_outline_method}.}
 
-\item{module_outline_method}{Character (default = \code{"mascarade"}).
+\item{module_outline_method}{Character (default = \code{"spline"}).
 Modules with fewer than five nodes are skipped.
 \itemize{
-\item \code{"mascarade"} uses \code{mascarade::generateMask()} to compute module
-boundaries jointly. A module can have several separate regions and
-holes. If no contour is found for a module, a convex hull is used
-when possible. This setting does not affect \code{network_outline}.
-\item \code{"spline"}: polar-quantile outline smoothed with \code{smooth.spline()}.
+\item \code{"spline"} draws a polar-quantile outline using \code{smooth.spline()}.
 Nodes are binned by angle around the module centroid, the
 \code{module_outline_q} quantile of their radius is taken per bin, and the
 radii are joined by a smooth closed curve. Gives one rounded blob per
 module (the behaviour of ggNetView <= 0.2.0).
-\item \code{"kde"}: 2D kernel density estimation followed by a
+\item \code{"kde"} uses 2D kernel density estimation followed by a
 Highest-Density-Region (HDR) contour. It encloses the densest portion
 of each module; a module whose points fall into two well-separated
 clouds may produce two disconnected polygons, and modules with fewer
 than 10 nodes use a convex hull.
+\item \code{"mascarade"} uses \code{mascarade::generateMask()} to compute module
+boundaries jointly. A module can have several separate regions and
+holes. If no contour is found for a module, a convex hull is used
+when possible. This setting does not affect \code{network_outline}.
 }}
 
 \item{module_outline_q}{Numeric (default = 0.88).

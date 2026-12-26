@@ -410,8 +410,8 @@ get_module_abundance <- function(otu_mat,
 #'   \code{\link{ggNetView}} network call. Commonly used:
 #'   \code{shrink}, \code{inner_shrink} (intra-module compactness, only
 #'   for \code{layout = "WGCNA"}), \code{node_jitter}, \code{module_outline},
-#'   \code{module_outline_method} (\code{"mascarade"} by default,
-#'   \code{"spline"} or \code{"kde"}),
+#'   \code{module_outline_method} (\code{"spline"} by default,
+#'   \code{"kde"} or \code{"mascarade"}),
 #'   \code{network_outline}, \code{module_label} (logical or character --
 #'   module labels in ggNetView style), \code{module_label_size},
 #'   \code{module_label_segment_width}, \code{module_label_segment_alpha},
@@ -855,7 +855,7 @@ ggnetview_modularity_heatmaps <- function(
                                       env = environment(), user_env = parent.frame())
   add_outer <- isTRUE(ggnetview_args[["module_outline"]])
   outline_method <- match.arg(ggnetview_args[["module_outline_method"]],
-                              c("mascarade", "spline", "kde"))
+                              c("spline", "kde", "mascarade"))
 
   gv_call_args <- list(
     graph_obj = graph_obj,

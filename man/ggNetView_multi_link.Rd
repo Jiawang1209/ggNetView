@@ -50,7 +50,7 @@ ggNetView_multi_link(
   module_outline_q = 0.88,
   module_outline_expand = 1.02,
   module_outline_bandwidth = 1,
-  module_outline_method = c("mascarade", "spline", "kde"),
+  module_outline_method = c("spline", "kde", "mascarade"),
   module_outline_width = 1.25,
   module_outline_linetype = 2,
   module_outline_alpha = 0.5,
@@ -317,11 +317,11 @@ when \code{module_outline = "manual"}.}
 (\code{module_outline_method = "kde"} only.) Multiplier on the robust normal-reference 2D KDE bandwidth used to build
 the outer boundary when \code{module_outline = "manual"}.}
 
-\item{module_outline_method}{Character (default = "mascarade").
-When \code{module_outline = "manual"}, \code{"mascarade"} computes module
-boundaries jointly using \code{mascarade::generateMask()}. Other choices
-are \code{"spline"} (smoothed polar quantiles) and \code{"kde"} (2D KDE
-with HDR contours). See \code{\link{ggNetView}}.}
+\item{module_outline_method}{Character (default = "spline").
+When \code{module_outline = "manual"}, \code{"spline"} draws rounded
+boundaries using smoothed polar quantiles. Choose \code{"kde"} for 2D KDE
+with HDR contours or \code{"mascarade"} to compute boundaries jointly
+using \code{mascarade::generateMask()}. See \code{\link{ggNetView}}.}
 
 \item{module_outline_width}{Numeric (default = 1.25).
 Line width for module outer boundaries.}

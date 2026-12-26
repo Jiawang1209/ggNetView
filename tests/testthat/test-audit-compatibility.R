@@ -12,7 +12,7 @@ test_that("released signatures keep their order and defaults with documented add
   expect_setequal(getNamespaceExports("ggNetView"), names(released))
   for (nm in c("ggNetView", "ggNetView_multi_link")) {
     expect_identical(released[[nm]]$module_outline_method, quote(c("spline", "kde")))
-    released[[nm]]$module_outline_method <- quote(c("mascarade", "spline", "kde"))
+    released[[nm]]$module_outline_method <- quote(c("spline", "kde", "mascarade"))
   }
   # All original arguments (including ... and the positional seed) stay put.
   matrix_options <- alist(transfrom.method = "none", r.threshold = NULL,
@@ -40,7 +40,6 @@ test_that("unaffected network plots retain released layers coordinates and outli
       key <- paste(ly, outline)
       args <- list(graph_obj = g, layout = ly, module_outline = outline,
                    module_label = TRUE, return_layout = TRUE, seed = 1115)
-      if (outline) args$module_outline_method <- "spline"
       p <- suppressWarnings(do.call(ggNetView, args))
       expect_equal(p$layout_data$graph_ly_final[c("name", "x", "y")],
                    released[[key]]$coords, tolerance = 1e-10, info = key)

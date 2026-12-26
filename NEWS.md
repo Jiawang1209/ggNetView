@@ -139,21 +139,22 @@ numbers and should be recalculated.
 
 ## New features
 
-* `mascarade` (>= 0.3.2) is now a required dependency. `ggNetView()` still leaves
-  module outlines off by default. With `module_outline = TRUE`, the new
-  default `module_outline_method = "mascarade"` uses
-  `mascarade::generateMask()` to compute module boundaries jointly.
-  Separate regions and holes are preserved. A convex hull is used when
-  an eligible module has no density contour and a hull can be drawn.
-  `module_outline_expand` scales each polygon about its centroid.
-  This method ignores `module_outline_q` and `module_outline_bandwidth`.
-* Select `"spline"` for the rounded outlines used through ggNetView 0.2.0
-  or `"kde"` for the density contours used in 0.2.1. Both methods use
+* `ggNetView()` still leaves module outlines off by default. With
+  `module_outline = TRUE`, the default `module_outline_method = "spline"`
+  restores the rounded outlines used through ggNetView 0.2.0. Select
+  `"kde"` for the density contours used in 0.2.1. Both methods use
   `module_outline_q`. Only `"kde"` uses `module_outline_bandwidth`.
-  `ggnetview_modularity_heatmaps()` and `ggnetview_subgraph()` support
-  all three methods. `ggNetView_multi_link()` keeps its default circles
-  and applies the method only when `module_outline = "manual"`.
-  `network_outline` is unchanged.
+* Set `module_outline_method = "mascarade"` to compute module boundaries
+  jointly with `mascarade::generateMask()`. The package now requires
+  `mascarade` (>= 0.3.2). Separate regions and holes are preserved.
+  A convex hull is used when an eligible module has no density contour
+  and a hull can be drawn. This method ignores `module_outline_q` and
+  `module_outline_bandwidth`. All three methods use `module_outline_expand`
+  to scale each polygon about its centroid.
+* `ggnetview_modularity_heatmaps()` and `ggnetview_subgraph()` also default
+  to `"spline"` for module polygons. `ggNetView_multi_link()` keeps its
+  default circles and uses `"spline"` when `module_outline = "manual"`
+  unless another method is selected. `network_outline` is unchanged.
 
 # ggNetView 0.2.1
 

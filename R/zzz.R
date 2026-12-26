@@ -23,7 +23,12 @@ Version: ", ver, "
   GitHub:      https://github.com/Jiawang1209/ggNetView
   Bug Reports: https://github.com/Jiawang1209/ggNetView/issues
 
-  Type citation('ggNetView') for how to cite this package.
+  Liu, Y., & Wang, C. (2026). ggNetView: An R package for reproducible
+  biological network analysis and visualization.
+  Methods in Ecology and Evolution, 17, 3405\u20133417.
+  https://doi.org/10.1111/2041-210x.70446
+
+  Type citation('ggNetView') for the reference and BibTeX entry.
 "
   )
   packageStartupMessage(banner)

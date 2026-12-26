@@ -20,12 +20,13 @@
 .check_outline_methods <- function(panels) {
   draw <- function(...) lapply(suppressMessages(panels(...)), .outline_polygon)
   default <- draw()
-  expect_equal(default, draw(module_outline_method = "mascarade"))
   spline <- draw(module_outline_method = "spline")
+  expect_equal(default, spline)
   kde <- draw(module_outline_method = "kde")
+  mascarade <- draw(module_outline_method = "mascarade")
   for (i in seq_along(default)) {
-    expect_false(isTRUE(all.equal(spline[[i]], default[[i]])))
-    expect_false(isTRUE(all.equal(kde[[i]], default[[i]])))
+    expect_false(isTRUE(all.equal(spline[[i]], mascarade[[i]])))
+    expect_false(isTRUE(all.equal(kde[[i]], mascarade[[i]])))
     expect_false(isTRUE(all.equal(spline[[i]], kde[[i]])))
   }
   invisible(list(spline = spline, kde = kde))
@@ -36,17 +37,20 @@ test_that("switching module boundaries keeps coordinates, labels and the network
   draw <- function(...) ggNetView(g, layout = "fr", module_label = TRUE,
     network_outline = TRUE, return_layout = TRUE, ...)
   original <- draw()
-  current <- draw(module_outline = TRUE)
-  old <- draw(module_outline = TRUE, module_outline_method = "spline")
-  expect_identical(original$layout_data$graph_ly_final, current$layout_data$graph_ly_final)
+  default <- draw(module_outline = TRUE)
+  spline <- draw(module_outline = TRUE, module_outline_method = "spline")
+  mascarade <- draw(module_outline = TRUE, module_outline_method = "mascarade")
+  expect_identical(original$layout_data$graph_ly_final, default$layout_data$graph_ly_final)
+  expect_identical(original$layout_data$graph_ly_final, mascarade$layout_data$graph_ly_final)
   layers <- function(p) {
     polygon <- vapply(p$plot$layers, function(l) inherits(l$geom, "GeomPolygon") &&
       !inherits(l$geom, "GeomMarkCircle"), logical(1))
     expect_equal(sum(polygon), 1L)
     ggplot2::ggplot_build(p$plot)$data[!polygon]
   }
-  expect_equal(layers(current), layers(old))
-  expect_false(isTRUE(all.equal(.outline_polygon(current$plot), .outline_polygon(old$plot))))
+  expect_equal(layers(default), layers(mascarade))
+  expect_equal(.outline_polygon(default$plot), .outline_polygon(spline$plot))
+  expect_false(isTRUE(all.equal(.outline_polygon(default$plot), .outline_polygon(mascarade$plot))))
 })
 
 test_that("network circles and legacy methods run without computing mascarade masks", {
@@ -54,6 +58,7 @@ test_that("network circles and legacy methods run without computing mascarade ma
   local_mocked_bindings(.mask_mascarade = function(...) stop("unexpected mask"),
                        .package = "ggNetView")
   expect_no_error(ggNetView(g, layout = "fr", network_outline = TRUE))
+  expect_no_error(ggNetView(g, layout = "fr", module_outline = TRUE))
   for (method in c("spline", "kde")) {
     expect_no_error(ggNetView(g, layout = "fr", module_outline = TRUE,
                               module_outline_method = method))
@@ -69,7 +74,7 @@ test_that("multi forwards the default and explicit polygon methods", {
     layout = "fr", module_outline = TRUE, ...)[[1]]))
 })
 
-test_that("multi-link keeps circles by default and uses mascarade for manual polygons", {
+test_that("multi-link keeps circles by default and uses spline for manual polygons", {
   g <- .outline_inputs()$graph
   draw <- function(...) ggNetView_multi_link(graph_obj_list = list(one = g),
     layout = "fr", comparisons = FALSE, ...)$p
@@ -78,7 +83,7 @@ test_that("multi-link keeps circles by default and uses mascarade for manual pol
   .check_outline_methods(function(...) list(draw(module_outline = "manual", ...)))
 })
 
-test_that("module heatmaps use mascarade with both central network renderers", {
+test_that("module heatmaps default to spline with both central network renderers", {
   d <- .outline_inputs()
   draw <- function(...) ggnetview_modularity_heatmaps(d$graph, d$env, d$mat,
     env_select = list(E = 1:3), orientation = "top_right", layout = "fr",

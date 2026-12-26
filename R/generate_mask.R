@@ -3,9 +3,7 @@
 #' Produces one or more closed polygons per cluster that visually enclose the
 #' cluster's points. Three methods are available:
 #'
-#' - `"mascarade"` (default) uses `mascarade::generateMask()` to compute
-#'   the boundaries of all eligible modules on a common density grid.
-#' - `"spline"`: polar-quantile outline. Points are binned by angle
+#' - `"spline"` (default) draws a polar-quantile outline. Points are binned by angle
 #'   around the cluster centroid, the `q` quantile of the radius is taken in
 #'   each bin, and the radii are joined by a periodic `smooth.spline()` fit.
 #'   Gives one rounded blob per cluster (the pre-0.2.1 behaviour).
@@ -14,8 +12,10 @@
 #'   iso-density region contains a fraction `q` of the cluster's probability
 #'   mass. Small clusters (n < 10) fall back to a convex hull, since KDE
 #'   bandwidth selection is unreliable for very few points.
+#' - `"mascarade"` uses `mascarade::generateMask()` to compute
+#'   the boundaries of all eligible modules on a common density grid.
 #'
-#' @param method `"mascarade"` (default), `"spline"` or `"kde"`.
+#' @param method `"spline"` (default), `"kde"` or `"mascarade"`.
 #' @param dims data.frame / tibble with numeric columns `x` and `y`
 #'        (node coordinates).
 #' @param clusters Vector (same length as `nrow(dims)`) giving the cluster /
@@ -44,7 +44,7 @@ generateMask_ggnetview <- function(dims,
                                    bandwidth_scale = 1.0,
                                    n_grid = 100L,
                                    min_polygon_points = 4L,
-                                   method = c("mascarade", "spline", "kde")) {
+                                   method = c("spline", "kde", "mascarade")) {
 
   method <- match.arg(method)
 
