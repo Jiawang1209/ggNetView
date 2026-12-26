@@ -12,8 +12,11 @@
        \u2591\u2588\u2588        \u2591\u2588\u2588
  \u2591\u2588\u2588\u2588\u2588\u2588\u2588\u2588   \u2591\u2588\u2588\u2588\u2588\u2588\u2588\u2588
 
+  Liu, Y., & Wang, C. (2026). ggNetView: An R package for reproducible
+  biological network analysis and visualization.
+  Methods in Ecology and Evolution, 17, 3405\u20133417.
+  https://doi.org/10.1111/2041-210x.70446
 
-ggNetView: Reproducible and Deterministic Network Analysis and Visualization
 Version: ", ver, "
 
   Authors:     Yue Liu, Chao Wang
@@ -22,11 +25,6 @@ Version: ", ver, "
   Manual:      https://jiawang1209.github.io/ggNetView-manual/
   GitHub:      https://github.com/Jiawang1209/ggNetView
   Bug Reports: https://github.com/Jiawang1209/ggNetView/issues
-
-  Liu, Y., & Wang, C. (2026). ggNetView: An R package for reproducible
-  biological network analysis and visualization.
-  Methods in Ecology and Evolution, 17, 3405\u20133417.
-  https://doi.org/10.1111/2041-210x.70446
 
   Type citation('ggNetView') for the reference and BibTeX entry.
 "

@@ -89,6 +89,32 @@ The builders support `"cor"`, `"WGCNA"`, `"Hmisc"`, `"SPARCC"` and `"SpiecEasi"`
 library(ggplot2)
 library(ggnewscale)
 library(ggNetView)
+#>
+#>                                                ░██               ░██
+#>                                                ░██
+#>  ░████████  ░████████ ░████████   ░███████  ░████████ ░██    ░██ ░██ ░███████  ░██    ░██    ░██
+#> ░██    ░██ ░██    ░██ ░██    ░██ ░██    ░██    ░██    ░██    ░██ ░██░██    ░██ ░██    ░██    ░██
+#> ░██    ░██ ░██    ░██ ░██    ░██ ░█████████    ░██     ░██  ░██  ░██░█████████  ░██  ░████  ░██
+#> ░██   ░███ ░██   ░███ ░██    ░██ ░██           ░██      ░██░██   ░██░██          ░██░██ ░██░██
+#>  ░█████░██  ░█████░██ ░██    ░██  ░███████      ░████    ░███    ░██ ░███████     ░███   ░███
+#>        ░██        ░██
+#>  ░███████   ░███████
+#>
+#>   Liu, Y., & Wang, C. (2026). ggNetView: An R package for reproducible
+#>   biological network analysis and visualization.
+#>   Methods in Ecology and Evolution, 17, 3405–3417.
+#>   https://doi.org/10.1111/2041-210x.70446
+#>
+#> Version: 0.2.1
+#>
+#>   Authors:     Yue Liu, Chao Wang
+#>   Maintainer:  Yue Liu <yueliu@iae.ac.cn>
+#>
+#>   Manual:      https://jiawang1209.github.io/ggNetView-manual/
+#>   GitHub:      https://github.com/Jiawang1209/ggNetView
+#>   Bug Reports: https://github.com/Jiawang1209/ggNetView/issues
+#>
+#>   Type citation('ggNetView') for the reference and BibTeX entry.
 ```
 
 ### Inspect the data

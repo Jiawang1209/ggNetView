@@ -103,7 +103,7 @@ The builders support `"cor"`, `"WGCNA"`, `"Hmisc"`, `"SPARCC"` and `"SpiecEasi"`
 
 ### Load the packages
 
-```{r libraries, message=FALSE}
+```{r libraries}
 library(ggplot2)
 library(ggnewscale)
 library(ggNetView)

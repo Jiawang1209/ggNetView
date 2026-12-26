@@ -8,6 +8,10 @@ test_that("the startup message and the article citation agree", {
   expect_identical(ref$doi, "10.1111/2041-210x.70446")
 
   banner <- utils::capture.output(.onAttach(NULL, "ggNetView"), type = "message")
+  doi_line <- grep(ref$doi, banner, fixed = TRUE)
+  expect_length(doi_line, 1L)
+  expect_lt(doi_line, grep("^Version:", banner))
+  expect_false(any(grepl("ggNetView: Reproducible and Deterministic", banner, fixed = TRUE)))
   text <- gsub("[[:space:]]+", " ", paste(banner, collapse = " "))
   expect_match(text, format(ref, style = "textVersion"), fixed = TRUE)
   expect_match(text, "Liu, Y., & Wang, C. (2026). ggNetView:", fixed = TRUE)
