@@ -156,7 +156,7 @@ obj
 
 ### Plot the network
 
-`layout = "gephi"` places nodes on concentric rings. For a compact disk of packed positions, choose `layout = "pack"`. The separate `layout_module = "adjacent"` setting places nodes from the same module near one another. See the [layout gallery](vignettes/layout-gallery.Rmd) for more options.
+Both plots use `layout_module = "adjacent"` to keep nodes from the same module close together. The first uses `layout = "gephi"` to place nodes on concentric rings.
 
 ```{r unnamed-chunk-8, fig.width=10, fig.height=10, fig.alt="Network with nodes colored by module and gray edges"}
 p1 <- ggNetView(
@@ -176,11 +176,32 @@ p1 <- ggNetView(
 p1
 ```
 
-Save the plot to a PDF in the working directory. The five exports below use separate filenames.
+Change only `layout` to `"pack"` to arrange the same nodes in a compact disk. The colors still identify the same modules. See the [layout gallery](vignettes/layout-gallery.Rmd) for more options.
+
+```{r pack-adjacent, fig.width=10, fig.height=10, fig.alt="Network packed into a disk with neighboring nodes from the same module shown in the same color"}
+p1_pack <- ggNetView(
+  graph_obj = obj,
+  layout = "pack",
+  layout_module = "adjacent",
+  group_by = "Modularity",
+  node_fill = "Modularity",
+  node_size_range = c(1, 5),
+  center = FALSE,
+  node_jitter = FALSE,
+  shrink = 0.9,
+  edge_alpha = 0.2,
+  edge_color = "#d9d9d9"
+)
+
+p1_pack
+```
+
+Save the two plots as separate PDFs in the `Output` directory.
 
 ```{r save-p1}
 dir.create("Output", recursive = TRUE, showWarnings = FALSE)
 ggsave(filename = "Output/p1.pdf", plot = p1, height = 10, width = 10)
+ggsave(filename = "Output/p1_pack.pdf", plot = p1_pack, height = 10, width = 10)
 ```
 
 ### Module outlines

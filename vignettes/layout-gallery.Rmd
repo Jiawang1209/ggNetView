@@ -113,14 +113,18 @@ show_layout("nicely1")
 show_layout("lgl")
 ```
 
-```{r force-gephi, fig.cap = "Concentric-ring layout (gephi)"}
-show_layout("gephi")
-```
-
 ## 2. Geometric layouts
 
 Simple, deterministic shapes useful when structure clarity matters more
 than spatial clustering.
+
+```{r geom-gephi, fig.cap = "Concentric rings (gephi)"}
+show_layout("gephi")
+```
+
+```{r geom-pack, fig.cap = "Nodes packed into a compact disk (pack)"}
+show_layout("pack")
+```
 
 ```{r geom-circle, fig.cap = "Circle (circle)"}
 show_layout("circle")
@@ -270,15 +274,27 @@ show_layout("consensus_module_equal_gephi")
 
 ## 7. The `layout_module` parameter
 
-All layouts accept `layout_module` to control how modules are spatially
-arranged. Here is the same layout with the three options:
+With `layout = "gephi"`, compare random placement with adjacent
+placement on the same concentric rings. The `"adjacent"` option keeps
+nodes from the same module close together.
 
 ```{r lm-random, fig.cap = "layout_module = 'random'"}
 show_layout("gephi", layout_module = "random")
 ```
 
-```{r lm-adjacent, fig.cap = "layout_module = 'adjacent'"}
-show_layout("gephi", layout_module = "adjacent")
+For this 57-node graph, use the 30 nearest neighbors of each position
+to find enough connected positions for each module.
+
+```{r lm-adjacent, fig.cap = "Concentric rings with adjacent placement (gephi)"}
+show_layout("gephi", layout_module = "adjacent", k_nn = 30)
+```
+
+Keep `layout_module = "adjacent"` and switch to `layout = "pack"`.
+This layout uses the centers of tightly packed, equal-sized circles
+as node positions. The graph and module colors stay the same.
+
+```{r lm-pack-adjacent, fig.cap = "Packed disk with adjacent placement (pack)"}
+show_layout("pack", layout_module = "adjacent", k_nn = 30)
 ```
 
 ## Quick reference table
@@ -290,8 +306,9 @@ show_layout("gephi", layout_module = "adjacent")
 | | `stress` | Stress majorisation |
 | | `nicely`, `nicely1` | igraph auto-selection |
 | | `lgl` | Large graph layout |
-| | `gephi` | Concentric-ring placement |
-| **Geometric** | `circle`, `circle_outline` | Circular |
+| **Geometric** | `gephi` | Concentric rings |
+| | `pack` | Closely packed positions in a disk |
+| | `circle`, `circle_outline` | Circular |
 | | `grid` | Regular grid |
 | | `star`, `star_concentric` | Star / concentric rings |
 | | `diamond`, `diamond_outline` | Diamond shape |
@@ -321,8 +338,8 @@ show_layout("gephi", layout_module = "adjacent")
 3. **Use multipartite layouts** when nodes have a meaningful block
    assignment (bacteria/fungi, treatment/control).
 4. **Use `"dendrogram"`** for directed / hierarchical graphs.
-5. **Use `layout_module = "adjacent"`** to pull related modules closer
-   together.
+5. **Use `layout_module = "adjacent"`** to keep nodes of the same
+   module close together.
 6. **All layouts are deterministic** when `seed` is set -- figures are
    reproducible across sessions.
 
