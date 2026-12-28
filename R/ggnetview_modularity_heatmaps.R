@@ -409,9 +409,9 @@ get_module_abundance <- function(otu_mat,
 #' @param ... Additional arguments forwarded to the underlying
 #'   \code{\link{ggNetView}} network call. To group and separate nodes
 #'   in the central network, pass \code{module_strength = 0.5},
-#'   \code{prevent_overlap = TRUE} and an explicit \code{node_size}
-#'   or \code{node_size_range}. Set \code{overlap_span_mm} to the longer
-#'   axis of the central network alone, excluding the heatmaps. For
+#'   \code{prevent_overlap = TRUE} and optionally \code{node_size}
+#'   or \code{node_size_range}. Automatic separation uses the central
+#'   network's share of the panel and updates the links to its centroids. For
 #'   \code{layout = "forceatlas2"}, see \link{forceatlas2} for force settings.
 #'   Other common arguments include
 #'   \code{shrink}, \code{inner_shrink} (intra-module compactness, only
@@ -1450,5 +1450,17 @@ ggnetview_modularity_heatmaps <- function(
       legend.box.just = "left"
     )
 
+  if (isTRUE(gv_call_args$prevent_overlap) && is.null(gv_call_args$overlap_span_mm)) {
+    # Include the centroid links added by this wrapper. The diagonal
+    # heatmap markers are not network nodes.
+    auto <- function(p) .ggnv_auto_overlap(
+      p, if (is.null(gv_call_args$overlap_padding)) 0.1 else gv_call_args$overlap_padding,
+      layout, if (is.null(gv_call_args$module_strength)) 0 else gv_call_args$module_strength,
+      mask = list(q = q_outer, expand = expand_outer, bandwidth_scale = bandwidth_scale,
+                  method = outline_method)
+    )
+    p1 <- auto(p1)
+    p2 <- auto(p2)
+  }
   list(p1, p2, cor_spec_env_list_out)
 }

@@ -142,7 +142,8 @@ test_that("concentric rings and sibling leaves contract along their arcs", {
     expect_equal(rowSums(a^2), rowSums(c^2))
     if (ly == "dendrogram") expect_equal(a[1:4, ], c[1:4, ])
     final <- run(module_strength = .5, shrink = .9, node_jitter = TRUE,
-                 node_jitter_sd = .002, prevent_overlap = TRUE, overlap_padding = 1)
+                 node_jitter_sd = .002, prevent_overlap = TRUE, overlap_padding = 1,
+                 overlap_span_mm = 180)
     d <- final$layout_data$graph_ly_final
     e <- final$layout_data$ggplot_data$ggplot_edge_df
     expect_equal(e$to_x, d$x[match(e$to_id, d$name)])

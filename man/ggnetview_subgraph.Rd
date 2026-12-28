@@ -38,7 +38,7 @@ including \code{"forceatlas2"}.}
 
 \item{sub_layout}{Character (default \code{"same"}). Layout of the magnified
 subgraph panel. \code{"same"} inherits the full network's node coordinates
-(a true zoom, identical relative positions). Any other value is treated as
+before any draw-time separation. Any other value is treated as
 a \code{\link{ggNetView}} layout name (e.g. \code{"circle"}, \code{"gephi"},
 \code{"fr"}) and re-lays-out the subgraph independently. When
 \code{select_module} names several modules, the subgraph contains exactly
@@ -57,9 +57,10 @@ Deprecated pre-0.2.0 names are still accepted with a lifecycle warning.
 For example, use \code{full_layout = "forceatlas2"} with
 \code{full_args = list(iterations = 500, module_strength = 0.5,
 prevent_overlap = TRUE)}. When computing a new subgraph layout,
-set its own \code{overlap_span_mm} and \code{prevent_overlap}
-in \code{sub_args}. With \code{sub_layout = "same"} the panel reuses
-the adjusted full-network coordinates and skips these layout controls.
+enable \code{prevent_overlap} separately in \code{sub_args}.
+With \code{sub_layout = "same"} the zoom starts from the full-network
+coordinates and inherits automatic separation unless overridden in
+\code{sub_args}. Each panel uses its own dimensions and point sizes.
 Other options include
 \code{module_outline = TRUE} to outline modules. In each panel,
 \code{module_outline_method} defaults to \code{"spline"} and also
@@ -70,8 +71,9 @@ ignores \code{module_outline_q} and \code{module_outline_bandwidth}.
 outlines the selected modules using the full network's module palette
 for any \code{sub_layout}, including \code{"same"}.
 For \code{sub_layout = "same"} the subgraph is drawn
-directly, so only \code{edge_color}, \code{edge_alpha} and the
-\code{module_outline} styling keys in \code{sub_args} take effect there.}
+directly. It supports \code{edge_color}, \code{edge_alpha},
+\code{prevent_overlap}, \code{overlap_padding} and the
+\code{module_outline} styling keys in \code{sub_args}.}
 
 \item{sub_fill}{Optional single colour used to recolour every node of the
 magnified subgraph (as in the classic teal "extracted module" figure).
@@ -123,8 +125,8 @@ own machinery end to end: the full network is rendered by
 and seeds are identical to the rest of the package), the subgraph is
 extracted by \code{\link{get_subgraph}}, and the panels are composed with
 \code{patchwork}. By default (\code{sub_layout = "same"}) the magnified
-panel inherits the exact node coordinates of the full network, so it is a
-true zoom of that module rather than a re-layout. No non-CRAN dependency
+panel inherits the node coordinates of the full network. Optional
+automatic separation then adjusts each panel independently. No non-CRAN dependency
 (e.g. \code{ggmagnify}) is required.
 }
 \examples{

@@ -37,9 +37,9 @@ weakens attraction over long edges by using logarithmic attraction.
 \code{strong_gravity = TRUE}, the pull increases with distance. Try a
 smaller coefficient such as \code{gravity = 0.025} in this mode.
 \item After the simulation, \code{shrink} adjusts group spread and \code{node_jitter}
-adds random offsets. For \code{prevent_overlap = TRUE}, set
-\code{overlap_span_mm} to the expected printed length of the longer
-network axis. \code{overlap_padding} requests extra space between points.
+adds random offsets. With \code{prevent_overlap = TRUE} the final separation
+adapts to the panel on each redraw without repeating the simulation.
+\code{overlap_padding} requests extra space between points in millimetres.
 }
 }
 
@@ -51,11 +51,10 @@ g <- build_graph_from_igraph(ig)
 # Compare the same network and starting positions with and without a group pull.
 ggNetView(g, layout = "forceatlas2", seed = 1115, iterations = 300,
           gravity = 1, scaling_ratio = 2, linlog = FALSE,
-          node_size_range = c(1, 5), prevent_overlap = TRUE,
-          overlap_span_mm = 120)
+          node_size_range = c(1, 5), prevent_overlap = TRUE)
 ggNetView(g, layout = "forceatlas2", seed = 1115, iterations = 300,
           module_strength = 0.5, node_size_range = c(1, 5),
-          prevent_overlap = TRUE, overlap_span_mm = 120)
+          prevent_overlap = TRUE)
 }
 \references{
 Jacomy M, Venturini T, Heymann S, Bastian M (2014).

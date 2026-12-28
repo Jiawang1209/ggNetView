@@ -45,14 +45,16 @@ BEGIN_RCPP
 END_RCPP
 }
 // ggnv_separate_cpp
-NumericMatrix ggnv_separate_cpp(NumericMatrix start, NumericVector radius);
-RcppExport SEXP _ggNetView_ggnv_separate_cpp(SEXP startSEXP, SEXP radiusSEXP) {
+NumericMatrix ggnv_separate_cpp(NumericMatrix start, NumericVector radius, double half_width, double half_height);
+RcppExport SEXP _ggNetView_ggnv_separate_cpp(SEXP startSEXP, SEXP radiusSEXP, SEXP half_widthSEXP, SEXP half_heightSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< NumericMatrix >::type start(startSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type radius(radiusSEXP);
-    rcpp_result_gen = Rcpp::wrap(ggnv_separate_cpp(start, radius));
+    Rcpp::traits::input_parameter< double >::type half_width(half_widthSEXP);
+    Rcpp::traits::input_parameter< double >::type half_height(half_heightSEXP);
+    rcpp_result_gen = Rcpp::wrap(ggnv_separate_cpp(start, radius, half_width, half_height));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -87,7 +89,7 @@ END_RCPP
 static const R_CallMethodDef CallEntries[] = {
     {"_ggNetView_ggnv_forceatlas2_cpp", (DL_FUNC) &_ggNetView_ggnv_forceatlas2_cpp, 10},
     {"_ggNetView_ggnv_swap_slots_cpp", (DL_FUNC) &_ggNetView_ggnv_swap_slots_cpp, 3},
-    {"_ggNetView_ggnv_separate_cpp", (DL_FUNC) &_ggNetView_ggnv_separate_cpp, 2},
+    {"_ggNetView_ggnv_separate_cpp", (DL_FUNC) &_ggNetView_ggnv_separate_cpp, 4},
     {"_ggNetView_sparcc_matrix_cpp", (DL_FUNC) &_ggNetView_sparcc_matrix_cpp, 5},
     {"_ggNetView_spieceasi_norm_cpp", (DL_FUNC) &_ggNetView_spieceasi_norm_cpp, 2},
     {NULL, NULL, 0}

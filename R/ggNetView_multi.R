@@ -49,7 +49,7 @@
 #'   (node_*, edge_*, module_label_*, module_outline_*, network_outline_*,
 #'   layout geometry, ...). For example, \code{module_strength = 0.5}
 #'   and \code{prevent_overlap = TRUE} apply within each panel.
-#'   Set \code{overlap_span_mm} for one network. With \code{"forceatlas2"},
+#'   Each panel adapts to its own drawing area. With \code{"forceatlas2"},
 #'   pass \code{iterations}, \code{gravity}, \code{scaling_ratio},
 #'   \code{linlog} and \code{strong_gravity} here.
 #'   Deprecated pre-0.2.0 names (e.g. \code{fill.by},

@@ -70,15 +70,22 @@ NumericMatrix ggnv_swap_slots_cpp(NumericMatrix start, IntegerVector group,
 // Spatial bins bound the neighbor search. Coordinates have unit long side.
 // Alternating the sweep direction reduces traversal bias. No RNG is consumed.
 // [[Rcpp::export]]
-NumericMatrix ggnv_separate_cpp(NumericMatrix start, NumericVector radius) {
+NumericMatrix ggnv_separate_cpp(NumericMatrix start, NumericVector radius,
+                                double half_width = 0.5, double half_height = 0.5) {
   NumericMatrix xy = clone(start);
+  const double limit[2] = {half_width, half_height};
   const int n = xy.nrow();
-  if (xy.ncol() != 2 || radius.size() != n || n < 1)
+  if (xy.ncol() != 2 || radius.size() != n || n < 1 ||
+      !(half_width > 0 && half_width <= .5 && half_height > 0 && half_height <= .5))
     stop("Invalid geometry.");
   for (int i = 0; i < n; i++) {
     if (!std::isfinite(radius[i]) || radius[i] < 0 || radius[i] > 1 ||
         !std::isfinite(xy(i, 0)) || !std::isfinite(xy(i, 1)))
       stop("Invalid point geometry.");
+    for (int col = 0; col < 2; col++) {
+      if (limit[col] < .5)
+        xy(i, col) = std::max(-limit[col], std::min(limit[col], xy(i, col)));
+    }
   }
   const double side = std::max(2 * max(radius), 1. / 512);
   const int cells = int(std::ceil(1.0 / side)) + 3;
@@ -115,8 +122,8 @@ NumericMatrix ggnv_separate_cpp(NumericMatrix start, NumericVector radius) {
             xy(i, 1) += k * y;
             xy(j, 1) -= k * y;
             for (int col = 0; col < 2; col++) {
-              xy(i, col) = std::max(-.5, std::min(.5, xy(i, col)));
-              xy(j, col) = std::max(-.5, std::min(.5, xy(j, col)));
+              xy(i, col) = std::max(-limit[col], std::min(limit[col], xy(i, col)));
+              xy(j, col) = std::max(-limit[col], std::min(limit[col], xy(j, col)));
             }
           }
         }
@@ -128,7 +135,6 @@ NumericMatrix ggnv_separate_cpp(NumericMatrix start, NumericVector radius) {
     if (err < 1e-9)
       return xy;
   }
-  warning("Some nodes may still overlap. Reduce node sizes or padding, or increase "
-          "overlap_span_mm and export size.");
+  warning("Some nodes may still overlap. Enlarge the network panel or reduce node sizes or padding.");
   return xy;
 }

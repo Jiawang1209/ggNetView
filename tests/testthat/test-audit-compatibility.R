@@ -15,7 +15,7 @@ test_that("released signatures keep their order and defaults with documented add
     released[[nm]]$module_outline_method <- quote(c("spline", "kde", "mascarade"))
     released[[nm]] <- as.pairlist(c(released[[nm]], alist(
       module_strength = 0, prevent_overlap = FALSE, overlap_padding = 0.1,
-      overlap_span_mm = 180, iterations = NULL, gravity = 1, scaling_ratio = 2,
+      overlap_span_mm = NULL, iterations = NULL, gravity = 1, scaling_ratio = 2,
       linlog = FALSE, strong_gravity = FALSE
     )))
   }

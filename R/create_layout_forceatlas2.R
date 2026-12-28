@@ -27,9 +27,9 @@
 #'   `strong_gravity = TRUE`, the pull increases with distance. Try a
 #'   smaller coefficient such as `gravity = 0.025` in this mode.
 #' * After the simulation, `shrink` adjusts group spread and `node_jitter`
-#'   adds random offsets. For `prevent_overlap = TRUE`, set
-#'   `overlap_span_mm` to the expected printed length of the longer
-#'   network axis. `overlap_padding` requests extra space between points.
+#'   adds random offsets. With `prevent_overlap = TRUE` the final separation
+#'   adapts to the panel on each redraw without repeating the simulation.
+#'   `overlap_padding` requests extra space between points in millimetres.
 #'
 #' @seealso [ggNetView()] for node sizes, units and shared layout controls,
 #'   [ggNetView_multi_link()] for positioning multiple networks.
@@ -44,11 +44,10 @@
 #' # Compare the same network and starting positions with and without a group pull.
 #' ggNetView(g, layout = "forceatlas2", seed = 1115, iterations = 300,
 #'           gravity = 1, scaling_ratio = 2, linlog = FALSE,
-#'           node_size_range = c(1, 5), prevent_overlap = TRUE,
-#'           overlap_span_mm = 120)
+#'           node_size_range = c(1, 5), prevent_overlap = TRUE)
 #' ggNetView(g, layout = "forceatlas2", seed = 1115, iterations = 300,
 #'           module_strength = 0.5, node_size_range = c(1, 5),
-#'           prevent_overlap = TRUE, overlap_span_mm = 120)
+#'           prevent_overlap = TRUE)
 #' @name forceatlas2
 #' @aliases ForceAtlas2 create_layout_forceatlas2
 #' @md

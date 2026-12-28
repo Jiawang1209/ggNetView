@@ -134,7 +134,7 @@ ggNetView_multi_link(
   module_strength = 0,
   prevent_overlap = FALSE,
   overlap_padding = 0.1,
-  overlap_span_mm = 180,
+  overlap_span_mm = NULL,
   iterations = NULL,
   gravity = 1,
   scaling_ratio = 2,
@@ -539,19 +539,19 @@ no group pull. ForceAtlas2 applies attraction during the simulation.
 Other layouts adjust positions after assignment as in \code{\link{ggNetView}}.}
 
 \item{prevent_overlap}{Logical, default \code{FALSE}. Estimate circular
-point sizes from each network's \code{Degree} values and
-\code{node_size_range}, then separate colliding nodes. Size scales
-shared across networks and subsequent jitter can affect the final gap.
+diameters from the plotted node sizes and strokes, then separate
+colliding nodes within each network at draw time.
 Labels, links and collisions between networks are excluded.}
 
 \item{overlap_padding}{Non-negative extra gap between point boundaries
 in millimetres, default \code{0.1}. With \code{prevent_overlap = TRUE}, set
 this to \code{0} to allow points to touch.}
 
-\item{overlap_span_mm}{Positive estimated length in millimetres of the
-longer axis of one network, default \code{180}. For two networks each
-spanning 65 mm, use \code{65}. Exclude legends, margins and space
-between networks. Only used for \code{prevent_overlap = TRUE}.}
+\item{overlap_span_mm}{Leave at \code{NULL} (default) to adapt to window
+redraws and \code{ggplot2::ggsave()} sizes. A positive number fixes
+the estimated longer axis of one network in millimetres. This selects
+the original calculation before network placement, so subsequent
+scaling or jitter can change the gap.}
 
 \item{iterations}{Positive integer iteration limit. The default \code{NULL}
 uses 1000 steps for \code{"forceatlas2"} and preserves each other engine's
@@ -576,7 +576,8 @@ in this mode. Only \code{"forceatlas2"} accepts non-default values of
 }
 \value{
 A list containing plot, module-overlap info, link info, group graphs,
-and optional topology results.
+and optional topology results. With automatic separation the coordinates
+in \code{link_info} describe the layout before device-specific adjustments.
 }
 \description{
 Provide either \code{(mat, group_info)} or \code{graph_obj_list} as input.
@@ -590,12 +591,11 @@ same settings for module attraction, shrink, jitter and node separation.
 These settings change the drawing only. Module overlap statistics and
 cross-network module links still use the original \code{Modularity} field.
 
-Node separation runs within each network before the networks are placed.
-The placement step can apply additional jitter if \code{node_jitter = TRUE}.
-For the most reliable spacing, leave \code{node_jitter = FALSE}, use
-\code{prevent_overlap = TRUE} and set \code{overlap_span_mm} to the
-intended size of one network. Increase \code{anchor_dist} if separate
-networks overlap.
+With \code{prevent_overlap = TRUE}, each network uses its own share
+of the final panel after placement and jitter. Network edges and links
+follow the adjusted coordinates. Increase \code{anchor_dist} if
+separate networks overlap, or enlarge the plot if individual networks
+have too little space.
 }
 
 \examples{
@@ -607,7 +607,7 @@ out <- ggNetView_multi_link(
   graph_obj_list = list(A = g1, B = g2), layout = "forceatlas2",
   iterations = 300, module_strength = 0.5, shrink = 0.9,
   node_size_range = c(1, 3), node_jitter = FALSE,
-  prevent_overlap = TRUE, overlap_span_mm = 65, overlap_padding = 0.1,
+  prevent_overlap = TRUE, overlap_padding = 0.1,
   comparisons = FALSE, anchor_dist = 1.5
 )
 out$p

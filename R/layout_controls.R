@@ -25,7 +25,9 @@
   .ggnv_layout_number(module_strength, "module_strength")
   .ggnv_layout_flag(prevent_overlap, "prevent_overlap")
   .ggnv_layout_number(overlap_padding, "overlap_padding")
-  .ggnv_layout_number(overlap_span_mm, "overlap_span_mm", positive = TRUE)
+  if (!is.null(overlap_span_mm)) {
+    .ggnv_layout_number(overlap_span_mm, "overlap_span_mm", positive = TRUE)
+  }
   if (identical(group_by, "pie") &&
       (layout == "forceatlas2" || prevent_overlap || module_strength > 0 ||
        !is.null(iterations))) {
@@ -248,6 +250,7 @@
 #'   used when the attribute is constant.
 #' @param stroke Border width added to the estimated diameter.
 #' @param padding,span_mm Requested gap and longer network span in millimetres.
+#'   If the span is NULL, validate inputs and defer separation to grid.
 #' @param reserve_groups Optional integer group indices for reserving space
 #'   around crowded force-layout groups before separating individual points.
 #' @returns The node table in the original order and layout units.
@@ -266,17 +269,19 @@
         any(!is.finite(size_range)) || any(size_range < 0)) {
       stop("`node_size_range` must contain two finite non-negative sizes.", call. = FALSE)
     }
-    sizes <- ggplot2::scale_size(range = size_range)$palette(scales::rescale(d[[node_size]]))
   } else {
     .ggnv_layout_number(node_size, "node_size")
-    sizes <- rep(node_size, nrow(d))
   }
+  xy <- as.matrix(d[, c("x", "y")])
+  if (any(!is.finite(xy))) stop("Non-finite layout coordinates.", call. = FALSE)
+  if (is.null(span_mm)) return(d)
+  sizes <- if (is.character(node_size)) {
+    ggplot2::scale_size(range = size_range)$palette(scales::rescale(d[[node_size]]))
+  } else rep(node_size, nrow(d))
   radius <- (sizes + stroke + padding) / (2 * span_mm)
   if (any(!is.finite(radius)) || max(radius) > 1) {
     stop("Node size or padding is too large for `overlap_span_mm`.", call. = FALSE)
   }
-  xy <- as.matrix(d[, c("x", "y")])
-  if (any(!is.finite(xy))) stop("Non-finite layout coordinates.", call. = FALSE)
   extent <- apply(xy, 2L, range)
   span <- max(extent[2, ] - extent[1, ])
   if (span == 0) span <- 1

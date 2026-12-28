@@ -190,9 +190,9 @@ for heatmap tiles.}
 \item{...}{Additional arguments forwarded to the underlying
 \code{\link{ggNetView}} network call. To group and separate nodes
 in the central network, pass \code{module_strength = 0.5},
-\code{prevent_overlap = TRUE} and an explicit \code{node_size}
-or \code{node_size_range}. Set \code{overlap_span_mm} to the longer
-axis of the central network alone, excluding the heatmaps. For
+\code{prevent_overlap = TRUE} and optionally \code{node_size}
+or \code{node_size_range}. Automatic separation uses the central
+network's share of the panel and updates the links to its centroids. For
 \code{layout = "forceatlas2"}, see \link{forceatlas2} for force settings.
 Other common arguments include
 \code{shrink}, \code{inner_shrink} (intra-module compactness, only

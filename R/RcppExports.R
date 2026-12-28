@@ -9,8 +9,8 @@ ggnv_swap_slots_cpp <- function(start, group, strength) {
     .Call(`_ggNetView_ggnv_swap_slots_cpp`, start, group, strength)
 }
 
-ggnv_separate_cpp <- function(start, radius) {
-    .Call(`_ggNetView_ggnv_separate_cpp`, start, radius)
+ggnv_separate_cpp <- function(start, radius, half_width = 0.5, half_height = 0.5) {
+    .Call(`_ggNetView_ggnv_separate_cpp`, start, radius, half_width, half_height)
 }
 
 sparcc_matrix_cpp <- function(data, iter, inner_iter, th, nthreads = 0L) {

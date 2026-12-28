@@ -111,21 +111,22 @@
 #'     attraction or enabled separation also activates leaf shrink and
 #'     jitter on these trees.
 #' @param prevent_overlap Logical, default `FALSE`. If `TRUE`, separate
-#'   nodes after jitter. The solver estimates circular diameters from
-#'   `node_size`, `node_size_range` and `node_stroke`. Dendrograms use
-#'   their own point scale. Force layouts with positive `module_strength`
-#'   may first reserve space for crowded groups. Labels and edges are
-#'   excluded. If a warning reports remaining overlaps, reduce point sizes
-#'   or padding, or enlarge the exported network and update `overlap_span_mm`.
+#'   nodes after jitter. By default each redraw uses the current panel size
+#'   and estimates circular diameters from the plotted point sizes and
+#'   strokes. This works when resizing a graphics window that redraws the
+#'   plot or saving it at a new size with [ggplot2::ggsave()]. Force layouts
+#'   with positive `module_strength` may first reserve space for crowded
+#'   groups. Edges, labels and outlines follow the nodes but do not take
+#'   part in collision detection. Non-circular symbols can still touch.
+#'   If space runs out, enlarge the panel or reduce point sizes or padding.
 #' @param overlap_padding Non-negative extra gap between point boundaries
 #'   in millimetres, default `0.1`. With `prevent_overlap = TRUE`, set
 #'   this to `0` to allow points to touch.
-#' @param overlap_span_mm Positive length in millimetres of the longer
-#'   network axis at the intended output size, default `180`. Exclude
-#'   margins and legends. For a network spanning 12 cm use `120`.
-#'   This calibrates `prevent_overlap` without resizing the output.
-#'   Smaller exports, non-circular shapes or later scale changes can
-#'   reintroduce overlap.
+#' @param overlap_span_mm Leave at `NULL` (default) for automatic separation
+#'   in the network's Cartesian panel. A positive number requests a fixed
+#'   layout calculated once, using this length in millimetres for the
+#'   longer network axis. For example, `180` reproduces the fixed 18 cm
+#'   estimate. This option never sets the size of the output file.
 #' @param iterations Positive integer iteration limit. The default `NULL`
 #'   uses 1000 steps for `"forceatlas2"` and preserves each other engine's
 #'   default. Supported by `"forceatlas2"`, `"fr"`, `"fr1"`, `"fr2"`,
@@ -359,6 +360,10 @@
 #'   When TRUE, return a list with `$plot` (ggplot) and `$layout_data`
 #'   (`graph_ly_final`, `graph_obj`, `ggplot_data`, `module_centroids`) for
 #'   downstream use (e.g. adding heatmaps and links).
+#'   With automatic separation, `$layout_data` contains the coordinates
+#'   after jitter and before device-specific adjustments. These stay
+#'   unchanged across redraws. For fixed coordinates that include separation,
+#'   set `prevent_overlap = TRUE` and supply a numeric `overlap_span_mm`.
 #'   In edge plotting data, `from_id`, `from_x`, `from_y`, `to_id`, `to_x`
 #'   and `to_y` are generated endpoint fields. Conflicting supplied edge
 #'   attributes are retained with a unique `_edge` suffix. Other edge
@@ -386,14 +391,13 @@
 #'           module_strength = 0.5, shrink = 0.9,
 #'           node_jitter = TRUE, node_jitter_sd = 0.02, seed = 1115,
 #'           node_size_range = c(1, 5), prevent_overlap = TRUE,
-#'           overlap_padding = 0.1, overlap_span_mm = 120)
+#'           overlap_padding = 0.1)
 #'
 #' # Use the same controls with a force-directed layout.
 #' ggNetView(g, layout = "forceatlas2", iterations = 300, seed = 1115,
 #'           module_strength = 0.5, shrink = 0.9,
 #'           node_jitter = TRUE, node_jitter_sd = 0.02,
-#'           node_size_range = c(1, 5), prevent_overlap = TRUE,
-#'           overlap_span_mm = 120)
+#'           node_size_range = c(1, 5), prevent_overlap = TRUE)
 #'
 #' \donttest{
 #' library(ggNetView)
@@ -540,7 +544,7 @@ ggNetView <- function(graph_obj,
                       module_strength = 0,
                       prevent_overlap = FALSE,
                       overlap_padding = 0.1,
-                      overlap_span_mm = 180,
+                      overlap_span_mm = NULL,
                       iterations = NULL,
                       gravity = 1,
                       scaling_ratio = 2,
@@ -710,6 +714,7 @@ ggNetView <- function(graph_obj,
     node_alpha = node_alpha, edge_alpha = edge_alpha,
     node_color_values = node_color_values, node_fill_values = node_fill_values,
     return_layout = return_layout,
+    auto_padding = if (prevent_overlap && is.null(overlap_span_mm)) overlap_padding,
     adjust_tree = if (refine || prevent_overlap) function(ly, graph) {
       .ggnv_finish_tree(ly, graph, group_by, module_strength, shrink,
                         node_jitter, node_jitter_sd, prevent_overlap,
@@ -1826,6 +1831,14 @@ ggNetView <- function(graph_obj,
 
   }
 
+  if (prevent_overlap && is.null(overlap_span_mm)) {
+    p1_1 <- .ggnv_auto_overlap(
+      p1_1, overlap_padding, layout, module_strength, group_by,
+      mask = list(q = module_outline_q, expand = module_outline_expand,
+                  bandwidth_scale = module_outline_bandwidth, method = module_outline_method),
+      mask_by = "modularity3"
+    )
+  }
   if (isTRUE(return_layout) && exists("ly1_1", inherits = FALSE) &&
       !is.null(ly1_1$graph_ly_final) && "Modularity" %in% colnames(ly1_1$graph_ly_final)) {
     module_centroids <- ly1_1$graph_ly_final %>%

@@ -91,14 +91,13 @@ different modules, participate with their absolute weights.
 
 ```{r force-fa2, fig.cap = "ForceAtlas2 without module attraction"}
 show_layout("forceatlas2", iterations = 800, gravity = 0.025,
-            strong_gravity = TRUE, prevent_overlap = TRUE,
-            overlap_span_mm = 105)
+            strong_gravity = TRUE, prevent_overlap = TRUE)
 ```
 
 ```{r force-fa2-groups, fig.cap = "The same graph with module attraction"}
 show_layout("forceatlas2", iterations = 800, gravity = 0.025,
             strong_gravity = TRUE, module_strength = 0.5,
-            prevent_overlap = TRUE, overlap_span_mm = 105)
+            prevent_overlap = TRUE)
 ```
 
 Positive `module_strength` uses the existing group labels to draw nodes
@@ -332,8 +331,7 @@ show_layout("pack", layout_module = "adjacent", k_nn = 30)
 show_layout("pack", layout_module = "adjacent", k_nn = 30,
             module_strength = 0.5, shrink = 0.9,
             node_jitter = TRUE, node_jitter_sd = 0.02,
-            prevent_overlap = TRUE, overlap_padding = 0.15,
-            overlap_span_mm = 105)
+            prevent_overlap = TRUE, overlap_padding = 0.15)
 ```
 
 * Start with the layout, then apply `module_strength`, `shrink`,
@@ -345,11 +343,15 @@ show_layout("pack", layout_module = "adjacent", k_nn = 30,
 * Existing force layouts refine the assigned coordinates and penalize
   changes to edge vectors. Separate module regions contract locally.
   The strength is specific to the layout family.
-* Overlap prevention runs last. Set `overlap_span_mm` to the length of
-  the longer network axis in the exported plot, excluding margins and
-  legends. The defaults assume 180 mm and an extra gap of 0.1 mm. Smaller
-  plots or noncircular glyphs can still overlap. This step can also move
-  nodes off the original geometry.
+* Overlap prevention uses the actual panel area on each redraw. You can
+  save the same plot with `ggsave()` at different sizes. The default gap
+  is 0.1 mm. Smaller panels may need smaller points. The solver estimates
+  circular footprints, so other shapes can still touch. Separation may
+  move nodes off the original geometry.
+* With `return_layout = TRUE`, automatic separation keeps the original
+  coordinates after jitter in `layout_data`. If you need a single set of
+  separated coordinates, specify a fixed estimate such as
+  `overlap_span_mm = 105` for a network spanning 105 mm.
 * `multirings` contracts each group along its own ring. Dendrograms
   contract sibling leaves along their arcs and jitter only leaves.
   GO trees use `type` if `Modularity` is absent. Both can move off their

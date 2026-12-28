@@ -120,7 +120,7 @@ ggNetView(
   module_strength = 0,
   prevent_overlap = FALSE,
   overlap_padding = 0.1,
-  overlap_span_mm = 180,
+  overlap_span_mm = NULL,
   iterations = NULL,
   gravity = 1,
   scaling_ratio = 2,
@@ -433,6 +433,10 @@ Used by \code{ggnetview_modularity_heatmaps()} for coordinate alignment.}
 When TRUE, return a list with \verb{$plot} (ggplot) and \verb{$layout_data}
 (\code{graph_ly_final}, \code{graph_obj}, \code{ggplot_data}, \code{module_centroids}) for
 downstream use (e.g. adding heatmaps and links).
+With automatic separation, \verb{$layout_data} contains the coordinates
+after jitter and before device-specific adjustments. These stay
+unchanged across redraws. For fixed coordinates that include separation,
+set \code{prevent_overlap = TRUE} and supply a numeric \code{overlap_span_mm}.
 In edge plotting data, \code{from_id}, \code{from_x}, \code{from_y}, \code{to_id}, \code{to_x}
 and \code{to_y} are generated endpoint fields. Conflicting supplied edge
 attributes are retained with a unique \verb{_edge} suffix. Other edge
@@ -462,23 +466,24 @@ jitter on these trees.
 }}
 
 \item{prevent_overlap}{Logical, default \code{FALSE}. If \code{TRUE}, separate
-nodes after jitter. The solver estimates circular diameters from
-\code{node_size}, \code{node_size_range} and \code{node_stroke}. Dendrograms use
-their own point scale. Force layouts with positive \code{module_strength}
-may first reserve space for crowded groups. Labels and edges are
-excluded. If a warning reports remaining overlaps, reduce point sizes
-or padding, or enlarge the exported network and update \code{overlap_span_mm}.}
+nodes after jitter. By default each redraw uses the current panel size
+and estimates circular diameters from the plotted point sizes and
+strokes. This works when resizing a graphics window that redraws the
+plot or saving it at a new size with \code{\link[ggplot2:ggsave]{ggplot2::ggsave()}}. Force layouts
+with positive \code{module_strength} may first reserve space for crowded
+groups. Edges, labels and outlines follow the nodes but do not take
+part in collision detection. Non-circular symbols can still touch.
+If space runs out, enlarge the panel or reduce point sizes or padding.}
 
 \item{overlap_padding}{Non-negative extra gap between point boundaries
 in millimetres, default \code{0.1}. With \code{prevent_overlap = TRUE}, set
 this to \code{0} to allow points to touch.}
 
-\item{overlap_span_mm}{Positive length in millimetres of the longer
-network axis at the intended output size, default \code{180}. Exclude
-margins and legends. For a network spanning 12 cm use \code{120}.
-This calibrates \code{prevent_overlap} without resizing the output.
-Smaller exports, non-circular shapes or later scale changes can
-reintroduce overlap.}
+\item{overlap_span_mm}{Leave at \code{NULL} (default) for automatic separation
+in the network's Cartesian panel. A positive number requests a fixed
+layout calculated once, using this length in millimetres for the
+longer network axis. For example, \code{180} reproduces the fixed 18 cm
+estimate. This option never sets the size of the output file.}
 
 \item{iterations}{Positive integer iteration limit. The default \code{NULL}
 uses 1000 steps for \code{"forceatlas2"} and preserves each other engine's
@@ -590,14 +595,13 @@ ggNetView(g, layout = "pack", layout_module = "adjacent", k_nn = 33,
           module_strength = 0.5, shrink = 0.9,
           node_jitter = TRUE, node_jitter_sd = 0.02, seed = 1115,
           node_size_range = c(1, 5), prevent_overlap = TRUE,
-          overlap_padding = 0.1, overlap_span_mm = 120)
+          overlap_padding = 0.1)
 
 # Use the same controls with a force-directed layout.
 ggNetView(g, layout = "forceatlas2", iterations = 300, seed = 1115,
           module_strength = 0.5, shrink = 0.9,
           node_jitter = TRUE, node_jitter_sd = 0.02,
-          node_size_range = c(1, 5), prevent_overlap = TRUE,
-          overlap_span_mm = 120)
+          node_size_range = c(1, 5), prevent_overlap = TRUE)
 
 \donttest{
 library(ggNetView)

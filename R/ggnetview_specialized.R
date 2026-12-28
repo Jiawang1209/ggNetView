@@ -6,10 +6,12 @@
 #' @param adjust_tree Optional function of the circular layout and graph
 #'   that returns updated node coordinates before ggraph builds the layers.
 #'   \code{NULL} preserves the original tree. Pie plots skip this step.
+#' @param auto_padding Gap in mm for draw-time separation, or \code{NULL}.
 #' @noRd
 .ggnv_special_plot <- function(graph_obj, layout, node_alpha,
                                 edge_alpha, node_color_values,
-                                node_fill_values, return_layout, adjust_tree = NULL) {
+                                node_fill_values, return_layout, adjust_tree = NULL,
+                                auto_padding = NULL) {
   ig <- tidygraph::as.igraph(graph_obj)
   nd <- as.data.frame(tidygraph::as_tibble(tidygraph::activate(graph_obj, nodes)))
   n <- igraph::vcount(ig)
@@ -53,6 +55,9 @@
         ggplot2::aes(label = node, filter = !leaf, color = type),
         fontface = "bold", size = 3, family = "sans") +
       ggplot2::coord_fixed(clip = "off") + theme_ggnetview()
+    if (!is.null(auto_padding)) {
+      p <- .ggnv_auto_overlap(p, auto_padding, layout, tree = TRUE)
+    }
   } else {
     # Read components from the supplied annotation, before the layout adds
     # coordinates/indices. Column names are user data, not a reserved-name

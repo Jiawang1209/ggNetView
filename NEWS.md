@@ -8,6 +8,9 @@
   separation. Multirings and circular dendrograms contract along arcs.
   Original parameter positions, layout defaults and iteration limits are preserved.
   See the layout gallery for scale, grouping and export-size considerations.
+* With `prevent_overlap = TRUE` each redraw now uses the physical panel
+  size and the plotted node sizes. Reuse the same plot across window sizes
+  and `ggsave()` exports. Set a numeric `overlap_span_mm` for fixed coordinates.
 
 # ggNetView 0.3.0
 

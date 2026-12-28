@@ -10,12 +10,11 @@
 #' These settings change the drawing only. Module overlap statistics and
 #' cross-network module links still use the original \code{Modularity} field.
 #'
-#' Node separation runs within each network before the networks are placed.
-#' The placement step can apply additional jitter if \code{node_jitter = TRUE}.
-#' For the most reliable spacing, leave \code{node_jitter = FALSE}, use
-#' \code{prevent_overlap = TRUE} and set \code{overlap_span_mm} to the
-#' intended size of one network. Increase \code{anchor_dist} if separate
-#' networks overlap.
+#' With \code{prevent_overlap = TRUE}, each network uses its own share
+#' of the final panel after placement and jitter. Network edges and links
+#' follow the adjusted coordinates. Increase \code{anchor_dist} if
+#' separate networks overlap, or enlarge the plot if individual networks
+#' have too little space.
 #'
 #' @param mat Numeric matrix. Required when \code{graph_obj_list} is \code{NULL}.
 #' A numeric matrix with variables (e.g. genes, taxa) in rows and samples in columns.
@@ -94,14 +93,14 @@
 #'   no group pull. ForceAtlas2 applies attraction during the simulation.
 #'   Other layouts adjust positions after assignment as in \code{\link{ggNetView}}.
 #' @param prevent_overlap Logical, default \code{FALSE}. Estimate circular
-#'   point sizes from each network's \code{Degree} values and
-#'   \code{node_size_range}, then separate colliding nodes. Size scales
-#'   shared across networks and subsequent jitter can affect the final gap.
+#'   diameters from the plotted node sizes and strokes, then separate
+#'   colliding nodes within each network at draw time.
 #'   Labels, links and collisions between networks are excluded.
-#' @param overlap_span_mm Positive estimated length in millimetres of the
-#'   longer axis of one network, default \code{180}. For two networks each
-#'   spanning 65 mm, use \code{65}. Exclude legends, margins and space
-#'   between networks. Only used for \code{prevent_overlap = TRUE}.
+#' @param overlap_span_mm Leave at \code{NULL} (default) to adapt to window
+#'   redraws and \code{ggplot2::ggsave()} sizes. A positive number fixes
+#'   the estimated longer axis of one network in millimetres. This selects
+#'   the original calculation before network placement, so subsequent
+#'   scaling or jitter can change the gap.
 #' @param inner_shrink Numeric (default = 1).
 #' Intra-module compactness factor for \code{layout = "WGCNA"} only.
 #' See \code{\link{ggNetView}} for details.  Ignored by other layouts.
@@ -336,7 +335,8 @@
 #'   \code{group_label_size}).
 #'
 #' @returns A list containing plot, module-overlap info, link info, group graphs,
-#' and optional topology results.
+#' and optional topology results. With automatic separation the coordinates
+#' in \code{link_info} describe the layout before device-specific adjustments.
 #' @seealso \code{\link{ggNetView}}, \link{forceatlas2}.
 #' @export
 #'
@@ -349,7 +349,7 @@
 #'   graph_obj_list = list(A = g1, B = g2), layout = "forceatlas2",
 #'   iterations = 300, module_strength = 0.5, shrink = 0.9,
 #'   node_size_range = c(1, 3), node_jitter = FALSE,
-#'   prevent_overlap = TRUE, overlap_span_mm = 65, overlap_padding = 0.1,
+#'   prevent_overlap = TRUE, overlap_padding = 0.1,
 #'   comparisons = FALSE, anchor_dist = 1.5
 #' )
 #' out$p
@@ -491,7 +491,7 @@ ggNetView_multi_link <- function(mat = NULL,
                                  module_strength = 0,
                                  prevent_overlap = FALSE,
                                  overlap_padding = 0.1,
-                                 overlap_span_mm = 180,
+                                 overlap_span_mm = NULL,
                                  iterations = NULL,
                                  gravity = 1,
                                  scaling_ratio = 2,
@@ -749,6 +749,7 @@ ggNetView_multi_link <- function(mat = NULL,
     layout, group_by, module_strength, prevent_overlap, overlap_padding,
     overlap_span_mm, iterations, gravity, scaling_ratio, linlog, strong_gravity
   )
+  auto_overlap <- prevent_overlap && is.null(overlap_span_mm)
   # When optimization is enabled, shrink and jitter must wait for the final
   # assignment. The original paths retain their historical order otherwise.
   refine <- layout == "forceatlas2" || module_strength > 0
@@ -1510,6 +1511,7 @@ ggNetView_multi_link <- function(mat = NULL,
       link_al <- if (!is.null(link_al)) link_al else (if (link_type == "module") link_alpha_module else link_alpha_node)
       link_lw <- if (!is.null(link_lw)) link_lw else (if (link_type == "module") link_width_module else link_width_node)
       if (nrow(df_link) == 0) return(p_obj)
+      if (auto_overlap) df_link$.link_type <- link_type
       if (isTRUE(link_curve)) {
         df_draw <- df_link
         dx <- df_draw$xend - df_draw$x
@@ -1619,6 +1621,9 @@ ggNetView_multi_link <- function(mat = NULL,
           bezier_df <- dplyr::bind_rows(bezier_ctrl)
           if (nrow(bezier_df) == 0) return(p_obj)
           bezier_df <- bezier_df[order(bezier_df$.curve_id, bezier_df$.pt), , drop = FALSE]
+          if (auto_overlap) {
+            attr(bezier_df, "ggnv_links") <- df_draw[unique(bezier_df$.curve_id), ]
+          }
           return(p_obj + ggforce::geom_bezier2(data = bezier_df, mapping = ggplot2::aes(x = x, y = y, group = .curve_id),
             linetype = link_lt, linewidth = link_lw, alpha = link_al, color = col_link, lineend = "round"))
         }
@@ -1666,6 +1671,8 @@ ggNetView_multi_link <- function(mat = NULL,
             y = y_A,
             xend = x_B,
             yend = y_B,
+            .source = if (auto_overlap) as.character(name),
+            .target = if (auto_overlap) as.character(name),
             group_a = gA,
             group_b = gB
           )
@@ -1726,6 +1733,8 @@ ggNetView_multi_link <- function(mat = NULL,
             y = y_A,
             xend = x_B,
             yend = y_B,
+            .source = if (auto_overlap) as.character(name),
+            .target = if (auto_overlap) as.character(name),
             group_a = gA,
             group_b = gB
           )
@@ -1761,6 +1770,7 @@ ggNetView_multi_link <- function(mat = NULL,
 
 
   for (index in seq_along(names(graph_info))) {
+    first_layer <- length(p$layers) + 1L
     edge_df <- graph_info[[index]]$ggplot_edge_df
 
 
@@ -2005,6 +2015,15 @@ ggNetView_multi_link <- function(mat = NULL,
         }
     }
 
+    if (auto_overlap) {
+      p <- .ggnv_auto_overlap(
+        p, overlap_padding, layout, module_strength, group_by,
+        mask = list(q = module_outline_q, expand = module_outline_expand,
+                    bandwidth_scale = module_outline_bandwidth, method = module_outline_method),
+        mask_by = group_by, mask_nodes = outer_node_df, network = names(graph_info)[index],
+        layers = seq.int(first_layer, length(p$layers))
+      )
+    }
     p <- p +
       ggplot2::annotate(
         geom = "text",
@@ -2179,6 +2198,8 @@ ggNetView_multi_link <- function(mat = NULL,
           y = GroupA_y_center,
           xend = GroupB_x_center,
           yend = GroupB_y_center,
+          .source = if (auto_overlap) as.character(modA),
+          .target = if (auto_overlap) as.character(modB),
           group_a = GroupA,
           group_b = GroupB
         )
@@ -2216,6 +2237,7 @@ ggNetView_multi_link <- function(mat = NULL,
     theme(legend.position = "none")
 
 
+  if (auto_overlap) p <- .ggnv_auto_links(p)
   return(
     list(p = p,
          info = as_tibble(Module_information),
