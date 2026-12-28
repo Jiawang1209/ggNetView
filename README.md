@@ -1043,7 +1043,7 @@ sessionInfo()
 #> Running under: macOS Tahoe 26.3.1
 #>
 #> Matrix products: default
-#> BLAS:   /System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/Versions/A/libBLAS.dylib
+#> BLAS:   /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRblas.0.dylib
 #> LAPACK: /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
 #>
 #> locale:
@@ -1073,13 +1073,13 @@ sessionInfo()
 #>  [34] R6_2.6.1               stringi_1.8.7          RColorBrewer_1.1-3
 #>  [37] spatstat.data_3.1-9    parallelly_1.48.0      spatstat.univar_3.2-0
 #>  [40] rpart_4.1.27           Rcpp_1.1.2             iterators_1.0.14
-#>  [43] knitr_1.51             tensor_1.5.1           future.apply_1.20.2
+#>  [43] knitr_1.51             future.apply_1.20.2    tensor_1.5.1
 #>  [46] WGCNA_1.74             base64enc_0.1-6        FNN_1.1.4.1
 #>  [49] Matrix_1.7-5           splines_4.6.1          nnet_7.3-20
-#>  [52] igraph_2.3.3           tidyselect_1.2.1       abind_1.4-8
-#>  [55] rstudioapi_0.19.0      dichromat_2.0-0.1      yaml_2.3.12
-#>  [58] viridis_0.6.5          vegan_2.7-5            spatstat.explore_3.8-1
-#>  [61] spatstat.random_3.5-0  doParallel_1.0.17      codetools_0.2-20
+#>  [52] igraph_2.3.3           tidyselect_1.2.1       rstudioapi_0.19.0
+#>  [55] dichromat_2.0-0.1      abind_1.4-8            yaml_2.3.12
+#>  [58] viridis_0.6.5          vegan_2.7-5            doParallel_1.0.17
+#>  [61] codetools_0.2-20       spatstat.random_3.5-0  spatstat.explore_3.8-1
 #>  [64] listenv_1.0.0          lattice_0.22-9         tibble_3.3.1
 #>  [67] withr_3.0.3            S7_0.2.2               evaluate_1.0.5
 #>  [70] foreign_0.8-91         survival_3.8-6         polyclip_1.10-7

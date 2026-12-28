@@ -207,7 +207,7 @@ ggsave(filename = "Output/p1_pack.pdf", plot = p1_pack, height = 10, width = 10)
 
 ### ForceAtlas2 and automatic node spacing
 
-Use `layout = "forceatlas2"` to let edges influence where nodes sit. In ggNetView 0.4.0, `"gephi"` still draws concentric rings and `"pack"` still fills a disk. All three plots use the same 1,951 nodes, 8,732 edges and module assignments.
+Use `layout = "forceatlas2"` to let edges influence where nodes sit. In ggNetView `r as.character(utils::packageVersion("ggNetView"))`, `"gephi"` still draws concentric rings and `"pack"` still fills a disk. All three plots use the same 1,951 nodes, 8,732 edges and module assignments.
 
 ```{r forceatlas2, fig.width=10, fig.height=10, fig.alt="ForceAtlas2 layout of the microbial network with nodes colored by module and sized by degree"}
 p_fa2 <- ggNetView(
