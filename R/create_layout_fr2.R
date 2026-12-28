@@ -1,3 +1,7 @@
+#' Fruchterman-Reingold coordinates via qgraph
+#'
+#' @param iterations Positive integer passed as \code{niter}.
+#'   \code{NULL} keeps qgraph's automatic iteration limit.
 #' @noRd
 create_layout_fr2 <- function(
     graph_obj,

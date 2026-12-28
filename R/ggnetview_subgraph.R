@@ -24,7 +24,8 @@
 #'   \code{levels(Modularity)}) to extract into the magnified panel. Multiple
 #'   modules are allowed; they are combined into a single induced subgraph.
 #' @param full_layout Character (default \code{"gephi"}). Layout used for the
-#'   full network panel; any layout accepted by \code{\link{ggNetView}}.
+#'   full network panel. Accepts any \code{\link{ggNetView}} layout,
+#'   including \code{"forceatlas2"}.
 #' @param sub_layout Character (default \code{"same"}). Layout of the magnified
 #'   subgraph panel. \code{"same"} inherits the full network's node coordinates
 #'   (a true zoom, identical relative positions). Any other value is treated as
@@ -42,7 +43,13 @@
 #'   \code{\link{ggNetView}} for the full-network and subgraph panels
 #'   respectively (e.g. \code{full_args = list(module_label = TRUE, node_size_range = c(2, 6))}).
 #'   Deprecated pre-0.2.0 names are still accepted with a lifecycle warning.
-#'   Anything you can pass to \code{ggNetView()} can go here, including
+#'   For example, use \code{full_layout = "forceatlas2"} with
+#'   \code{full_args = list(iterations = 500, module_strength = 0.5,
+#'   prevent_overlap = TRUE)}. When computing a new subgraph layout,
+#'   set its own \code{overlap_span_mm} and \code{prevent_overlap}
+#'   in \code{sub_args}. With \code{sub_layout = "same"} the panel reuses
+#'   the adjusted full-network coordinates and skips these layout controls.
+#'   Other options include
 #'   \code{module_outline = TRUE} to outline modules. In each panel,
 #'   \code{module_outline_method} defaults to \code{"spline"} and also
 #'   accepts \code{"kde"} and \code{"mascarade"}. Use \code{module_outline_expand}

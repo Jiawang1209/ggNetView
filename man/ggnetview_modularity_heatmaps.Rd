@@ -120,7 +120,7 @@ returned stats data frame is unaffected.}
 
 \item{layout}{Character (default \code{"gephi"}). Layout passed to the
 underlying \code{\link{ggNetView}} call (e.g. \code{"gephi"},
-\code{"square"}, \code{"WGCNA"}).}
+\code{"forceatlas2"}, \code{"square"}, \code{"WGCNA"}).}
 
 \item{layout_module}{Character (default \code{"random"}). Module
 ordering strategy passed through to \code{\link{ggNetView}}. One of
@@ -188,7 +188,13 @@ Border colour for heatmap tiles.}
 for heatmap tiles.}
 
 \item{...}{Additional arguments forwarded to the underlying
-\code{\link{ggNetView}} network call. Commonly used:
+\code{\link{ggNetView}} network call. To group and separate nodes
+in the central network, pass \code{module_strength = 0.5},
+\code{prevent_overlap = TRUE} and an explicit \code{node_size}
+or \code{node_size_range}. Set \code{overlap_span_mm} to the longer
+axis of the central network alone, excluding the heatmaps. For
+\code{layout = "forceatlas2"}, see \link{forceatlas2} for force settings.
+Other common arguments include
 \code{shrink}, \code{inner_shrink} (intra-module compactness, only
 for \code{layout = "WGCNA"}), \code{node_jitter}, \code{module_outline},
 \code{module_outline_method} (\code{"spline"} by default,

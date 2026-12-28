@@ -1,6 +1,12 @@
-# Internal rendering paths whose input schemas intentionally differ from a
-# module-annotated association network. Keep their historical styling while
-# supplying only missing fields on a copy of the graph.
+#' Render a circular dendrogram or pie network
+#'
+#' Supply missing display fields on a copy of the graph.
+#'
+#' @inheritParams ggNetView
+#' @param adjust_tree Optional function of the circular layout and graph
+#'   that returns updated node coordinates before ggraph builds the layers.
+#'   \code{NULL} preserves the original tree. Pie plots skip this step.
+#' @noRd
 .ggnv_special_plot <- function(graph_obj, layout, node_alpha,
                                 edge_alpha, node_color_values,
                                 node_fill_values, return_layout, adjust_tree = NULL) {

@@ -1,3 +1,7 @@
+#' Kamada-Kawai coordinates via ggraph
+#'
+#' @param iterations Positive integer passed as \code{maxiter}.
+#'   \code{NULL} keeps the layout engine's default.
 #' @noRd
 create_layout_kk <- function(
     graph_obj,

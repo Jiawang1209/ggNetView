@@ -40,6 +40,9 @@
 #' \code{"adjacent"} will re-shuffle the coordinates via kNN and destroy
 #' the bubble-pack structure.
 #'
+#' @param iterations Positive integer limit for each module's local
+#'   Fruchterman-Reingold run. \code{NULL} keeps the default of 500.
+#'   Disc packing and uniform placement do not use this limit.
 #' @noRd
 create_layout_WGCNA <- function(
     graph_obj,
@@ -385,6 +388,8 @@ create_layout_WGCNA <- function(
 #' in the same order as \code{keep}, which matches the order produced by
 #' \code{module_layout4()} for this module.
 #'
+#' @param iterations Positive integer passed to \code{igraph::layout_with_fr}
+#'   for the largest connected component. \code{NULL} uses 500 iterations.
 #' @noRd
 .fill_disc_fr <- function(ig_full, keep, cx, cy, radius, inner_shrink = 1,
                           iterations = NULL) {

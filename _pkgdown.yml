@@ -73,6 +73,7 @@ reference:
       Plot networks, heatmaps, and multi-network comparisons.
     contents:
       - ggNetView
+      - forceatlas2
       - ggNetView_multi
       - ggNetView_multi_link
       - gglink_heatmaps

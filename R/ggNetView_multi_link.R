@@ -3,6 +3,20 @@
 #' Provide either \code{(mat, group_info)} or \code{graph_obj_list} as input.
 #' When \code{graph_obj_list} is provided, \code{mat} and \code{group_info} are ignored.
 #'
+#' @section Layout controls for multiple networks:
+#' \code{layout} places nodes within each network. \code{group_layout}
+#' positions the networks relative to one another. Each network uses the
+#' same settings for module attraction, shrink, jitter and node separation.
+#' These settings change the drawing only. Module overlap statistics and
+#' cross-network module links still use the original \code{Modularity} field.
+#'
+#' Node separation runs within each network before the networks are placed.
+#' The placement step can apply additional jitter if \code{node_jitter = TRUE}.
+#' For the most reliable spacing, leave \code{node_jitter = FALSE}, use
+#' \code{prevent_overlap = TRUE} and set \code{overlap_span_mm} to the
+#' intended size of one network. Increase \code{anchor_dist} if separate
+#' networks overlap.
+#'
 #' @param mat Numeric matrix. Required when \code{graph_obj_list} is \code{NULL}.
 #' A numeric matrix with variables (e.g. genes, taxa) in rows and samples in columns.
 #' @param group_info DataFrame. Required when \code{graph_obj_list} is \code{NULL}.
@@ -58,10 +72,10 @@
 #' Optional node annotation table, containing metadata such as taxonomy or functional categories.
 #' @param top_modules Integer.
 #' Number of top-ranked modules to retain for downstream visualization or analysis.
-#' @param layout Character string.
-#' Custom layouts; one of "gephi", "square", "square2", "petal",
-#' "petal2", "heart_centered","diamond", "star", "star_concentric","rectangle,
-#' "rightiso_layers" etc.
+#' @param layout Required layout name for each network. Use
+#'   \code{"forceatlas2"} for \link{forceatlas2} edge attraction and
+#'   repulsion, \code{"gephi"} for concentric rings or \code{"pack"}
+#'   for packed positions. See \code{\link{ggNetView}} for other choices.
 #' @param node_add Integer (default = 7).
 #' Number of nodes to add in each layer of the layout.
 #' @param r Numeric (default = 1).
@@ -70,22 +84,38 @@
 #' Whether to place a node at the center of the layout.
 #' @param idx Optional.
 #' Index of nodes to be emphasized or centered in the layout
-#' @param shrink Numeric (default = 1).
-#' Shrinkage factor applied to the center points.
+#' @param shrink Non-negative multiplier for within-group spread, default
+#'   \code{1}. With ForceAtlas2 or positive \code{module_strength},
+#'   \code{0.9} contracts offsets by ten percent after attraction and
+#'   before jitter. This leaves the network anchors unchanged.
+#' @param module_strength Non-negative number, default \code{0} (off).
+#'   Try \code{0.5} to bring members of each \code{group_by} category
+#'   together within a network. Missing labels and \code{"Others"} receive
+#'   no group pull. ForceAtlas2 applies attraction during the simulation.
+#'   Other layouts adjust positions after assignment as in \code{\link{ggNetView}}.
+#' @param prevent_overlap Logical, default \code{FALSE}. Estimate circular
+#'   point sizes from each network's \code{Degree} values and
+#'   \code{node_size_range}, then separate colliding nodes. Size scales
+#'   shared across networks and subsequent jitter can affect the final gap.
+#'   Labels, links and collisions between networks are excluded.
+#' @param overlap_span_mm Positive estimated length in millimetres of the
+#'   longer axis of one network, default \code{180}. For two networks each
+#'   spanning 65 mm, use \code{65}. Exclude legends, margins and space
+#'   between networks. Only used for \code{prevent_overlap = TRUE}.
 #' @param inner_shrink Numeric (default = 1).
 #' Intra-module compactness factor for \code{layout = "WGCNA"} only.
 #' See \code{\link{ggNetView}} for details.  Ignored by other layouts.
 #' @param k_nn Numeric (default = 12).
 #' Number of nearest neighbors used to build the local adjacency graph.
 #' @param push_others_delta Numeric (default = 0).
-#' Radial offset applied to the "Others" module to slightly
-#' @param layout_module Character  (default = "random")
-#' - random : modules are distributed more randomly and independently.
-#' - adjacent : modules are positioned close to each other, minimizing inter-module gaps.
-#' - order : modules are distributed by order, applicable to `Bipartite, Tripartite, Quadripartite, Multipartite, Pentapartite Layout`
+#' Radial offset applied to the "Others" module to move it outwards.
+#' @param layout_module Character, default \code{"random"}. Use
+#'   \code{"adjacent"} for neighbouring positions or \code{"order"} for
+#'   ordered blocks and rings. ForceAtlas2 keeps the computed vertex
+#'   coordinates and skips this assignment step.
 #' @param group_by Character (default = "Modularity").
-#' Node column used to group visual module outlines. Biological module overlap
-#' statistics and cross-network module links continue to use Modularity.
+#' Node column used for visual module outlines and optional module
+#' attraction. It must be present in every network.
 #' @param node_fill Character (default = "Modularity").
 #' Node fill: a node column name, or a single fixed colour. Numeric columns
 #' use a gradient; discrete columns use node_fill_values or the default palette.
@@ -101,10 +131,11 @@
 #' @param node_size_range Numeric vector of length 2 (default = \code{c(1, 5)}).
 #' The range of point size when mapping \code{Degree} to size.
 #' First value is minimum size, second is maximum size.
-#' @param node_jitter Logical (default = FALSE).
-#' Whether to apply node_jitter to points.
-#' @param node_jitter_sd  Integer  (default = 0.1).
-#' The standard deviation of the node_jitter applied when `node_jitter = TRUE`.
+#' @param node_jitter Logical, default \code{FALSE}. Add random offsets
+#'   during layout and again when placing networks. See the section on
+#'   layout controls for multiple networks.
+#' @param node_jitter_sd Non-negative standard deviation of the random
+#'   offsets in the coordinate units of each step, default \code{0.01}.
 #' @param edge_color Character (default = "grey70").
 #' Within-group edge colour: an edge column name (mapping; \code{"corr_direction"}
 #' colours positive/negative edges red/blue and adds the counts to the group
@@ -262,8 +293,9 @@
 #' in \code{ggNetView_multi_link}.
 #' @param layout_anchor_dist Numeric (default = NULL).
 #' Anchor distance passed to the single-group layout function (module spacing
-#' within each group). If \code{NULL}, it falls back to \code{anchor_dist}
-#' for backward compatibility.
+#' within each group). With ForceAtlas2 and \code{scale_groups = TRUE},
+#' this positive value sets half the initial span before group normalization.
+#' If \code{NULL}, it falls back to \code{anchor_dist}.
 #' @param nrow Integer (default = NULL).
 #' Number of rows. Used by: (1) \code{group_layout = "row"}, \code{"column"}, or \code{"snake"} for group grid;
 #' (2) layout functions like \code{"consensus_module_equal_gephi"} for module grid.
@@ -305,9 +337,23 @@
 #'
 #' @returns A list containing plot, module-overlap info, link info, group graphs,
 #' and optional topology results.
+#' @seealso \code{\link{ggNetView}}, \link{forceatlas2}.
 #' @export
 #'
 #' @examples
+#' ig <- igraph::make_graph("Zachary")
+#' igraph::V(ig)$name <- paste0("v", seq_len(igraph::vcount(ig)))
+#' g1 <- build_graph_from_igraph(ig)
+#' g2 <- build_graph_from_igraph(igraph::delete_edges(ig, 1:3))
+#' out <- ggNetView_multi_link(
+#'   graph_obj_list = list(A = g1, B = g2), layout = "forceatlas2",
+#'   iterations = 300, module_strength = 0.5, shrink = 0.9,
+#'   node_size_range = c(1, 3), node_jitter = FALSE,
+#'   prevent_overlap = TRUE, overlap_span_mm = 65, overlap_padding = 0.1,
+#'   comparisons = FALSE, anchor_dist = 1.5
+#' )
+#' out$p
+#'
 #' \dontrun{
 #' # Provide either `mat` + `group_info` or a pre-built `graph_obj_list`.
 #' p <- ggNetView_multi_link(

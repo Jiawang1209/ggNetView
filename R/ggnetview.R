@@ -11,6 +11,26 @@
 #' argument name is still accepted with a deprecation warning
 #' (see *Deprecated arguments* below).
 #'
+#' @section Layout adjustments:
+#' For the edge-based layout use [ForceAtlas2][forceatlas2]. To adjust an
+#' existing layout, keep its name and enable the controls you need.
+#' The defaults `module_strength = 0`, `prevent_overlap = FALSE` and
+#' `iterations = NULL` preserve the original behaviour of existing layouts.
+#'
+#' 1. `module_strength` brings members of the same `group_by` category
+#'    together. ForceAtlas2 applies this pull during simulation. Other
+#'    layouts adjust their initial positions after module assignment.
+#' 2. `shrink` scales the spread within each group. With `"WGCNA"`,
+#'    `inner_shrink` first sets how much of each disc the initial layout fills.
+#' 3. `node_jitter` adds random offsets in layout units. Use a fixed `seed`
+#'    for reproducible comparisons.
+#' 4. `prevent_overlap` separates points using their estimated plotted sizes.
+#'    This step can loosen tight clusters or move points off a ring or grid.
+#'
+#' These controls affect coordinates only. The graph's edges and module
+#' assignments are unchanged. The `group_by = "pie"` renderer does not
+#' support ForceAtlas2, module attraction, iteration limits or node separation.
+#'
 #' @section Column name or literal value:
 #' `node_fill`, `node_color`, `node_shape`, `node_size`, `edge_color`,
 #' `edge_width` and `edge_linetype` accept **either** the name of a column in
@@ -52,9 +72,10 @@
 #'
 #' @param graph_obj A `tbl_graph` from `build_graph_from_mat()` or any other
 #'   `build_graph_from_*()` builder. The network object to be visualized.
-#' @param layout Character string naming the layout, dispatched to the
-#'   internal `create_layout_<layout>()` function. Popular choices: `"gephi"`,
-#'   `"forceatlas2"`, `"pack"`, `"fr"`, `"kk"`, `"stress"`, `"circle"`, `"square"`, `"square2"`,
+#' @param layout Required layout name. Use `"forceatlas2"` for the
+#'   [ForceAtlas2][forceatlas2] simulation, `"gephi"` for concentric
+#'   rings or `"pack"` for a packed disc of equal-sized positions.
+#'   Other choices include `"fr"`, `"kk"`, `"stress"`, `"circle"`, `"square"`, `"square2"`,
 #'   `"petal"`, `"petal2"`, `"heart_centered"`, `"diamond"`, `"star"`,
 #'   `"star_concentric"`, `"rectangle"`, `"rightiso_layers"`, `"WGCNA"`,
 #'   `"circlepack"`, `"bipartite_gephi_layout"`, `"tripartite_gephi_layout"`,
@@ -68,45 +89,59 @@
 #'   Whether to place a node at the center of the layout.
 #' @param idx Optional.
 #'   Index of nodes to be emphasized or centered in the layout.
-#' @param shrink Numeric (default = 1).
-#'   A factor below 1 contracts nodes towards their assigned module centre
-#'   in layouts that use module placement. With ForceAtlas2 or positive
-#'   `module_strength`, contraction follows attraction and precedes jitter
-#'   and overlap prevention. A value of 1 skips contraction.
-#' @param module_strength Non-negative number, default 0. With ForceAtlas2,
-#'   spring strength towards each moving, degree-plus-one weighted group
-#'   centre. Existing force layouts refine their assigned coordinates while
-#'   penalizing changes to edge vectors. Geometric layouts such as `pack`,
-#'   `grid` and `gephi` exchange existing positions. Separate module discs
-#'   and blocks contract locally. Uses `group_by` and excludes `Others` and
-#'   missing group labels. `multirings` contracts angular positions on
-#'   each ring. Circular dendrograms group sibling leaves along their arcs,
-#'   using `type` when the default `Modularity` column is absent.
-#' @param prevent_overlap Logical, default FALSE. Move colliding nodes apart
-#'   after all other node adjustments. Force layouts with positive module
-#'   attraction can reserve space for a crowded group before separating
-#'   individual points. This can move nodes off exact rings
-#'   or grid positions. The solver estimates circular footprints from plotted
-#'   size and stroke and warns if it cannot attain the requested separation.
-#'   It does not place labels or detect collisions between separate networks.
-#'   Dendrograms retain their own size scale. Setting `module_strength`
-#'   above zero or enabling `prevent_overlap` also activates leaf shrink
-#'   and jitter there. Pie plots use a separate renderer without these controls.
-#' @param overlap_padding Non-negative extra edge-to-edge gap, in millimetres
-#'   at the specified network span. Default 0.1.
-#' @param overlap_span_mm Positive estimated physical length in millimetres of
-#'   the longer network axis, excluding plot margins and legends. Default 180.
-#'   Set this per network. A smaller export, changed point shapes or later
-#'   changes to plot scales may reintroduce overlap.
-#' @param iterations Positive integer iteration limit. NULL retains the
-#'   engine default (1000 for `forceatlas2`). Also supported by `fr`, `fr1`,
-#'   `fr2`, `kk`, `stress` and the within-module FR step in `WGCNA`.
-#' @param gravity Non-negative ForceAtlas2 pull towards the origin. Default 1.
-#' @param scaling_ratio Positive ForceAtlas2 repulsion coefficient. Default 2.
-#' @param linlog Logical. Use logarithmic instead of linear edge attraction
-#'   in ForceAtlas2. Default FALSE.
-#' @param strong_gravity Logical. Make ForceAtlas2 gravity proportional to
-#'   distance from the origin. Default FALSE. Try `gravity = 0.025` with TRUE.
+#' @param shrink Non-negative multiplier for within-group spread. The default
+#'   `1` keeps it unchanged. Use `0.9` for a ten percent contraction or
+#'   a value above `1` to expand. With ForceAtlas2 or positive
+#'   `module_strength` this scales the offsets after attraction. Otherwise
+#'   the existing layout's module placement rules apply.
+#' @param module_strength Non-negative number. The default `0` disables
+#'   extra attraction. Try `0.5` for an initial comparison. Larger values
+#'   favour tighter groups. The effect depends on the layout and excludes
+#'   missing group labels and `"Others"`.
+#'
+#'   * `"forceatlas2"` pulls nodes towards moving group centres weighted by
+#'     degree plus one. Other force layouts favour smaller changes to
+#'     the original edge vectors while bringing group members together.
+#'   * `"pack"`, `"grid"` and `"gephi"` exchange existing positions only
+#'     when a swap improves grouping. A well grouped layout may stay unchanged.
+#'   * Separate discs and blocks contract within each module region.
+#'     `"multirings"` contracts groups along each ring.
+#'   * `"dendrogram"` groups sibling leaves on their arcs. GO trees use
+#'     `type` if the default `Modularity` column is absent. Positive
+#'     attraction or enabled separation also activates leaf shrink and
+#'     jitter on these trees.
+#' @param prevent_overlap Logical, default `FALSE`. If `TRUE`, separate
+#'   nodes after jitter. The solver estimates circular diameters from
+#'   `node_size`, `node_size_range` and `node_stroke`. Dendrograms use
+#'   their own point scale. Force layouts with positive `module_strength`
+#'   may first reserve space for crowded groups. Labels and edges are
+#'   excluded. If a warning reports remaining overlaps, reduce point sizes
+#'   or padding, or enlarge the exported network and update `overlap_span_mm`.
+#' @param overlap_padding Non-negative extra gap between point boundaries
+#'   in millimetres, default `0.1`. With `prevent_overlap = TRUE`, set
+#'   this to `0` to allow points to touch.
+#' @param overlap_span_mm Positive length in millimetres of the longer
+#'   network axis at the intended output size, default `180`. Exclude
+#'   margins and legends. For a network spanning 12 cm use `120`.
+#'   This calibrates `prevent_overlap` without resizing the output.
+#'   Smaller exports, non-circular shapes or later scale changes can
+#'   reintroduce overlap.
+#' @param iterations Positive integer iteration limit. The default `NULL`
+#'   uses 1000 steps for `"forceatlas2"` and preserves each other engine's
+#'   default. Supported by `"forceatlas2"`, `"fr"`, `"fr1"`, `"fr2"`,
+#'   `"kk"`, `"stress"` and the local Fruchterman-Reingold runs in
+#'   `"WGCNA"`. Leave `NULL` for all other layouts.
+#' @param gravity Non-negative number, default `1`. Controls the ForceAtlas2
+#'   pull towards the origin. Use `0` to disable gravity.
+#' @param scaling_ratio Positive number, default `2`. Larger values increase
+#'   ForceAtlas2 repulsion between nodes. Final plot size is set separately.
+#' @param linlog Logical, default `FALSE`. Use `TRUE` for logarithmic
+#'   ForceAtlas2 edge attraction, reducing the pull of long edges compared
+#'   with the default linear model.
+#' @param strong_gravity Logical, default `FALSE`. With `TRUE`, ForceAtlas2
+#'   gravity grows with distance from the origin. Try `gravity = 0.025`
+#'   in this mode. Only `"forceatlas2"` accepts non-default values of
+#'   `gravity`, `scaling_ratio`, `linlog` and `strong_gravity`.
 #' @param inner_shrink Numeric (default = 1).
 #'   Intra-module compactness factor for `layout = "WGCNA"` only.
 #'   Controls how tightly nodes fill each module's allocated disc during
@@ -130,12 +165,8 @@
 #'   - `"order"`: modules are distributed by order; required by the
 #'     `*partite*` and `multirings` layouts.
 #'
-#'   ForceAtlas2 keeps the computed position of each vertex and bypasses
-#'   this assignment step. All edges attract using absolute weights (one
-#'   for unweighted graphs) in either direction. The solver uses exact
-#'   pairwise repulsion with quadratic time per iteration, adaptive speeds
-#'   and optional group attraction. See Jacomy et al. (2014),
-#'   \doi{10.1371/journal.pone.0098679}.
+#'   `"forceatlas2"` and `"circlepack"` keep each vertex at its computed
+#'   position and bypass this assignment step.
 #' @param group_by Character (default = `"Modularity"`).
 #'   Node column used to group nodes into modules (drives module labels and
 #'   top-N node labels and optional module attraction). `"pie"` switches to the scatterpie rendering path,
@@ -169,10 +200,10 @@
 #'   labels and module outlines.
 #' @param node_color_values Named colour vector or NULL (default = NULL).
 #'   Manual palette for a categorical `node_color` mapping.
-#' @param node_jitter Logical (default = FALSE). Whether to jitter node
-#'   positions.
-#' @param node_jitter_sd Numeric (default = 0.1). Standard deviation of the
-#'   jitter applied when `node_jitter = TRUE`.
+#' @param node_jitter Logical, default `FALSE`. Add independent normal
+#'   offsets to the two coordinates before optional overlap prevention.
+#' @param node_jitter_sd Non-negative standard deviation of these offsets
+#'   in layout units, default `0.1`. Only used when `node_jitter = TRUE`.
 #' @param node_label Character or NULL (default = NULL).
 #'   Text labels for the top-degree nodes within each module:
 #'   `"topN"` (e.g. `"top1"`, `"top7"`) or `"ALL"`.
@@ -308,11 +339,15 @@
 #'   layout and plot from the reduced graph.
 #' @param orientation Character string (default = `"up"`).
 #'   Orientation for directional layouts: `"up"`, `"down"`, `"left"`, `"right"`.
-#' @param angle Numeric (default = 0). Rotation angle of the layout.
+#' @param angle Numeric rotation, default `0`. Absolute values up to
+#'   `2 * pi` are in radians, larger ones in degrees. Use [deg()] to
+#'   specify small angles in degrees.
 #' @param scale Logical (default = TRUE).
-#'   Whether the `*partite*` layouts scale the module radius.
+#'   Scale module radii for multipartite layouts. For ForceAtlas2, rescale
+#'   the longer axis to `2 * anchor_dist` before rotation and adjustments.
 #' @param anchor_dist Numeric (default = 6).
-#'   Distance between modules in the `*partite*` layouts.
+#'   Distance between modules in multipartite layouts. With ForceAtlas2
+#'   and `scale = TRUE`, this must be positive and sets half the initial span.
 #' @param nrow,ncol Integer (default = NULL).
 #'   Grid dimensions for `layout = "consensus_module_equal_gephi"` /
 #'   `"consensus_module_gephi"`.
@@ -337,10 +372,29 @@
 #'
 #' @returns A ggplot object, or when `return_layout = TRUE`, a list with
 #'   `$plot` and `$layout_data`.
+#' @seealso [ForceAtlas2][forceatlas2] for the force model and examples,
+#'   [ggNetView_multi_link()] for multiple networks.
 #' @md
 #' @export
 #'
 #' @examples
+#' # Apply the four adjustments to an existing geometric layout.
+#' ig <- igraph::make_graph("Zachary")
+#' igraph::V(ig)$name <- paste0("v", seq_len(igraph::vcount(ig)))
+#' g <- build_graph_from_igraph(ig)
+#' ggNetView(g, layout = "pack", layout_module = "adjacent", k_nn = 33,
+#'           module_strength = 0.5, shrink = 0.9,
+#'           node_jitter = TRUE, node_jitter_sd = 0.02, seed = 1115,
+#'           node_size_range = c(1, 5), prevent_overlap = TRUE,
+#'           overlap_padding = 0.1, overlap_span_mm = 120)
+#'
+#' # Use the same controls with a force-directed layout.
+#' ggNetView(g, layout = "forceatlas2", iterations = 300, seed = 1115,
+#'           module_strength = 0.5, shrink = 0.9,
+#'           node_jitter = TRUE, node_jitter_sd = 0.02,
+#'           node_size_range = c(1, 5), prevent_overlap = TRUE,
+#'           overlap_span_mm = 120)
+#'
 #' \donttest{
 #' library(ggNetView)
 #' data("otu_rare_relative")

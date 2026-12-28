@@ -12,9 +12,13 @@
   }
 }
 
-# Return only arguments that the selected coordinate generator consumes.
-# NULL iterations retains each engine's original limits, including the
-# size-dependent limit in fr1 and the per-module limit in WGCNA.
+#' Validate layout controls and select the arguments for the coordinate generator
+#'
+#' @inheritParams ggNetView
+#' @returns A named list for the selected layout. Omit a NULL iteration
+#'   limit to retain the engine's own default, including the size-dependent
+#'   limit in fr1 and the per-module limit in WGCNA.
+#' @noRd
 .ggnv_layout_controls <- function(layout, group_by, module_strength, prevent_overlap,
                                   overlap_padding, overlap_span_mm, iterations, gravity,
                                   scaling_ratio, linlog, strong_gravity) {
@@ -53,6 +57,12 @@
   extra
 }
 
+#' Identify the groups eligible for module attraction
+#'
+#' @param nodes Node table or list of vertex attributes in coordinate order.
+#' @param group_by Name of the attribute defining visual groups.
+#' @returns Integer group indices. Zero marks missing labels and Others.
+#' @noRd
 .ggnv_layout_groups <- function(nodes, group_by) {
   if (!is.character(group_by) || length(group_by) != 1L ||
       is.na(group_by) || !group_by %in% names(nodes)) {
@@ -168,8 +178,16 @@
   d
 }
 
-# The circular dendrogram draws a separate ggraph layout with a fixed size
-# scale. Pull only sibling leaves together and retain all internal branches.
+#' Adjust leaves of a circular dendrogram and separate its node symbols
+#'
+#' @inheritParams ggNetView
+#' @param ly Circular ggraph layout with leaf and original vertex indices.
+#' @param graph Tree whose edges identify the parent of each leaf.
+#' @param strength Module attraction within each set of sibling leaves.
+#' @param jitter,sd Whether to jitter leaves and the standard deviation in layout units.
+#' @param padding,span_mm Requested gap and longer network span in millimetres.
+#' @returns The ggraph layout with adjusted coordinates and its original indices.
+#' @noRd
 .ggnv_finish_tree <- function(ly, graph, group_by, strength, shrink, jitter, sd,
                               prevent_overlap, padding, span_mm) {
   d <- as.data.frame(ly)
@@ -222,8 +240,18 @@
   sweep(xy, 2L, colMeans(extent)) / max(extent[2, ] - extent[1, ])
 }
 
-# Use the same area palette as scale_size(), including its constant-domain
-# midpoint. The long side of the network corresponds to span_mm on paper.
+#' Separate nodes using the area palette of the plotted size scale
+#'
+#' @param d Node table with x and y coordinates.
+#' @param node_size Fixed size or the name of a numeric node attribute.
+#' @param size_range Output range for mapped sizes, including the midpoint
+#'   used when the attribute is constant.
+#' @param stroke Border width added to the estimated diameter.
+#' @param padding,span_mm Requested gap and longer network span in millimetres.
+#' @param reserve_groups Optional integer group indices for reserving space
+#'   around crowded force-layout groups before separating individual points.
+#' @returns The node table in the original order and layout units.
+#' @noRd
 .ggnv_separate_nodes <- function(d, node_size, size_range, stroke, padding, span_mm,
                                  reserve_groups = NULL) {
   if (nrow(d) < 2L) return(d)
@@ -265,8 +293,16 @@
   d
 }
 
-# Run only on opted-in paths. Preserve identity and rebuild edge endpoints
-# before plotting, labelling, scaling, computing outlines or returning a layout.
+#' Apply optional adjustments and refresh edge endpoints
+#'
+#' @inheritParams ggNetView
+#' @param placed Assigned node coordinates, graph and plotting data.
+#' @param jitter,jitter_sd Whether to jitter and the standard deviation in layout units.
+#' @param size_range,stroke Range for mapped node sizes and node border width.
+#' @param padding,span_mm Requested gap and longer network span in millimetres.
+#' @returns The updated placement with original vertex identities and
+#'   edge endpoints matched to the adjusted positions.
+#' @noRd
 .ggnv_finish_layout <- function(placed, layout, group_by, module_strength, shrink,
                                 jitter, jitter_sd, prevent_overlap, node_size,
                                 size_range, stroke, padding, span_mm) {

@@ -1,5 +1,76 @@
-# The returned row order is the graph vertex order. The global forces include
-# all original edges, including bridges between different modules.
+#' ForceAtlas2 network layout
+#'
+#' Use `layout = "forceatlas2"` in [ggNetView()] or [ggNetView_multi_link()]
+#' to position nodes using the edges of the network. The separate
+#' `layout = "gephi"` option places nodes on concentric rings.
+#'
+#' @section How positions are computed:
+#' Each edge attracts both endpoints with the absolute value of its weight.
+#' Unweighted edges have weight one. Edges joining different modules remain
+#' active. Each node has mass equal to one plus its degree. Repulsion acts
+#' between every pair of nodes, so the work per iteration grows quadratically
+#' with the number of nodes. The solver adapts its step size to the forces.
+#'
+#' Coordinates stay attached to the vertices that generated them.
+#' `layout_module`, `center`, `idx`, `k_nn` and `push_others_delta` do not
+#' reassign these positions. Use the same `seed` when comparing settings.
+#'
+#' @section Choosing settings:
+#' * Start with `module_strength = 0` to inspect the network without a
+#'   pull towards known groups. Try `0.5` to bring members of each
+#'   `group_by` category together. This extra attraction is a ggNetView
+#'   extension. Apparent separation then reflects the supplied groups.
+#' * `iterations` defaults to 1000 for this layout. Raising
+#'   `scaling_ratio` (default 2) increases repulsion. `linlog = TRUE`
+#'   weakens attraction over long edges by using logarithmic attraction.
+#' * `gravity = 1` pulls nodes towards the origin. With
+#'   `strong_gravity = TRUE`, the pull increases with distance. Try a
+#'   smaller coefficient such as `gravity = 0.025` in this mode.
+#' * After the simulation, `shrink` adjusts group spread and `node_jitter`
+#'   adds random offsets. For `prevent_overlap = TRUE`, set
+#'   `overlap_span_mm` to the expected printed length of the longer
+#'   network axis. `overlap_padding` requests extra space between points.
+#'
+#' @seealso [ggNetView()] for node sizes, units and shared layout controls,
+#'   [ggNetView_multi_link()] for positioning multiple networks.
+#' @references Jacomy M, Venturini T, Heymann S, Bastian M (2014).
+#'   ForceAtlas2, a Continuous Graph Layout Algorithm for Handy Network
+#'   Visualization Designed for the Gephi Software. \doi{10.1371/journal.pone.0098679}.
+#' @examples
+#' ig <- igraph::make_graph("Zachary")
+#' igraph::V(ig)$name <- paste0("v", seq_len(igraph::vcount(ig)))
+#' g <- build_graph_from_igraph(ig)
+#'
+#' # Compare the same network and starting positions with and without a group pull.
+#' ggNetView(g, layout = "forceatlas2", seed = 1115, iterations = 300,
+#'           gravity = 1, scaling_ratio = 2, linlog = FALSE,
+#'           node_size_range = c(1, 5), prevent_overlap = TRUE,
+#'           overlap_span_mm = 120)
+#' ggNetView(g, layout = "forceatlas2", seed = 1115, iterations = 300,
+#'           module_strength = 0.5, node_size_range = c(1, 5),
+#'           prevent_overlap = TRUE, overlap_span_mm = 120)
+#' @name forceatlas2
+#' @aliases ForceAtlas2 create_layout_forceatlas2
+#' @md
+NULL
+
+#' Compute ForceAtlas2 coordinates in vertex order
+#'
+#' @param graph_obj An igraph or tbl_graph with optional numeric edge weights.
+#' @param node_add,r Unused arguments accepted by the layout dispatcher.
+#' @param scale If TRUE, rescale the longer axis before rotation.
+#' @param anchor_dist Positive half-span in layout units when scaling.
+#' @param orientation Base orientation, one of up, down, left or right.
+#' @param angle Additional rotation handled by \code{.normalize_angle()}.
+#' @param iterations Positive integer iteration limit, default 1000.
+#' @param gravity Non-negative coefficient for the pull towards the origin.
+#' @param scaling_ratio Positive coefficient for pairwise repulsion.
+#' @param linlog If TRUE, use logarithmic edge attraction.
+#' @param strong_gravity If TRUE, increase gravity in proportion to distance.
+#' @param module_strength Non-negative pull towards moving group centres.
+#' @param group_by Vertex attribute defining the groups when attraction is on.
+#' @returns A data frame of x and y coordinates, one row per input vertex.
+#' @noRd
 create_layout_forceatlas2 <- function(graph_obj, node_add = NULL, r = NULL,
                                      scale = TRUE, anchor_dist = 10,
                                      orientation = c("up", "down", "left", "right"),

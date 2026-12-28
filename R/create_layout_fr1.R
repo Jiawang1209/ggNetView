@@ -1,3 +1,8 @@
+#' Fruchterman-Reingold coordinates via igraph
+#'
+#' @param iterations Positive integer passed as \code{niter}. With
+#'   \code{NULL}, use 1000 iterations per complete block of 1000 vertices,
+#'   with a minimum of 1000 iterations.
 #' @noRd
 create_layout_fr1 <- function(
     graph_obj,

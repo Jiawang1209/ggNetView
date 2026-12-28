@@ -43,10 +43,16 @@
 #' @param top_modules Integer.
 #' Number of top-ranked modules to retain for downstream visualization or analysis.
 #' @param layout Character string naming the layout passed to
-#'   \code{ggNetView()} (e.g. "gephi", "fr", "circle", "square").
+#'   \code{ggNetView()} for every panel. Use \code{"forceatlas2"} for
+#'   \link{forceatlas2}, or choose a layout such as \code{"gephi"} or \code{"pack"}.
 #' @param ... Additional arguments passed to \code{\link{ggNetView}()}
 #'   (node_*, edge_*, module_label_*, module_outline_*, network_outline_*,
-#'   layout geometry, ...). Deprecated pre-0.2.0 names (e.g. \code{fill.by},
+#'   layout geometry, ...). For example, \code{module_strength = 0.5}
+#'   and \code{prevent_overlap = TRUE} apply within each panel.
+#'   Set \code{overlap_span_mm} for one network. With \code{"forceatlas2"},
+#'   pass \code{iterations}, \code{gravity}, \code{scaling_ratio},
+#'   \code{linlog} and \code{strong_gravity} here.
+#'   Deprecated pre-0.2.0 names (e.g. \code{fill.by},
 #'   \code{pointsize}) are still accepted with a lifecycle warning.
 #' @param layout_nrow Integer (default = NULL).
 #' Number of layout rows passed to \code{ggNetView} when using consensus-module grid layouts.
