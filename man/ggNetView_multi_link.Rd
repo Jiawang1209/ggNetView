@@ -130,7 +130,16 @@ ggNetView_multi_link(
   add_group_outer_fill = deprecated(),
   add_group_outer_fill_alpha = deprecated(),
   add_group_outer_linetype = deprecated(),
-  add_group_outer_linewidth = deprecated()
+  add_group_outer_linewidth = deprecated(),
+  module_strength = 0,
+  prevent_overlap = FALSE,
+  overlap_padding = 0.1,
+  overlap_span_mm = 180,
+  iterations = NULL,
+  gravity = 1,
+  scaling_ratio = 2,
+  linlog = FALSE,
+  strong_gravity = FALSE
 )
 }
 \arguments{
@@ -518,6 +527,49 @@ new argument (same renaming scheme as \code{\link{ggNetView}}; in addition
 \code{link_width_*}, \code{link_linealpha_*} -> \code{link_alpha_*},
 \code{label_offset}/\code{label_size} -> \code{group_label_offset}/
 \code{group_label_size}).}
+
+\item{module_strength}{Non-negative number, default 0. With ForceAtlas2,
+spring strength towards each moving, degree-plus-one weighted group
+centre. Existing force layouts refine their assigned coordinates while
+penalizing changes to edge vectors. Geometric layouts such as \code{pack},
+\code{grid} and \code{gephi} exchange existing positions. Separate module discs
+and blocks contract locally. Uses \code{group_by} and excludes \code{Others} and
+missing group labels. \code{multirings} contracts angular positions on
+each ring. Circular dendrograms group sibling leaves along their arcs,
+using \code{type} when the default \code{Modularity} column is absent.}
+
+\item{prevent_overlap}{Logical, default FALSE. Move colliding nodes apart
+after all other node adjustments. Force layouts with positive module
+attraction can reserve space for a crowded group before separating
+individual points. This can move nodes off exact rings
+or grid positions. The solver estimates circular footprints from plotted
+size and stroke and warns if it cannot attain the requested separation.
+It does not place labels or detect collisions between separate networks.
+Dendrograms retain their own size scale. Setting \code{module_strength}
+above zero or enabling \code{prevent_overlap} also activates leaf shrink
+and jitter there. Pie plots use a separate renderer without these controls.}
+
+\item{overlap_padding}{Non-negative extra edge-to-edge gap, in millimetres
+at the specified network span. Default 0.1.}
+
+\item{overlap_span_mm}{Positive estimated physical length in millimetres of
+the longer network axis, excluding plot margins and legends. Default 180.
+Set this per network. A smaller export, changed point shapes or later
+changes to plot scales may reintroduce overlap.}
+
+\item{iterations}{Positive integer iteration limit. NULL retains the
+engine default (1000 for \code{forceatlas2}). Also supported by \code{fr}, \code{fr1},
+\code{fr2}, \code{kk}, \code{stress} and the within-module FR step in \code{WGCNA}.}
+
+\item{gravity}{Non-negative ForceAtlas2 pull towards the origin. Default 1.}
+
+\item{scaling_ratio}{Positive ForceAtlas2 repulsion coefficient. Default 2.}
+
+\item{linlog}{Logical. Use logarithmic instead of linear edge attraction
+in ForceAtlas2. Default FALSE.}
+
+\item{strong_gravity}{Logical. Make ForceAtlas2 gravity proportional to
+distance from the origin. Default FALSE. Try \code{gravity = 0.025} with TRUE.}
 }
 \value{
 A list containing plot, module-overlap info, link info, group graphs,

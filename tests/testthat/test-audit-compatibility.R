@@ -13,6 +13,11 @@ test_that("released signatures keep their order and defaults with documented add
   for (nm in c("ggNetView", "ggNetView_multi_link")) {
     expect_identical(released[[nm]]$module_outline_method, quote(c("spline", "kde")))
     released[[nm]]$module_outline_method <- quote(c("spline", "kde", "mascarade"))
+    released[[nm]] <- as.pairlist(c(released[[nm]], alist(
+      module_strength = 0, prevent_overlap = FALSE, overlap_padding = 0.1,
+      overlap_span_mm = 180, iterations = NULL, gravity = 1, scaling_ratio = 2,
+      linlog = FALSE, strong_gravity = FALSE
+    )))
   }
   # All original arguments (including ... and the positional seed) stay put.
   matrix_options <- alist(transfrom.method = "none", r.threshold = NULL,

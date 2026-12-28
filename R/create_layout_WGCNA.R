@@ -49,7 +49,8 @@ create_layout_WGCNA <- function(
     scale = TRUE,
     anchor_dist = 10,
     orientation = c("up", "down", "left", "right"),
-    angle = 0
+    angle = 0,
+    iterations = NULL
 ){
 
   orientation <- match.arg(orientation)
@@ -138,7 +139,8 @@ create_layout_WGCNA <- function(
       cx      = mod_counts$cx[i],
       cy      = mod_counts$cy[i],
       radius  = mod_counts$radius[i],
-      inner_shrink = inner_shrink
+      inner_shrink = inner_shrink,
+      iterations = iterations
     )
   })
 
@@ -384,7 +386,8 @@ create_layout_WGCNA <- function(
 #' \code{module_layout4()} for this module.
 #'
 #' @noRd
-.fill_disc_fr <- function(ig_full, keep, cx, cy, radius, inner_shrink = 1) {
+.fill_disc_fr <- function(ig_full, keep, cx, cy, radius, inner_shrink = 1,
+                          iterations = NULL) {
   n <- length(keep)
   if (n <= 0L) return(data.frame(x = numeric(0), y = numeric(0)))
   if (n == 1L) return(data.frame(x = cx, y = cy))
@@ -428,7 +431,7 @@ create_layout_WGCNA <- function(
     y[lcc_idx] <- cy
   } else {
     sub_lcc <- igraph::induced_subgraph(sub, vids = lcc_idx)
-    coords  <- igraph::layout_with_fr(sub_lcc, niter = 500L)
+    coords  <- igraph::layout_with_fr(sub_lcc, niter = if (is.null(iterations)) 500L else iterations)
     coords[, 1] <- coords[, 1] - mean(coords[, 1])
     coords[, 2] <- coords[, 2] - mean(coords[, 2])
     rmax <- max(sqrt(coords[, 1]^2 + coords[, 2]^2))

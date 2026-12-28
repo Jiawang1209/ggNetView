@@ -6,7 +6,8 @@ create_layout_kk <- function(
     scale = TRUE,
     anchor_dist = 10,
     orientation = c("up","down","left","right"),
-    angle = 0
+    angle = 0,
+    iterations = NULL
 ){
 
 
@@ -26,7 +27,11 @@ create_layout_kk <- function(
     tidygraph::as_tibble()
 
   # layout
-  ly <- ggraph::create_layout(graph_obj, layout = "kk")
+  ly <- if (is.null(iterations)) {
+    ggraph::create_layout(graph_obj, layout = "kk")
+  } else {
+    ggraph::create_layout(graph_obj, layout = "kk", maxiter = iterations)
+  }
 
   ly <- as.data.frame(ly) %>% dplyr::select(1,2)
 

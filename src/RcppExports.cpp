@@ -11,6 +11,51 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// ggnv_forceatlas2_cpp
+NumericMatrix ggnv_forceatlas2_cpp(NumericMatrix start, IntegerMatrix links, NumericVector w, IntegerVector group, int steps, double scaling, double gravity, double cohesion, bool linlog, bool strong_gravity);
+RcppExport SEXP _ggNetView_ggnv_forceatlas2_cpp(SEXP startSEXP, SEXP linksSEXP, SEXP wSEXP, SEXP groupSEXP, SEXP stepsSEXP, SEXP scalingSEXP, SEXP gravitySEXP, SEXP cohesionSEXP, SEXP linlogSEXP, SEXP strong_gravitySEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type start(startSEXP);
+    Rcpp::traits::input_parameter< IntegerMatrix >::type links(linksSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type w(wSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type group(groupSEXP);
+    Rcpp::traits::input_parameter< int >::type steps(stepsSEXP);
+    Rcpp::traits::input_parameter< double >::type scaling(scalingSEXP);
+    Rcpp::traits::input_parameter< double >::type gravity(gravitySEXP);
+    Rcpp::traits::input_parameter< double >::type cohesion(cohesionSEXP);
+    Rcpp::traits::input_parameter< bool >::type linlog(linlogSEXP);
+    Rcpp::traits::input_parameter< bool >::type strong_gravity(strong_gravitySEXP);
+    rcpp_result_gen = Rcpp::wrap(ggnv_forceatlas2_cpp(start, links, w, group, steps, scaling, gravity, cohesion, linlog, strong_gravity));
+    return rcpp_result_gen;
+END_RCPP
+}
+// ggnv_swap_slots_cpp
+NumericMatrix ggnv_swap_slots_cpp(NumericMatrix start, IntegerVector group, double strength);
+RcppExport SEXP _ggNetView_ggnv_swap_slots_cpp(SEXP startSEXP, SEXP groupSEXP, SEXP strengthSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type start(startSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type group(groupSEXP);
+    Rcpp::traits::input_parameter< double >::type strength(strengthSEXP);
+    rcpp_result_gen = Rcpp::wrap(ggnv_swap_slots_cpp(start, group, strength));
+    return rcpp_result_gen;
+END_RCPP
+}
+// ggnv_separate_cpp
+NumericMatrix ggnv_separate_cpp(NumericMatrix start, NumericVector radius);
+RcppExport SEXP _ggNetView_ggnv_separate_cpp(SEXP startSEXP, SEXP radiusSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type start(startSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type radius(radiusSEXP);
+    rcpp_result_gen = Rcpp::wrap(ggnv_separate_cpp(start, radius));
+    return rcpp_result_gen;
+END_RCPP
+}
 // sparcc_matrix_cpp
 arma::mat sparcc_matrix_cpp(const arma::mat& data, int iter, int inner_iter, double th, int nthreads);
 RcppExport SEXP _ggNetView_sparcc_matrix_cpp(SEXP dataSEXP, SEXP iterSEXP, SEXP inner_iterSEXP, SEXP thSEXP, SEXP nthreadsSEXP) {
@@ -40,6 +85,9 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_ggNetView_ggnv_forceatlas2_cpp", (DL_FUNC) &_ggNetView_ggnv_forceatlas2_cpp, 10},
+    {"_ggNetView_ggnv_swap_slots_cpp", (DL_FUNC) &_ggNetView_ggnv_swap_slots_cpp, 3},
+    {"_ggNetView_ggnv_separate_cpp", (DL_FUNC) &_ggNetView_ggnv_separate_cpp, 2},
     {"_ggNetView_sparcc_matrix_cpp", (DL_FUNC) &_ggNetView_sparcc_matrix_cpp, 5},
     {"_ggNetView_spieceasi_norm_cpp", (DL_FUNC) &_ggNetView_spieceasi_norm_cpp, 2},
     {NULL, NULL, 0}

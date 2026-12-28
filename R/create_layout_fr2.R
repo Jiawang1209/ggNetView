@@ -6,7 +6,8 @@ create_layout_fr2 <- function(
     scale = TRUE,
     anchor_dist = 10,
     orientation = c("up","down","left","right"),
-    angle = 0
+    angle = 0,
+    iterations = NULL
     ){
 
   orientation <- match.arg(orientation)
@@ -35,7 +36,8 @@ create_layout_fr2 <- function(
   e <- igraph::as_edgelist(igraph_obj, names=FALSE)
 
   ly <- qgraph::qgraph.layout.fruchtermanreingold(e,
-                                                 vcount = igraph::vcount(igraph_obj)) %>%
+                                                 vcount = igraph::vcount(igraph_obj),
+                                                 niter = iterations) %>%
     as.data.frame() %>%
     purrr::set_names(c("x", "y"))
 

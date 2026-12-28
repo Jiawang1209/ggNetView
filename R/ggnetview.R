@@ -54,7 +54,7 @@
 #'   `build_graph_from_*()` builder. The network object to be visualized.
 #' @param layout Character string naming the layout, dispatched to the
 #'   internal `create_layout_<layout>()` function. Popular choices: `"gephi"`,
-#'   `"fr"`, `"kk"`, `"stress"`, `"circle"`, `"square"`, `"square2"`,
+#'   `"forceatlas2"`, `"pack"`, `"fr"`, `"kk"`, `"stress"`, `"circle"`, `"square"`, `"square2"`,
 #'   `"petal"`, `"petal2"`, `"heart_centered"`, `"diamond"`, `"star"`,
 #'   `"star_concentric"`, `"rectangle"`, `"rightiso_layers"`, `"WGCNA"`,
 #'   `"circlepack"`, `"bipartite_gephi_layout"`, `"tripartite_gephi_layout"`,
@@ -69,7 +69,44 @@
 #' @param idx Optional.
 #'   Index of nodes to be emphasized or centered in the layout.
 #' @param shrink Numeric (default = 1).
-#'   Shrinkage factor applied to the center points.
+#'   A factor below 1 contracts nodes towards their assigned module centre
+#'   in layouts that use module placement. With ForceAtlas2 or positive
+#'   `module_strength`, contraction follows attraction and precedes jitter
+#'   and overlap prevention. A value of 1 skips contraction.
+#' @param module_strength Non-negative number, default 0. With ForceAtlas2,
+#'   spring strength towards each moving, degree-plus-one weighted group
+#'   centre. Existing force layouts refine their assigned coordinates while
+#'   penalizing changes to edge vectors. Geometric layouts such as `pack`,
+#'   `grid` and `gephi` exchange existing positions. Separate module discs
+#'   and blocks contract locally. Uses `group_by` and excludes `Others` and
+#'   missing group labels. `multirings` contracts angular positions on
+#'   each ring. Circular dendrograms group sibling leaves along their arcs,
+#'   using `type` when the default `Modularity` column is absent.
+#' @param prevent_overlap Logical, default FALSE. Move colliding nodes apart
+#'   after all other node adjustments. Force layouts with positive module
+#'   attraction can reserve space for a crowded group before separating
+#'   individual points. This can move nodes off exact rings
+#'   or grid positions. The solver estimates circular footprints from plotted
+#'   size and stroke and warns if it cannot attain the requested separation.
+#'   It does not place labels or detect collisions between separate networks.
+#'   Dendrograms retain their own size scale. Setting `module_strength`
+#'   above zero or enabling `prevent_overlap` also activates leaf shrink
+#'   and jitter there. Pie plots use a separate renderer without these controls.
+#' @param overlap_padding Non-negative extra edge-to-edge gap, in millimetres
+#'   at the specified network span. Default 0.1.
+#' @param overlap_span_mm Positive estimated physical length in millimetres of
+#'   the longer network axis, excluding plot margins and legends. Default 180.
+#'   Set this per network. A smaller export, changed point shapes or later
+#'   changes to plot scales may reintroduce overlap.
+#' @param iterations Positive integer iteration limit. NULL retains the
+#'   engine default (1000 for `forceatlas2`). Also supported by `fr`, `fr1`,
+#'   `fr2`, `kk`, `stress` and the within-module FR step in `WGCNA`.
+#' @param gravity Non-negative ForceAtlas2 pull towards the origin. Default 1.
+#' @param scaling_ratio Positive ForceAtlas2 repulsion coefficient. Default 2.
+#' @param linlog Logical. Use logarithmic instead of linear edge attraction
+#'   in ForceAtlas2. Default FALSE.
+#' @param strong_gravity Logical. Make ForceAtlas2 gravity proportional to
+#'   distance from the origin. Default FALSE. Try `gravity = 0.025` with TRUE.
 #' @param inner_shrink Numeric (default = 1).
 #'   Intra-module compactness factor for `layout = "WGCNA"` only.
 #'   Controls how tightly nodes fill each module's allocated disc during
@@ -92,9 +129,16 @@
 #'   - `"adjacent"`: modules are positioned close to each other, minimizing inter-module gaps.
 #'   - `"order"`: modules are distributed by order; required by the
 #'     `*partite*` and `multirings` layouts.
+#'
+#'   ForceAtlas2 keeps the computed position of each vertex and bypasses
+#'   this assignment step. All edges attract using absolute weights (one
+#'   for unweighted graphs) in either direction. The solver uses exact
+#'   pairwise repulsion with quadratic time per iteration, adaptive speeds
+#'   and optional group attraction. See Jacomy et al. (2014),
+#'   \doi{10.1371/journal.pone.0098679}.
 #' @param group_by Character (default = `"Modularity"`).
 #'   Node column used to group nodes into modules (drives module labels and
-#'   top-N node labels). `"pie"` switches to the scatterpie rendering path,
+#'   top-N node labels and optional module attraction). `"pie"` switches to the scatterpie rendering path,
 #'   using numeric or logical node annotation columns as composition components and the
 #'   existing ggraph layout backend. GO dendrograms and pie-builder outputs
 #'   do not require modularity or degree columns.
@@ -438,7 +482,16 @@ ggNetView <- function(graph_obj,
                       layout.module = deprecated(),
                       group.by = deprecated(),
                       remove = deprecated(),
-                      dropOthers = deprecated()
+                      dropOthers = deprecated(),
+                      module_strength = 0,
+                      prevent_overlap = FALSE,
+                      overlap_padding = 0.1,
+                      overlap_span_mm = 180,
+                      iterations = NULL,
+                      gravity = 1,
+                      scaling_ratio = 2,
+                      linlog = FALSE,
+                      strong_gravity = FALSE
                       ){
 
   # ---- lifecycle: translate deprecated (< 0.2.0) argument names ----------
@@ -587,11 +640,27 @@ ggNetView <- function(graph_obj,
          call. = FALSE)
   }
 
+  layout_extra <- .ggnv_layout_controls(
+    layout, group_by, module_strength, prevent_overlap, overlap_padding,
+    overlap_span_mm, iterations, gravity, scaling_ratio, linlog, strong_gravity
+  )
+  # When optimization is enabled, shrink and jitter must wait for the final
+  # assignment. The original paths retain their historical order otherwise.
+  refine <- layout == "forceatlas2" || module_strength > 0
+  keep_coordinates <- layout == "forceatlas2"
+  arrange_shrink <- if (refine) 1 else shrink
+  arrange_jitter <- if (refine) FALSE else node_jitter
+
   .special_plot <- function() .ggnv_special_plot(
     graph_obj = graph_obj, layout = layout,
     node_alpha = node_alpha, edge_alpha = edge_alpha,
     node_color_values = node_color_values, node_fill_values = node_fill_values,
-    return_layout = return_layout)
+    return_layout = return_layout,
+    adjust_tree = if (refine || prevent_overlap) function(ly, graph) {
+      .ggnv_finish_tree(ly, graph, group_by, module_strength, shrink,
+                        node_jitter, node_jitter_sd, prevent_overlap,
+                        overlap_padding, overlap_span_mm)
+    })
   # Previously working annotated pie inputs must retain the same preparation
   # and RNG advancement, so their final ggraph layout keeps identical seeds.
   # Raw specialized-builder inputs lack those columns and dispatch directly.
@@ -612,7 +681,13 @@ ggNetView <- function(graph_obj,
   lay_func <- utils::getFromNamespace(func_name, "ggNetView")
 
   # get ly1
-  if (layout == "consensus_module_equal_gephi" | layout == "consensus_module_gephi") {
+  if (length(layout_extra)) {
+    lay_args <- list(graph_obj = graph_obj, node_add = node_add, r = r,
+                     scale = scale, anchor_dist = anchor_dist,
+                     orientation = orientation, angle = angle)
+    if (layout == "WGCNA") lay_args$inner_shrink <- inner_shrink
+    ly1 <- do.call(lay_func, c(lay_args, layout_extra))
+  } else if (layout == "consensus_module_equal_gephi" | layout == "consensus_module_gephi") {
     ly1 = lay_func(graph_obj = graph_obj,
                    node_add = node_add,
                    r = r,
@@ -651,15 +726,11 @@ ggNetView <- function(graph_obj,
 
   ly1_1 <- NULL
 
-  # `circlepack` is a self-arranging layout: it already packs modules and places
-  # nodes, so it bypasses the module_layout*() arrangers (which would re-arrange
-  # the modules) and goes through a no-op passthrough that just wraps the
-  # coordinates. Guarding the branches below with `is.null(ly1_1)` leaves every
-  # other layout's dispatch byte-for-byte unchanged.
-  if (func_name == "create_layout_circlepack") {
+  # Vertex-specific coordinates must never be reassigned to other nodes.
+  if (keep_coordinates || func_name == "create_layout_circlepack") {
     ly1_1 <- module_layout_passthrough(graph_obj,
                                        layout = ly1,
-                                       jitter = node_jitter,
+                                       jitter = arrange_jitter,
                                        jitter_sd = node_jitter_sd)
   }
 
@@ -668,8 +739,8 @@ ggNetView <- function(graph_obj,
                            layout = ly1,
                            center = center,
                            idx = idx,
-                           shrink = shrink,
-                           jitter = node_jitter,
+                           shrink = arrange_shrink,
+                           jitter = arrange_jitter,
                            jitter_sd = node_jitter_sd# ,
                            # seed = seed
     )
@@ -686,8 +757,8 @@ ggNetView <- function(graph_obj,
                        center = center,
                        k_nn = k_nn_try,
                        push_others_delta = push_others_delta,
-                       shrink = shrink,
-                       jitter = node_jitter,
+                       shrink = arrange_shrink,
+                       jitter = arrange_jitter,
                        jitter_sd = node_jitter_sd
                        # seed = seed
         ),
@@ -723,8 +794,8 @@ ggNetView <- function(graph_obj,
                             center = center,
                             k_nn = k_nn,
                             push_others_delta = push_others_delta,
-                            shrink = shrink,
-                            jitter = node_jitter,
+                            shrink = arrange_shrink,
+                            jitter = arrange_jitter,
                             jitter_sd = node_jitter_sd
                             # seed = seed
     )
@@ -736,10 +807,18 @@ ggNetView <- function(graph_obj,
                             center = center,
                             k_nn = k_nn,
                             push_others_delta = push_others_delta,
-                            shrink = shrink,
-                            jitter = node_jitter,
+                            shrink = arrange_shrink,
+                            jitter = arrange_jitter,
                             jitter_sd = node_jitter_sd
                             # seed = seed
+    )
+  }
+
+  if (refine || prevent_overlap) {
+    ly1_1 <- .ggnv_finish_layout(
+      ly1_1, layout, group_by, module_strength, shrink, node_jitter,
+      node_jitter_sd, prevent_overlap, node_size, node_size_range, node_stroke,
+      overlap_padding, overlap_span_mm
     )
   }
 

@@ -291,6 +291,7 @@
 #' Linetype of the group outer circle (e.g. 1 = solid, 2 = dashed).
 #' @param network_outline_width Numeric (default = 0.5).
 #' Line width of the group outer circle.
+#' @inheritParams ggNetView
 #' @param seed Integer (default = 1115).
 #' Random seed for reproducibility.
 #' @param ring_n,layout.module,group.by,fill.by,fill,color,pointsize,jitter,jitter_sd,mapping_line,linealpha,linecolor,inner_curve,inner_curvature,inner_curve_adaptive,inner_curve_adaptive_range,inner_curve_adaptive_bins,add_outer,q_outer,expand_outer,bandwidth_scale,outerwidth,outerlinetype,outeralpha,link_linewidth_node,link_linewidth_module,link_linealpha_node,link_linealpha_module,dropOthers,label_offset,label_size,add_group_outer,add_group_outer_expand,add_group_outer_color,add_group_outer_fill,add_group_outer_fill_alpha,add_group_outer_linetype,add_group_outer_linewidth
@@ -440,7 +441,16 @@ ggNetView_multi_link <- function(mat = NULL,
                                  add_group_outer_fill = deprecated(),
                                  add_group_outer_fill_alpha = deprecated(),
                                  add_group_outer_linetype = deprecated(),
-                                 add_group_outer_linewidth = deprecated()
+                                 add_group_outer_linewidth = deprecated(),
+                                 module_strength = 0,
+                                 prevent_overlap = FALSE,
+                                 overlap_padding = 0.1,
+                                 overlap_span_mm = 180,
+                                 iterations = NULL,
+                                 gravity = 1,
+                                 scaling_ratio = 2,
+                                 linlog = FALSE,
+                                 strong_gravity = FALSE
 ){
   # ---- lifecycle: translate deprecated (< 0.2.0) argument names ----------
   .fn_env <- environment()
@@ -689,6 +699,17 @@ ggNetView_multi_link <- function(mat = NULL,
   }
   layout <- as.character(layout)
 
+  layout_extra <- .ggnv_layout_controls(
+    layout, group_by, module_strength, prevent_overlap, overlap_padding,
+    overlap_span_mm, iterations, gravity, scaling_ratio, linlog, strong_gravity
+  )
+  # When optimization is enabled, shrink and jitter must wait for the final
+  # assignment. The original paths retain their historical order otherwise.
+  refine <- layout == "forceatlas2" || module_strength > 0
+  keep_coordinates <- layout == "forceatlas2"
+  arrange_shrink <- if (refine) 1 else shrink
+  arrange_jitter <- if (refine) FALSE else node_jitter
+
   # Seed the whole sequence of layouts, including prebuilt graphs and jitter.
   .ggnv_local_seed(seed)
 
@@ -797,23 +818,25 @@ ggNetView_multi_link <- function(mat = NULL,
       ncol = ncol
     )
     lay_args <- lay_args[names(lay_args) %in% names(formals(lay_func))]
-    ly1 <- do.call(lay_func, lay_args)
+    ly1 <- do.call(lay_func, c(lay_args, layout_extra))
 
     # get ly1_1
 
-    if (layout_module == "random") {
+    if (keep_coordinates) {
+      ly1_1 <- module_layout_passthrough(graph, ly1)
+    } else if (layout_module == "random") {
       ly1_1 <- module_layout(graph,
                              layout = ly1,
                              center = center,
                              idx = idx,
-                             shrink = shrink,
-                             node_jitter,
+                             shrink = arrange_shrink,
+                             arrange_jitter,
                              node_jitter_sd# ,
                              # seed = seed
       )
     }
 
-    if (layout_module == "adjacent") {
+    if (!keep_coordinates && layout_module == "adjacent") {
       k_nn_try <- k_nn
       k_nn_cap <- max(1, nrow(ly1) - 1)
       ly1_1 <- NULL
@@ -824,8 +847,8 @@ ggNetView_multi_link <- function(mat = NULL,
                          center = center,
                          k_nn = k_nn_try,
                          push_others_delta = push_others_delta,
-                         shrink = shrink,
-                         jitter = node_jitter,
+                         shrink = arrange_shrink,
+                         jitter = arrange_jitter,
                          jitter_sd = node_jitter_sd
                          # seed = seed
           ),
@@ -855,29 +878,37 @@ ggNetView_multi_link <- function(mat = NULL,
       }
     }
 
-    if (layout_module == "order" && func_name != "create_layout_multirings") {
+    if (!keep_coordinates && layout_module == "order" && func_name != "create_layout_multirings") {
       ly1_1 <- module_layout4(graph,
                               layout = ly1,
                               center = center,
                               k_nn = k_nn,
                               push_others_delta = push_others_delta,
-                              shrink = shrink,
-                              node_jitter,
+                              shrink = arrange_shrink,
+                              arrange_jitter,
                               node_jitter_sd
                               # seed = seed
       )
     }
 
-    if (layout_module == "order" & func_name == "create_layout_multirings") {
+    if (!keep_coordinates && layout_module == "order" && func_name == "create_layout_multirings") {
       ly1_1 <- module_layout5(graph,
                               layout = ly1,
                               center = center,
                               k_nn = k_nn,
                               push_others_delta = push_others_delta,
-                              shrink = shrink,
-                              node_jitter,
+                              shrink = arrange_shrink,
+                              arrange_jitter,
                               node_jitter_sd
                               # seed = seed
+      )
+    }
+
+    if (refine || prevent_overlap) {
+      ly1_1 <- .ggnv_finish_layout(
+        ly1_1, layout, group_by, module_strength, shrink, node_jitter,
+        node_jitter_sd, prevent_overlap, "Degree", node_size_range, 0.5,
+        overlap_padding, overlap_span_mm
       )
     }
 

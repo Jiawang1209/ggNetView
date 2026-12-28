@@ -81,6 +81,35 @@ Force-directed algorithms simulate physical forces (spring attraction,
 node repulsion) to produce organic, readable networks. These are the
 most common starting point.
 
+### ForceAtlas2
+
+The geometric `gephi` layout places nodes on rings. With `forceatlas2`,
+edge attraction, degree-dependent repulsion and gravity determine the
+coordinates. The final positions stay attached to the original vertices,
+regardless of `layout_module`. All edges, including those connecting
+different modules, participate with their absolute weights.
+
+```{r force-fa2, fig.cap = "ForceAtlas2 without module attraction"}
+show_layout("forceatlas2", iterations = 800, gravity = 0.025,
+            strong_gravity = TRUE, prevent_overlap = TRUE,
+            overlap_span_mm = 105)
+```
+
+```{r force-fa2-groups, fig.cap = "The same graph with module attraction"}
+show_layout("forceatlas2", iterations = 800, gravity = 0.025,
+            strong_gravity = TRUE, module_strength = 0.5,
+            prevent_overlap = TRUE, overlap_span_mm = 105)
+```
+
+Positive `module_strength` uses the existing group labels to draw nodes
+towards their group centres. The resulting separation reflects those labels
+and cannot independently confirm the presence of communities. Nodes labelled
+`Others` have no shared spring. Try `linlog = TRUE` for logarithmic attraction.
+The solver evaluates every pair of vertices, so doubling the number of nodes
+roughly quadruples the work for repulsion at each iteration.
+
+### Other force-directed layouts
+
 ```{r force-fr, fig.cap = "Fruchterman-Reingold (fr)"}
 show_layout("fr")
 ```
@@ -297,11 +326,43 @@ as node positions. The graph and module colors stay the same.
 show_layout("pack", layout_module = "adjacent", k_nn = 30)
 ```
 
+## 8. Optional adjustments across layouts
+
+```{r pack-controls, fig.cap = "Packed positions with module swaps and collision handling"}
+show_layout("pack", layout_module = "adjacent", k_nn = 30,
+            module_strength = 0.5, shrink = 0.9,
+            node_jitter = TRUE, node_jitter_sd = 0.02,
+            prevent_overlap = TRUE, overlap_padding = 0.15,
+            overlap_span_mm = 105)
+```
+
+* Start with the layout, then apply `module_strength`, `shrink`,
+  `node_jitter` and finally `prevent_overlap`. Jitter is measured in layout
+  units, so adjust its standard deviation for the scale of each layout.
+* On geometric layouts such as `pack`, attraction exchanges positions to reduce
+  within-group spread. With `shrink = 1`, no jitter and no collision
+  adjustment, the set of geometric positions stays intact.
+* Existing force layouts refine the assigned coordinates and penalize
+  changes to edge vectors. Separate module regions contract locally.
+  The strength is specific to the layout family.
+* Overlap prevention runs last. Set `overlap_span_mm` to the length of
+  the longer network axis in the exported plot, excluding margins and
+  legends. The defaults assume 180 mm and an extra gap of 0.1 mm. Smaller
+  plots or noncircular glyphs can still overlap. This step can also move
+  nodes off the original geometry.
+* `multirings` contracts each group along its own ring. Dendrograms
+  contract sibling leaves along their arcs and jitter only leaves.
+  GO trees use `type` if `Modularity` is absent. Both can move off their
+  original radii during the final separation. Pie plots remain separate.
+* Keep `module_strength = 0`, `prevent_overlap = FALSE` and
+  `iterations = NULL` for the original behaviour.
+
 ## Quick reference table
 
 | Family | Layout string | Key feature |
 |--------|--------------|-------------|
-| **Force-directed** | `fr`, `fr1`, `fr2` | Fruchterman-Reingold variants |
+| **Force-directed** | `forceatlas2` | Edge forces with optional module attraction |
+| | `fr`, `fr1`, `fr2` | Fruchterman-Reingold variants |
 | | `kk` | Kamada-Kawai spring model |
 | | `stress` | Stress majorisation |
 | | `nicely`, `nicely1` | igraph auto-selection |

@@ -1,3 +1,14 @@
+# ggNetView (development version)
+
+* `ggNetView()` and `ggNetView_multi_link()` now support `layout = "forceatlas2"`
+  with optional module attraction and LinLog mode. The existing `gephi`
+  layout still produces concentric rings.
+* Set `module_strength` or `prevent_overlap` to opt into layout refinements.
+  All 65 layouts support module attraction, shrink, jitter and final
+  separation. Multirings and circular dendrograms contract along arcs.
+  Original parameter positions, layout defaults and iteration limits are preserved.
+  See the layout gallery for scale, grouping and export-size considerations.
+
 # ggNetView 0.3.0
 
 ## Two-matrix and multi-matrix networks

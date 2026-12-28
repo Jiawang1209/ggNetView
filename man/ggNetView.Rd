@@ -116,7 +116,16 @@ ggNetView(
   layout.module = deprecated(),
   group.by = deprecated(),
   remove = deprecated(),
-  dropOthers = deprecated()
+  dropOthers = deprecated(),
+  module_strength = 0,
+  prevent_overlap = FALSE,
+  overlap_padding = 0.1,
+  overlap_span_mm = 180,
+  iterations = NULL,
+  gravity = 1,
+  scaling_ratio = 2,
+  linlog = FALSE,
+  strong_gravity = FALSE
 )
 }
 \arguments{
@@ -125,7 +134,7 @@ ggNetView(
 
 \item{layout}{Character string naming the layout, dispatched to the
 internal \verb{create_layout_<layout>()} function. Popular choices: \code{"gephi"},
-\code{"fr"}, \code{"kk"}, \code{"stress"}, \code{"circle"}, \code{"square"}, \code{"square2"},
+\code{"forceatlas2"}, \code{"pack"}, \code{"fr"}, \code{"kk"}, \code{"stress"}, \code{"circle"}, \code{"square"}, \code{"square2"},
 \code{"petal"}, \code{"petal2"}, \code{"heart_centered"}, \code{"diamond"}, \code{"star"},
 \code{"star_concentric"}, \code{"rectangle"}, \code{"rightiso_layers"}, \code{"WGCNA"},
 \code{"circlepack"}, \code{"bipartite_gephi_layout"}, \code{"tripartite_gephi_layout"},
@@ -145,7 +154,10 @@ Whether to place a node at the center of the layout.}
 Index of nodes to be emphasized or centered in the layout.}
 
 \item{shrink}{Numeric (default = 1).
-Shrinkage factor applied to the center points.}
+A factor below 1 contracts nodes towards their assigned module centre
+in layouts that use module placement. With ForceAtlas2 or positive
+\code{module_strength}, contraction follows attraction and precedes jitter
+and overlap prevention. A value of 1 skips contraction.}
 
 \item{inner_shrink}{Numeric (default = 1).
 Intra-module compactness factor for \code{layout = "WGCNA"} only.
@@ -173,11 +185,18 @@ arranged relative to each other:
 \item \code{"adjacent"}: modules are positioned close to each other, minimizing inter-module gaps.
 \item \code{"order"}: modules are distributed by order; required by the
 \verb{*partite*} and \code{multirings} layouts.
-}}
+}
+
+ForceAtlas2 keeps the computed position of each vertex and bypasses
+this assignment step. All edges attract using absolute weights (one
+for unweighted graphs) in either direction. The solver uses exact
+pairwise repulsion with quadratic time per iteration, adaptive speeds
+and optional group attraction. See Jacomy et al. (2014),
+\doi{10.1371/journal.pone.0098679}.}
 
 \item{group_by}{Character (default = \code{"Modularity"}).
 Node column used to group nodes into modules (drives module labels and
-top-N node labels). \code{"pie"} switches to the scatterpie rendering path,
+top-N node labels and optional module attraction). \code{"pie"} switches to the scatterpie rendering path,
 using numeric or logical node annotation columns as composition components and the
 existing ggraph layout backend. GO dendrograms and pie-builder outputs
 do not require modularity or degree columns.}
@@ -422,6 +441,49 @@ metadata and supplied node \code{id} values are preserved.}
 compatibility; see the \emph{Deprecated arguments} section for the new name
 of each one. Using them emits a deprecation warning and the value is
 forwarded to the new argument.}
+
+\item{module_strength}{Non-negative number, default 0. With ForceAtlas2,
+spring strength towards each moving, degree-plus-one weighted group
+centre. Existing force layouts refine their assigned coordinates while
+penalizing changes to edge vectors. Geometric layouts such as \code{pack},
+\code{grid} and \code{gephi} exchange existing positions. Separate module discs
+and blocks contract locally. Uses \code{group_by} and excludes \code{Others} and
+missing group labels. \code{multirings} contracts angular positions on
+each ring. Circular dendrograms group sibling leaves along their arcs,
+using \code{type} when the default \code{Modularity} column is absent.}
+
+\item{prevent_overlap}{Logical, default FALSE. Move colliding nodes apart
+after all other node adjustments. Force layouts with positive module
+attraction can reserve space for a crowded group before separating
+individual points. This can move nodes off exact rings
+or grid positions. The solver estimates circular footprints from plotted
+size and stroke and warns if it cannot attain the requested separation.
+It does not place labels or detect collisions between separate networks.
+Dendrograms retain their own size scale. Setting \code{module_strength}
+above zero or enabling \code{prevent_overlap} also activates leaf shrink
+and jitter there. Pie plots use a separate renderer without these controls.}
+
+\item{overlap_padding}{Non-negative extra edge-to-edge gap, in millimetres
+at the specified network span. Default 0.1.}
+
+\item{overlap_span_mm}{Positive estimated physical length in millimetres of
+the longer network axis, excluding plot margins and legends. Default 180.
+Set this per network. A smaller export, changed point shapes or later
+changes to plot scales may reintroduce overlap.}
+
+\item{iterations}{Positive integer iteration limit. NULL retains the
+engine default (1000 for \code{forceatlas2}). Also supported by \code{fr}, \code{fr1},
+\code{fr2}, \code{kk}, \code{stress} and the within-module FR step in \code{WGCNA}.}
+
+\item{gravity}{Non-negative ForceAtlas2 pull towards the origin. Default 1.}
+
+\item{scaling_ratio}{Positive ForceAtlas2 repulsion coefficient. Default 2.}
+
+\item{linlog}{Logical. Use logarithmic instead of linear edge attraction
+in ForceAtlas2. Default FALSE.}
+
+\item{strong_gravity}{Logical. Make ForceAtlas2 gravity proportional to
+distance from the origin. Default FALSE. Try \code{gravity = 0.025} with TRUE.}
 }
 \value{
 A ggplot object, or when \code{return_layout = TRUE}, a list with

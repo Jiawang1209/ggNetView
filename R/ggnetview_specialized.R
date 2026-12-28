@@ -3,7 +3,7 @@
 # supplying only missing fields on a copy of the graph.
 .ggnv_special_plot <- function(graph_obj, layout, node_alpha,
                                 edge_alpha, node_color_values,
-                                node_fill_values, return_layout) {
+                                node_fill_values, return_layout, adjust_tree = NULL) {
   ig <- tidygraph::as.igraph(graph_obj)
   nd <- as.data.frame(tidygraph::as_tibble(tidygraph::activate(graph_obj, nodes)))
   n <- igraph::vcount(ig)
@@ -25,6 +25,7 @@
     }
     graph_obj <- tidygraph::as_tbl_graph(ig)
     ly <- ggraph::create_layout(graph_obj, layout = "dendrogram", circular = TRUE)
+    if (!is.null(adjust_tree)) ly <- adjust_tree(ly, graph_obj)
     values <- node_color_values
     if (is.null(values)) {
       edge_sources <- unique(igraph::ends(ig, igraph::E(ig), names = FALSE)[, 1L])

@@ -6,7 +6,8 @@ create_layout_fr1 <- function(
     scale = TRUE,
     anchor_dist = 10,
     orientation = c("up","down","left","right"),
-    angle = 0
+    angle = 0,
+    iterations = NULL
 ){
 
 
@@ -28,7 +29,11 @@ create_layout_fr1 <- function(
   # as igraph object
   igraph_obj <- tidygraph::as.igraph(graph_obj)
 
-  if(nrow(node_df) <= 1000){
+  if (!is.null(iterations)) {
+    ly <- igraph::layout_with_fr(igraph_obj, niter = iterations) %>%
+      as.data.frame() %>%
+      purrr::set_names(c("x", "y"))
+  } else if(nrow(node_df) <= 1000){
     ly <- igraph::layout_with_fr(igraph_obj, niter = 1000) %>%
     as.data.frame() %>%
     purrr::set_names(c("x", "y"))
