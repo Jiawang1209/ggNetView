@@ -207,36 +207,57 @@ ggsave(filename = "Output/p1_pack.pdf", plot = p1_pack, height = 10, width = 10)
 
 ### ForceAtlas2 and automatic node spacing
 
-Use `layout = "forceatlas2"` to let edges influence where nodes sit. In ggNetView `r as.character(utils::packageVersion("ggNetView"))`, `"gephi"` still draws concentric rings and `"pack"` still fills a disk. All three plots use the same 1,951 nodes, 8,732 edges and module assignments.
+With `layout = "forceatlas2"`, connected nodes attract each other. This example uses the same 1,951 nodes, 8,732 edges and module assignments as the ring and disk layouts above.
 
-```{r forceatlas2, fig.width=10, fig.height=10, fig.alt="ForceAtlas2 layout of the microbial network with nodes colored by module and sized by degree"}
+The 15 main modules each have a distinct color. Edges within a module share its color, so you can follow the gray-blue links between groups. Gray nodes belong to smaller modules grouped under `Others`.
+
+```{r forceatlas2, fig.width=6, fig.height=6, dpi=240, fig.alt="ForceAtlas2 layout with nodes sized by degree, colored links within modules and gray-blue links between groups"}
+module_colors <- setNames(
+  c("#146AAA", "#F09621", "#00A18A", "#E64B5C", "#7952BC",
+    "#05A9D1", "#CC4780", "#5C973D", "#F36F3F", "#966043",
+    "#4D57A8", "#CA9231", "#06776D", "#A453AF", "#91B737", "#99ACBF"),
+  c(1:15, "Others")
+)
+
+# Give each edge a color group without changing the original graph.
+links <- igraph::as_edgelist(obj, names = FALSE)
+module <- as.character(igraph::V(obj)$Modularity)
+left <- module[links[, 1]]
+right <- module[links[, 2]]
+fa2_graph <- igraph::set_edge_attr(
+  obj, "link_group", value = ifelse(left == right, left, "between")
+)
+
 p_fa2 <- ggNetView(
-  graph_obj = obj,
+  graph_obj = fa2_graph,
   layout = "forceatlas2",
   seed = 1115,
   iterations = 800,
   strong_gravity = TRUE,
-  gravity = 0.025,
+  gravity = 0.08,
   group_by = "Modularity",
-  module_strength = 0.5,
-  shrink = 0.9,
+  module_strength = 1.25,
   node_fill = "Modularity",
-  node_size_range = c(0.67, 2.4),
+  node_fill_values = module_colors,
+  node_size_range = c(0.8, 2.2),
   node_color = "white",
-  node_stroke = 0.07,
-  edge_color = "#385875",
-  edge_width = 0.15,
-  edge_alpha = 0.2,
+  node_stroke = 0.12,
+  edge_color = "link_group",
+  edge_color_values = c(module_colors, between = "#465F7B"),
+  edge_width = 0.18,
+  edge_alpha = 0.21,
   prevent_overlap = TRUE,
-  overlap_padding = 0.15
-) + labs(title = NULL) + theme(legend.position = "none")
+  overlap_padding = 0.25
+) +
+  labs(title = NULL) +
+  theme(legend.position = "none", plot.margin = margin(0, 0, 0, 0))
 
 p_fa2
 ```
 
-`module_strength` draws members of an existing group together. The separation you see therefore reflects the supplied labels. To explore the network without that extra pull or contraction, use `module_strength = 0` and `shrink = 1`. See `?forceatlas2` for gravity, repulsion and LinLog settings.
+`module_strength = 1.25` pulls nodes toward the centers of their assigned modules. The visible separation therefore reflects the supplied labels. Try `0.5` for a looser arrangement or `0` to remove this extra pull. See `?forceatlas2` for gravity, repulsion and LinLog settings.
 
-You can also use `prevent_overlap = TRUE` with other layouts. After any jitter, ggNetView uses the panel dimensions, node sizes and strokes to separate nodes. Here the requested gap is 0.15 mm. Saving the same plot at a new size recalculates that spacing without repeating the simulation.
+You can also use `prevent_overlap = TRUE` with other layouts. After any jitter, ggNetView uses the panel dimensions, node sizes and strokes to separate nodes. Here the requested gap is 0.25 mm. Saving the same plot at a new size recalculates that spacing without repeating the simulation.
 
 ```{r export-forceatlas2}
 ggsave("Output/forceatlas2-small.pdf", p_fa2, width = 12, height = 12, units = "cm")
