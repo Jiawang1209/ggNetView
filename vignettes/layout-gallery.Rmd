@@ -19,9 +19,10 @@ knitr::opts_chunk$set(
 
 ## Overview
 
-`ggNetView` ships 60+ deterministic layouts. Every layout is selected
-by passing a single string to `ggNetView(layout = "...")`. The `seed`
-argument ensures identical node placement across runs.
+`ggNetView` offers 65 layouts. Select one with `ggNetView(layout = "...")`.
+Keep the `seed` fixed when comparing settings. If you enable automatic
+node spacing, also keep the output dimensions and point sizes fixed
+to reproduce the final positions.
 
 This vignette is a visual catalogue organised by family. All examples
 use the same graph object so differences come purely from the layout.

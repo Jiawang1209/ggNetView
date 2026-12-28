@@ -114,8 +114,30 @@ ggNetView(
 )
 ```
 
-Every layout in `ggNetView` uses a controllable `seed` so figures are
-bit-for-bit reproducible across runs.
+### Use ForceAtlas2 and export at different sizes
+
+Use `layout = "forceatlas2"` when edges should influence node positions.
+The `"gephi"` layout places nodes on concentric rings and `"pack"` fills
+a disk. Keep the same `seed` to compare settings on the same graph.
+
+```{r forceatlas2-export}
+p <- ggNetView(
+  graph_obj, layout = "forceatlas2", seed = 1,
+  module_strength = 0.5, shrink = 0.9,
+  node_size_range = c(1, 4), prevent_overlap = TRUE
+)
+
+for (side in c(12, 18)) {
+  path <- file.path(tempdir(), paste0("ppi-", side, "cm.pdf"))
+  ggplot2::ggsave(path, plot = p, width = side, height = side, units = "cm")
+}
+```
+
+This example uses the existing module labels to bring group members
+closer. Use `module_strength = 0` and `shrink = 1` to remove that influence.
+With `prevent_overlap = TRUE`, the plot adjusts spacing for each panel
+size without running the simulation again. See `?forceatlas2` and
+`vignette("layout-gallery", package = "ggNetView")` for more examples.
 
 ## 4. Next steps
 

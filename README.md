@@ -20,12 +20,13 @@ Run `citation("ggNetView")` in R for the reference and BibTeX entry.
 | Task | Examples |
 |----|----|
 | Build and inspect a network | [1. Plot a network](#example-1-building-and-plotting-a-network) · [Module outlines](#module-outlines) · [2. Extract a subgraph](#example-2-extracting-a-subgraph) |
+| Choose a layout and control spacing | [Rings and packed disks](#plot-the-network) · [ForceAtlas2 and automatic node spacing](#forceatlas2-and-automatic-node-spacing) · [Layout gallery](vignettes/layout-gallery.Rmd) |
 | Explore environmental associations | [3. Pearson correlations](#example-3-species-and-environmental-variables) · [4. Filter links](#example-4-filtering-links-and-changing-colors) · [5. Module correlations and Mantel tests](#example-5-modules-and-the-environment) |
 | Compare and analyze networks | [6. Compare groups](#example-6-comparing-networks-across-groups) · [7. Network topology](#example-7-network-topology-and-robustness) · [8. Zi-Pi roles](#example-8-zi-pi-node-roles) · [9. RMT threshold](#example-9-selecting-a-correlation-threshold) |
 
 ## Installation
 
-Use **R 4.2 or later** and a C++ toolchain for source installation. These examples use ggNetView 0.3.0. To install this exact checkout, run `R CMD INSTALL .` in the project directory after installing the [dependencies](DESCRIPTION), including `mascarade` (at least 0.3.2).
+Use **R 4.2 or later** and a C++ toolchain for source installation. These examples use ggNetView 0.4.0. To install this exact checkout, run `R CMD INSTALL .` in the project directory after installing the [dependencies](DESCRIPTION), including `mascarade` (at least 0.3.2).
 
 To install the latest version available on GitHub, run the following in R.
 
@@ -105,7 +106,7 @@ library(ggNetView)
 #>   Methods in Ecology and Evolution, 17, 3405–3417.
 #>   https://doi.org/10.1111/2041-210x.70446
 #>
-#> Version: 0.3.0
+#> Version: 0.4.0
 #>
 #>   Authors:     Yue Liu, Chao Wang
 #>   Maintainer:  Yue Liu <yueliu@iae.ac.cn>
@@ -269,6 +270,48 @@ dir.create("Output", recursive = TRUE, showWarnings = FALSE)
 ggsave(filename = "Output/p1.pdf", plot = p1, height = 10, width = 10)
 ggsave(filename = "Output/p1_pack.pdf", plot = p1_pack, height = 10, width = 10)
 ```
+
+### ForceAtlas2 and automatic node spacing
+
+Use `layout = "forceatlas2"` to let edges influence where nodes sit. In ggNetView 0.4.0, `"gephi"` still draws concentric rings and `"pack"` still fills a disk. All three plots use the same 1,951 nodes, 8,732 edges and module assignments.
+
+``` r
+p_fa2 <- ggNetView(
+  graph_obj = obj,
+  layout = "forceatlas2",
+  seed = 1115,
+  iterations = 800,
+  strong_gravity = TRUE,
+  gravity = 0.025,
+  group_by = "Modularity",
+  module_strength = 0.5,
+  shrink = 0.9,
+  node_fill = "Modularity",
+  node_size_range = c(0.67, 2.4),
+  node_color = "white",
+  node_stroke = 0.07,
+  edge_color = "#385875",
+  edge_width = 0.15,
+  edge_alpha = 0.2,
+  prevent_overlap = TRUE,
+  overlap_padding = 0.15
+) + labs(title = NULL) + theme(legend.position = "none")
+
+p_fa2
+```
+
+<img src="man/figures/README-forceatlas2-1.png" alt="ForceAtlas2 layout of the microbial network with nodes colored by module and sized by degree" width="100%" style="display: block; margin: auto;" />
+
+`module_strength` draws members of an existing group together. The separation you see therefore reflects the supplied labels. To explore the network without that extra pull or contraction, use `module_strength = 0` and `shrink = 1`. See `?forceatlas2` for gravity, repulsion and LinLog settings.
+
+You can also use `prevent_overlap = TRUE` with other layouts. After any jitter, ggNetView uses the panel dimensions, node sizes and strokes to separate nodes. Here the requested gap is 0.15 mm. Saving the same plot at a new size recalculates that spacing without repeating the simulation.
+
+``` r
+ggsave("Output/forceatlas2-small.pdf", p_fa2, width = 12, height = 12, units = "cm")
+ggsave("Output/forceatlas2-large.pdf", p_fa2, width = 18, height = 18, units = "cm")
+```
+
+Leave `overlap_span_mm` unset for automatic spacing. If the panel is too small, reduce `node_size_range` or enlarge the output. See `?ggNetView` for fixed coordinates and `return_layout`.
 
 ### Module outlines
 
@@ -1013,7 +1056,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base
 #>
 #> other attached packages:
-#> [1] future_1.70.0    ggNetView_0.3.0  ggnewscale_0.5.2 ggplot2_4.0.3
+#> [1] future_1.70.0    ggNetView_0.4.0  ggnewscale_0.5.2 ggplot2_4.0.3
 #>
 #> loaded via a namespace (and not attached):
 #>   [1] mnormt_2.1.2           deldir_2.0-4           gridExtra_2.3.1

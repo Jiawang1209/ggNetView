@@ -31,6 +31,18 @@
 #' assignments are unchanged. The `group_by = "pie"` renderer does not
 #' support ForceAtlas2, module attraction, iteration limits or node separation.
 #'
+#' @section Saving the same network at different sizes:
+#' With `prevent_overlap = TRUE` and the default `overlap_span_mm = NULL`,
+#' save the same plot object with [ggplot2::ggsave()] at each target size.
+#' ggNetView measures the space left for the network after margins, titles
+#' and legends. Resizing a window that redraws the plot also updates the
+#' spacing. Scaling an existing image keeps its original node positions.
+#'
+#' Automatic spacing uses a single Cartesian panel per plot. Separate
+#' plots in a [ggNetView_multi()] composition each use their own panel.
+#' To overlay a custom layer at the exact returned coordinates, use a
+#' numeric `overlap_span_mm` for a fixed layout.
+#'
 #' @section Column name or literal value:
 #' `node_fill`, `node_color`, `node_shape`, `node_size`, `edge_color`,
 #' `edge_width` and `edge_linetype` accept **either** the name of a column in
@@ -394,10 +406,17 @@
 #'           overlap_padding = 0.1)
 #'
 #' # Use the same controls with a force-directed layout.
-#' ggNetView(g, layout = "forceatlas2", iterations = 300, seed = 1115,
-#'           module_strength = 0.5, shrink = 0.9,
-#'           node_jitter = TRUE, node_jitter_sd = 0.02,
-#'           node_size_range = c(1, 5), prevent_overlap = TRUE)
+#' p <- ggNetView(g, layout = "forceatlas2", iterations = 300, seed = 1115,
+#'                module_strength = 0.5, shrink = 0.9,
+#'                node_jitter = TRUE, node_jitter_sd = 0.02,
+#'                node_size_range = c(1, 5), prevent_overlap = TRUE)
+#' p
+#'
+#' # Reuse p at two sizes. Only the final spacing depends on the panel.
+#' for (side in c(12, 18)) {
+#'   ggplot2::ggsave(tempfile(fileext = ".pdf"), plot = p,
+#'                   width = side, height = side, units = "cm")
+#' }
 #'
 #' \donttest{
 #' library(ggNetView)

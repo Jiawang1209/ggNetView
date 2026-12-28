@@ -1,16 +1,19 @@
-# ggNetView (development version)
+# ggNetView 0.4.0
+
+## ForceAtlas2 and node spacing
 
 * `ggNetView()` and `ggNetView_multi_link()` now support `layout = "forceatlas2"`
   with optional module attraction and LinLog mode. The existing `gephi`
   layout still produces concentric rings.
-* Set `module_strength` or `prevent_overlap` to opt into layout refinements.
-  All 65 layouts support module attraction, shrink, jitter and final
-  separation. Multirings and circular dendrograms contract along arcs.
-  Original parameter positions, layout defaults and iteration limits are preserved.
-  See the layout gallery for scale, grouping and export-size considerations.
+* All 65 layouts support module attraction, shrink, jitter and node
+  separation. Set `module_strength` to draw members of an existing group
+  together. Multirings and circular dendrograms contract along arcs.
+  Existing calls keep their argument order, layout defaults and iteration limits.
 * With `prevent_overlap = TRUE` each redraw now uses the physical panel
   size and the plotted node sizes. Reuse the same plot across window sizes
-  and `ggsave()` exports. Set a numeric `overlap_span_mm` for fixed coordinates.
+  and `ggsave()` exports. The default remains `prevent_overlap = FALSE`.
+  With automatic spacing, `return_layout = TRUE` supplies the coordinates
+  before drawing. Set a numeric `overlap_span_mm` for fixed coordinates.
 
 # ggNetView 0.3.0
 

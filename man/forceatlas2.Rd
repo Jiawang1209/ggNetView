@@ -23,6 +23,16 @@ Coordinates stay attached to the vertices that generated them.
 reassign these positions. Use the same \code{seed} when comparing settings.
 }
 
+\section{Choosing a layout}{
+
+Use \code{"forceatlas2"} to explore how edges connect groups, \code{"pack"} to
+fill a disk or \code{"gephi"} to display concentric rings. All three accept
+\code{module_strength}, \code{shrink}, \code{node_jitter} and \code{prevent_overlap}.
+Only ForceAtlas2 accepts non-default \code{gravity}, \code{strong_gravity},
+\code{scaling_ratio} and \code{linlog}. See \code{\link[=ggNetView]{ggNetView()}} for the other layouts
+that allow an explicit \code{iterations} limit.
+}
+
 \section{Choosing settings}{
 
 \itemize{

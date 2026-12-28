@@ -15,6 +15,14 @@
 #' `layout_module`, `center`, `idx`, `k_nn` and `push_others_delta` do not
 #' reassign these positions. Use the same `seed` when comparing settings.
 #'
+#' @section Choosing a layout:
+#' Use `"forceatlas2"` to explore how edges connect groups, `"pack"` to
+#' fill a disk or `"gephi"` to display concentric rings. All three accept
+#' `module_strength`, `shrink`, `node_jitter` and `prevent_overlap`.
+#' Only ForceAtlas2 accepts non-default `gravity`, `strong_gravity`,
+#' `scaling_ratio` and `linlog`. See [ggNetView()] for the other layouts
+#' that allow an explicit `iterations` limit.
+#'
 #' @section Choosing settings:
 #' * Start with `module_strength = 0` to inspect the network without a
 #'   pull towards known groups. Try `0.5` to bring members of each
