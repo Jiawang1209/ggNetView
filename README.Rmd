@@ -42,15 +42,32 @@ Run `citation("ggNetView")` in R for the reference and BibTeX entry.
 | Task | Examples |
 | --- | --- |
 | Build and inspect a network | [1. Plot a network](#example-1-building-and-plotting-a-network) · [Module outlines](#module-outlines) · [2. Extract a subgraph](#example-2-extracting-a-subgraph) |
-| Choose a layout and control spacing | [Rings and packed disks](#plot-the-network) · [ForceAtlas2 and automatic node spacing](#forceatlas2-and-automatic-node-spacing) · [Layout gallery](vignettes/layout-gallery.Rmd) |
+| Choose a layout and control spacing | [Rings and packed disks](#plot-the-network) · [ForceAtlas2 and automatic node spacing](#forceatlas2-and-automatic-node-spacing) · [WGCNA + order](#wgcna-with-ordered-modules) · [Layout gallery](vignettes/layout-gallery.Rmd) |
 | Explore environmental associations | [3. Pearson correlations](#example-3-species-and-environmental-variables) · [4. Filter links](#example-4-filtering-links-and-changing-colors) · [5. Module correlations and Mantel tests](#example-5-modules-and-the-environment) |
 | Compare and analyze networks | [6. Compare groups](#example-6-comparing-networks-across-groups) · [7. Network topology](#example-7-network-topology-and-robustness) · [8. Zi-Pi roles](#example-8-zi-pi-node-roles) · [9. RMT threshold](#example-9-selecting-a-correlation-threshold) |
 
 ## Installation
 
-Use **R 4.2 or later** and a C++ toolchain for source installation. These examples use ggNetView `r as.character(utils::packageVersion("ggNetView"))`. To install this exact checkout, run `R CMD INSTALL .` in the project directory after installing the [dependencies](DESCRIPTION), including `mascarade` (at least 0.3.2).
+Use **R 4.2 or later** and a C++ toolchain for source installation. These examples use ggNetView `r as.character(utils::packageVersion("ggNetView"))`. To install this exact checkout, run `R CMD INSTALL .` in the project directory after installing the [dependencies](DESCRIPTION).
 
-To install the latest version available on GitHub, run the following in R.
+To install the latest version from GitHub, choose **one** of the following commands in R.
+
+**With devtools**
+
+```r
+if (!requireNamespace(
+  "devtools",     # Check for the GitHub installer
+  quietly = TRUE  # Suppress package loading messages
+)) {
+  install.packages("devtools")  # Install it only if missing
+}
+devtools::install_github(
+  "Jiawang1209/ggNetView",  # GitHub owner and repository
+  upgrade = "never"         # Leave installed dependencies at their current versions
+)
+```
+
+**With remotes**
 
 ```r
 if (!requireNamespace(
@@ -85,7 +102,7 @@ new_pkgs <- setdiff(
 if (length(new_pkgs)) install.packages(new_pkgs)  # Install missing packages
 ```
 
-The following packages support optional analyses, vignettes and tests. This README uses `ragg` to render the three module heatmaps in Example 5.
+The following packages support optional analyses, vignettes and tests. This README uses `ragg` to render the module heatmaps in Example 5.
 
 ```r
 optional <- c(  # Packages for optional analyses, documentation and tests
@@ -103,7 +120,11 @@ if (length(missing_pkgs)) install.packages(missing_pkgs)  # Install missing pack
 
 ## Choosing a graph builder
 
-Arrange **features in rows** and **samples in columns**. Give each feature a unique ID across all matrices. Put these IDs in the first column of `node_annotation`.
+ggNetView exports **15** functions in the `build_graph_from_*` family. Choose one based on your input and whether you already have module assignments.
+
+### Feature matrices
+
+Arrange **features in rows** and **samples in columns**. Give each feature a unique ID across all matrices. If you supply `node_annotation`, put these IDs in its first column.
 
 | Input | Function | How modules are assigned |
 | --- | --- | --- |
@@ -114,7 +135,41 @@ Arrange **features in rows** and **samples in columns**. Give each feature a uni
 
 The two-matrix and multi-matrix builders default to Pearson correlations between matrices with both filters off. Set `edge_scope = "all"` to include within-matrix pairs. Set `r.threshold` for absolute correlation and `p.threshold` for adjusted p-values. The adjustment specified by `proc` applies to all unique pairs in scope before filtering.
 
-The builders support `"cor"`, `"WGCNA"`, `"Hmisc"`, `"SPARCC"` and `"SpiecEasi"`. SPIEC-EASI keeps nonzero model estimates and ignores `r.threshold`, `p.threshold` and `proc`. It returns no pairwise p-values. For multiple inputs, use `transfrom.method` to specify one transformation per matrix. Inspect `matrix_source` on nodes and `p_value` and `p_adjusted` on edges. See the [network construction guide](vignettes/correlation-networks.Rmd) for details.
+These four builders support `"cor"`, `"WGCNA"`, `"Hmisc"`, `"SPARCC"` and `"SpiecEasi"`. SPIEC-EASI keeps nonzero model estimates and ignores `r.threshold`, `p.threshold` and `proc`. It returns no pairwise p-values. For multiple inputs, use `transfrom.method` to specify one transformation per matrix. Inspect `matrix_source` on nodes and `p_value` and `p_adjusted` on edges. See [Example 1](#example-1-building-and-plotting-a-network) for a single matrix and the [network construction guide](vignettes/correlation-networks.Rmd) for multiple matrices.
+
+### Adjacency matrices and existing networks
+
+| Input | Function | When to use it |
+| --- | --- | --- |
+| One adjacency matrix | `build_graph_from_adj_mat()` | Detect communities from existing connections |
+| Adjacency matrix and module labels | `build_graph_from_adj_mat_module()` | Use the `Modularity` column of `node_annotation` |
+| Several adjacency matrices for the same features | `build_graph_from_consensus()` | Combine results from multiple inference methods |
+| Edge list | `build_graph_from_df()` | Detect communities from `from`, `to` and optional `weight` columns |
+| Edge list and module labels | `build_graph_from_module()` | Use the `Modularity` column of `node_annotation` |
+| Separate node and edge tables | `build_graph_from_node_edge()` | Keep every listed node, including isolated nodes |
+| An igraph object | `build_graph_from_igraph()` | Reuse vertex module labels or detect communities |
+
+For example, the bundled protein interaction data have separate tables for proteins and interactions. Keep all proteins in the node table, even those without an interaction.
+
+```{r node-edge-example}
+data(
+  "ppi_example",         # Protein annotations and interactions
+  package = "ggNetView"  # Load the bundled example before attaching the package
+)
+ppi_graph <- ggNetView::build_graph_from_node_edge(
+  node = ppi_example$annotation,  # Protein IDs and group labels
+  edge = ppi_example$ppi          # Interaction endpoints and weights
+)
+```
+
+### Specialized inputs and plots
+
+| Input | Function | When to use it |
+| --- | --- | --- |
+| WGCNA topological overlap (TOM) edges and modules | `build_graph_from_wgcna()` | Supply long-format edges and a module table with `ID` and `Module` |
+| STRING interaction file or data frame | `build_graph_from_stringdb()` | Build a protein interaction network from STRING scores |
+| GO enrichment results from clusterProfiler | `build_graph_from_enrichGO()` | Connect ontology categories to enriched GO terms |
+| Edge list and node composition data | `build_graph_from_pie()` | Prepare a network with pie charts as nodes |
 
 ## Example 1. Building and plotting a network
 
@@ -235,20 +290,24 @@ ggsave(
 )
 ```
 
-### ForceAtlas2 and automatic node spacing
+### Shared colors for ForceAtlas2 and WGCNA
 
-With `layout = "forceatlas2"`, connected nodes attract each other. This example uses the same 1,951 nodes, 8,732 edges and module assignments as the ring and disk layouts above.
+The next two layouts use the same 1,951 nodes, 8,732 edges and module assignments as the ring and disk layouts above. Run this block once to give each module the same color in both plots.
 
 The 15 main modules each have a distinct color. Edges within a module share its color, so you can follow the gray-blue links between groups. Gray nodes belong to smaller modules grouped under `Others`.
 
-```{r forceatlas2, fig.width=6, fig.height=6, dpi=240, fig.alt="ForceAtlas2 layout with nodes sized by degree, colored links within modules and gray-blue links between groups"}
+```{r module-colors}
 module_colors <- setNames(
   c(  # Colors for modules 1 to 15 and Others
-    "#146AAA", "#F09621", "#00A18A", "#E64B5C", "#7952BC",
-    "#05A9D1", "#CC4780", "#5C973D", "#F36F3F", "#966043",
-    "#4D57A8", "#CA9231", "#06776D", "#A453AF", "#91B737", "#99ACBF"
+    "#2367AB", "#EF8F20", "#009C8D", "#DB4662", "#785BB9",
+    "#28ACCE", "#BF509D", "#67A03D", "#F0693C", "#98664C",
+    "#464CA2", "#C49323", "#207764", "#8F458D", "#9EBF42", "#A3B3C3"
   ),
   c(1:15, "Others")  # Match the palette to the group names
+)
+link_colors <- c(
+  module_colors,       # Match edges within each group to its nodes
+  between = "#465F7B"  # Draw links between groups in gray-blue
 )
 
 # Give each edge a color group without changing the original graph.
@@ -259,7 +318,7 @@ links <- igraph::as_edgelist(
 module <- as.character(igraph::V(obj)$Modularity)  # Read the module IDs as text
 left <- module[links[, 1]]  # Group at the first endpoint of each edge
 right <- module[links[, 2]]  # Group at the second endpoint of each edge
-fa2_graph <- igraph::set_edge_attr(
+module_graph <- igraph::set_edge_attr(
   obj,              # Read the original network
   "link_group",     # Name the new edge attribute
   value = ifelse(   # Set one color group per edge
@@ -268,28 +327,31 @@ fa2_graph <- igraph::set_edge_attr(
     "between"       # Otherwise use the between-group color
   )
 )
+```
 
+### ForceAtlas2 and automatic node spacing
+
+In ForceAtlas2, connected nodes attract each other and all nodes repel each other. The [shared colors](#shared-colors-for-forceatlas2-and-wgcna) let you follow connections between the densely linked parts of each module.
+
+```{r forceatlas2, fig.width=6, fig.height=6, dpi=240, fig.alt="ForceAtlas2 layout with nodes sized by degree, colored links within modules and gray-blue links between groups"}
 p_fa2 <- ggNetView(
-  graph_obj = fa2_graph,              # Use the graph with edge color groups
+  graph_obj = module_graph,           # Use the graph with edge color groups
   layout = "forceatlas2",             # Position nodes using attraction and repulsion
-  seed = 1115,                        # Reproduce the initial node positions
+  seed = 28,                          # Reproduce the initial node positions
   iterations = 800,                   # Run 800 force updates
   strong_gravity = TRUE,              # Increase the pull with distance from the origin
-  gravity = 0.08,                     # Control the strength of the inward pull
+  gravity = 0.125,                    # Control the strength of the inward pull
   group_by = "Modularity",            # Group nodes by their module assignments
-  module_strength = 1.25,             # Pull nodes toward their module centers
+  module_strength = 0.25,             # Gently pull nodes toward their module centers
   node_fill = "Modularity",           # Color nodes by module
   node_fill_values = module_colors,   # Match colors to module IDs
-  node_size_range = c(0.8, 2.2),      # Map degree to this range of point sizes
+  node_size_range = c(0.75, 2.15),    # Map degree to this range of point sizes
   node_color = "white",               # Separate adjacent colors with white borders
-  node_stroke = 0.12,                 # Set the width of the node borders
+  node_stroke = 0.16,                 # Set the width of the node borders
   edge_color = "link_group",          # Color edges by the groups at their endpoints
-  edge_color_values = c(              # Choose colors for links within and across groups
-    module_colors,                    # Reuse the node colors within each group
-    between = "#465F7B"               # Draw links between groups in gray-blue
-  ),
-  edge_width = 0.18,                  # Set the line width for all edges
-  edge_alpha = 0.21,                  # Keep edges faint so nodes stand out
+  edge_color_values = link_colors,    # Use the shared edge palette
+  edge_width = 0.16,                  # Set the line width for all edges
+  edge_alpha = 0.16,                  # Keep edges faint so nodes stand out
   prevent_overlap = TRUE,             # Separate nodes when the plot is drawn
   overlap_padding = 0.25              # Leave a 0.25 mm gap between node borders
 ) +
@@ -302,7 +364,7 @@ p_fa2 <- ggNetView(
 p_fa2
 ```
 
-`module_strength = 1.25` pulls nodes toward the centers of their assigned modules. The visible separation therefore reflects the supplied labels. Try `0.5` for a looser arrangement or `0` to remove this extra pull. See `?forceatlas2` for gravity, repulsion and LinLog settings.
+`module_strength = 0.25` adds a gentle pull toward the center of each assigned module. Try `0.5` for tighter groups or `0` to let the layout ignore module labels. See `?forceatlas2` for gravity, repulsion and LinLog settings.
 
 You can also use `prevent_overlap = TRUE` with other layouts. After any jitter, ggNetView uses the panel dimensions, node sizes and strokes to separate nodes. Here the requested gap is 0.25 mm. Saving the same plot at a new size recalculates that spacing without repeating the simulation.
 
@@ -324,6 +386,42 @@ ggsave(
 ```
 
 Leave `overlap_span_mm` unset for automatic spacing. If the panel is too small, reduce `node_size_range` or enlarge the output. See `?ggNetView` for fixed coordinates and `return_layout`.
+
+### WGCNA with ordered modules
+
+Use `layout = "WGCNA"` to lay out each module independently and pack the modules into disks. Each disk has an area proportional to its node count. With `layout_module = "order"`, ggNetView places the largest modules first and `Others` last. The gray-blue edges show connections between disks, but they do not determine how close the disks are.
+
+This example reuses the [same graph and colors](#shared-colors-for-forceatlas2-and-wgcna). You can use this layout with a graph built from a feature matrix, even without a WGCNA results file.
+
+```{r wgcna-order, fig.width=6, fig.height=6, dpi=240, fig.alt="WGCNA layout with modules packed by size, gray-blue edges between modules and smaller modules grouped in gray"}
+p_wgcna <- ggNetView(
+  graph_obj = module_graph,           # Reuse the network from the ForceAtlas2 plot
+  layout = "WGCNA",                   # Lay out each module in its own disk
+  layout_module = "order",            # Match nodes to disks in module size order
+  group_by = "Modularity",            # Use the existing module assignments
+  seed = 1115,                        # Reproduce the layout inside each disk
+  inner_shrink = 0.95,                # Leave a little space around each group
+  angle = 38,                         # Rotate the packed disks by 38 degrees
+  node_fill = "Modularity",           # Color nodes by module
+  node_fill_values = module_colors,   # Keep module colors consistent across plots
+  node_size_range = c(0.75, 2.15),    # Use the same degree scale as ForceAtlas2
+  node_color = "white",               # Separate neighboring nodes with white borders
+  node_stroke = 0.16,                 # Set the width of the node borders
+  edge_color = "link_group",          # Distinguish links within and between modules
+  edge_color_values = link_colors,    # Use the shared edge palette
+  edge_width = 0.16,                  # Set the line width for all edges
+  edge_alpha = 0.13,                  # Soften the edges inside dense disks
+  prevent_overlap = TRUE,             # Separate nodes when the plot is drawn
+  overlap_padding = 0.32              # Leave a 0.32 mm gap between node borders
+) +
+  labs(title = NULL) +                # Omit the automatic title
+  theme(
+    legend.position = "none",         # Hide the legend for this dense network
+    plot.margin = margin(0, 0, 0, 0)  # Remove the outer plot margins
+  )
+
+p_wgcna
+```
 
 ### Module outlines
 
@@ -630,11 +728,11 @@ p_sub2 <- ggNetView(
 p_sub2
 ```
 
-The next three plots use `module_strength = 0.5` to bring nodes closer to their own module centers. Then `module_outline_method = "mascarade"` estimates all module boundaries together. These settings affect only the plot.
+Both plots use `module_strength = 0.5` to bring nodes closer to their own module centers. Then `module_outline_method = "mascarade"` estimates all module boundaries together. These settings affect only the plot.
 
-`res` correlates each module's first principal component (eigengene) with each environmental variable. `res2` runs Mantel tests and displays the results with both straight and curved links. By default, each Mantel test compares distances based on all features in one module with distances for one environmental variable. Both `res[[3]]` and `res2[[3]]` contain the full results before significance filtering.
+`res[[1]]` shows correlations between module eigengenes (first principal components) and environmental variables with straight links. `res2[[2]]` shows Mantel test results with curved links. By default, each Mantel test compares distances based on all features in one module with distances for one environmental variable. Both `res[[3]]` and `res2[[3]]` contain the full results before significance filtering.
 
-```{r module-heatmaps, message=FALSE, fig.width=15, fig.height=15, dpi=72, dev="ragg_png", fig.alt=c("Environmental correlations with module eigengenes", "Module Mantel tests with straight links", "Module Mantel tests with curved links")}
+```{r module-heatmaps, message=FALSE, fig.width=15, fig.height=15, dpi=72, dev="ragg_png", fig.alt=c("Environmental correlations with module eigengenes", "Module Mantel tests with curved links")}
 # Correlations with module eigengenes
 res <- ggnetview_modularity_heatmaps(
   graph_obj = graph_obj,                # Use the network built above
@@ -721,8 +819,7 @@ res2 <- ggnetview_modularity_heatmaps(
   module_label = FALSE                  # Leave room for the environmental links
 )
 
-res2[[1]]  # Show Mantel results with straight links
-res2[[2]]  # Show the same tests with curved links
+res2[[2]]  # Show Mantel results with curved links
 ```
 
 ## Example 6. Comparing networks across groups
