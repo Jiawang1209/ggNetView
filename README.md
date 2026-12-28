@@ -31,8 +31,16 @@ Use **R 4.2 or later** and a C++ toolchain for source installation. These exampl
 To install the latest version available on GitHub, run the following in R.
 
 ``` r
-if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
-remotes::install_github("Jiawang1209/ggNetView", upgrade = "never")
+if (!requireNamespace(
+  "remotes",      # Check for the GitHub installer
+  quietly = TRUE  # Suppress package loading messages
+)) {
+  install.packages("remotes")  # Install it only if missing
+}
+remotes::install_github(
+  "Jiawang1209/ggNetView",  # GitHub owner and repository
+  upgrade = "never"         # Leave installed dependencies at their current versions
+)
 ```
 
 <details>
@@ -45,24 +53,32 @@ Install dependencies separately or add optional tools
 To prepare an R library in advance, install any missing dependencies from CRAN. If WGCNA reports missing Bioconductor dependencies, install `impute` and `preprocessCore` with BiocManager first.
 
 ``` r
-cran_pkgs <- c(
+cran_pkgs <- c(  # Required CRAN packages
   "dplyr", "FNN", "future", "future.apply", "ggforce", "ggnewscale",
   "ggplot2", "ggraph", "ggrepel", "huge", "igraph", "lifecycle", "magrittr",
   "mascarade", "MASS", "Matrix", "patchwork", "progressr", "psych", "purrr",
   "Rcpp", "RcppArmadillo", "readr", "rlang", "scales", "scatterpie",
   "stringr", "tibble", "tidygraph", "tidyr", "vegan", "WGCNA"
 )
-new_pkgs <- setdiff(cran_pkgs, rownames(installed.packages()))
-if (length(new_pkgs)) install.packages(new_pkgs)
+new_pkgs <- setdiff(
+  cran_pkgs,                      # Required packages
+  rownames(installed.packages())  # Exclude packages already installed
+)
+if (length(new_pkgs)) install.packages(new_pkgs)  # Install missing packages
 ```
 
-The following packages support optional analyses, vignettes and tests.
+The following packages support optional analyses, vignettes and tests. This README uses `ragg` to render the three module heatmaps in Example 5.
 
 ``` r
-optional <- c("boot", "devtools", "dynamicTreeCut", "Hmisc", "influential", "qgraph",
-              "RobustRankAggreg", "knitr", "rmarkdown", "testthat")
-missing_pkgs <- setdiff(optional, rownames(installed.packages()))
-if (length(missing_pkgs)) install.packages(missing_pkgs)
+optional <- c(  # Packages for optional analyses, documentation and tests
+  "boot", "devtools", "dynamicTreeCut", "Hmisc", "influential", "qgraph",
+  "RobustRankAggreg", "knitr", "ragg", "rmarkdown", "testthat"
+)
+missing_pkgs <- setdiff(
+  optional,                       # Optional packages
+  rownames(installed.packages())  # Exclude packages already installed
+)
+if (length(missing_pkgs)) install.packages(missing_pkgs)  # Install missing packages
 ```
 
 </details>
@@ -87,9 +103,9 @@ The builders support `"cor"`, `"WGCNA"`, `"Hmisc"`, `"SPARCC"` and `"SpiecEasi"`
 ### Load the packages
 
 ``` r
-library(ggplot2)
-library(ggnewscale)
-library(ggNetView)
+library(ggplot2)     # Plot and export the figures
+library(ggnewscale)  # Use separate color scales for different layers
+library(ggNetView)   # Load the network functions and datasets
 #>
 #>                                                ░██               ░██
 #>                                                ░██
@@ -123,8 +139,8 @@ library(ggNetView)
 The three abundance tables show raw counts, rarefied counts and relative abundance after rarefaction. The graph uses `otu_rare_relative`.
 
 ``` r
-data("otu_tab")  # raw feature counts
-otu_tab[1:5, 1:5]
+data("otu_tab")    # Raw feature counts
+otu_tab[1:5, 1:5]  # Preview the first five rows and columns
 #>        KO1  KO2  KO3  KO4  KO5
 #> ASV_1 1113 1968  816 1372 1062
 #> ASV_2 1922 1227 2355 2218 2885
@@ -134,8 +150,8 @@ otu_tab[1:5, 1:5]
 ```
 
 ``` r
-data("otu_rare")  # rarefied counts
-otu_rare[1:5, 1:5]
+data("otu_rare")    # Counts after rarefaction
+otu_rare[1:5, 1:5]  # Preview the first five rows and columns
 #>        KO1  KO2  KO3  KO4  KO5
 #> ASV_1  992 1636  604 1084  806
 #> ASV_2 1725 1018 1814 1743 2196
@@ -145,8 +161,8 @@ otu_rare[1:5, 1:5]
 ```
 
 ``` r
-data("otu_rare_relative")  # relative abundance after rarefaction
-otu_rare_relative[1:5, 1:5]
+data("otu_rare_relative")    # Relative abundances after rarefaction
+otu_rare_relative[1:5, 1:5]  # Preview the first five rows and columns
 #>              KO1        KO2        KO3        KO4        KO5
 #> ASV_1 0.03306667 0.05453333 0.02013333 0.03613333 0.02686667
 #> ASV_2 0.05750000 0.03393333 0.06046667 0.05810000 0.07320000
@@ -158,8 +174,8 @@ otu_rare_relative[1:5, 1:5]
 The first column of `tax_tab`, `OTUID`, matches the row names of the abundance table.
 
 ``` r
-data("tax_tab")
-tax_tab[1:5, 1:5]
+data("tax_tab")    # Taxonomy keyed by feature ID
+tax_tab[1:5, 1:5]  # Preview the first five rows and columns
 #> # A tibble: 5 × 5
 #>   OTUID  Kingdom  Phylum          Class          Order
 #>   <chr>  <chr>    <chr>           <chr>          <chr>
@@ -176,14 +192,14 @@ Keep pairs with an absolute Pearson correlation of at least 0.7 and a Benjamini�
 
 ``` r
 obj <- build_graph_from_mat(
-  mat = otu_rare_relative,
-  transfrom.method = "none",
-  method = "WGCNA",
-  cor.method = "pearson",
-  proc = "BH",
-  r.threshold = 0.7,
-  p.threshold = 0.05,
-  node_annotation = tax_tab  # feature IDs in the first column
+  mat = otu_rare_relative,    # Features in rows, samples in columns
+  transfrom.method = "none",  # Use the relative abundances as supplied
+  method = "WGCNA",           # Compute correlations with WGCNA
+  cor.method = "pearson",     # Use Pearson correlations
+  proc = "BH",                # Control the false discovery rate with BH
+  r.threshold = 0.7,          # Minimum absolute correlation for an edge
+  p.threshold = 0.05,         # Require an adjusted p-value below 0.05
+  node_annotation = tax_tab   # Match feature IDs in the first taxonomy column
 )
 
 obj
@@ -223,17 +239,17 @@ Both plots use `layout_module = "adjacent"` to keep nodes from the same module c
 
 ``` r
 p1 <- ggNetView(
-  graph_obj = obj,
-  layout = "gephi",
-  layout_module = "adjacent",
-  group_by = "Modularity",       # define groups
-  node_fill = "Modularity",      # color nodes by group
-  node_size_range = c(1, 5),
-  center = FALSE,                # allow a random starting position
-  node_jitter = FALSE,           # keep nodes on the rings
-  shrink = 0.9,
-  edge_alpha = 0.2,
-  edge_color = "#d9d9d9"
+  graph_obj = obj,             # Use the graph built from relative abundances
+  layout = "gephi",            # Arrange positions on concentric rings
+  layout_module = "adjacent",  # Place nodes from the same module together
+  group_by = "Modularity",     # Group nodes by their module assignments
+  node_fill = "Modularity",    # Color nodes by module
+  node_size_range = c(1, 5),   # Map degree to this range of point sizes
+  center = FALSE,              # Allow a random starting position
+  node_jitter = FALSE,         # Keep positions free of random offsets
+  shrink = 0.9,                # Keep 90% of the within-module spread
+  edge_alpha = 0.2,            # Keep edges faint so nodes stand out
+  edge_color = "#d9d9d9"       # Draw the edges in light gray
 )
 
 p1
@@ -245,17 +261,17 @@ Change only `layout` to `"pack"` to arrange the same nodes in a compact disk. Th
 
 ``` r
 p1_pack <- ggNetView(
-  graph_obj = obj,
-  layout = "pack",
-  layout_module = "adjacent",
-  group_by = "Modularity",
-  node_fill = "Modularity",
-  node_size_range = c(1, 5),
-  center = FALSE,
-  node_jitter = FALSE,
-  shrink = 0.9,
-  edge_alpha = 0.2,
-  edge_color = "#d9d9d9"
+  graph_obj = obj,             # Use the graph built from relative abundances
+  layout = "pack",             # Fill a disk with node positions
+  layout_module = "adjacent",  # Place nodes from the same module together
+  group_by = "Modularity",     # Group nodes by their module assignments
+  node_fill = "Modularity",    # Color nodes by module
+  node_size_range = c(1, 5),   # Map degree to this range of point sizes
+  center = FALSE,              # Allow a random starting position
+  node_jitter = FALSE,         # Keep positions free of random offsets
+  shrink = 0.9,                # Keep 90% of the within-module spread
+  edge_alpha = 0.2,            # Keep edges faint so nodes stand out
+  edge_color = "#d9d9d9"       # Draw the edges in light gray
 )
 
 p1_pack
@@ -266,9 +282,23 @@ p1_pack
 Save the two plots as separate PDFs in the `Output` directory.
 
 ``` r
-dir.create("Output", recursive = TRUE, showWarnings = FALSE)
-ggsave(filename = "Output/p1.pdf", plot = p1, height = 10, width = 10)
-ggsave(filename = "Output/p1_pack.pdf", plot = p1_pack, height = 10, width = 10)
+dir.create(
+  "Output",             # Folder for the exported figures
+  recursive = TRUE,     # Create missing parent directories
+  showWarnings = FALSE  # Stay quiet if the directory already exists
+)
+ggsave(
+  filename = "Output/p1.pdf",  # Save the plot as a PDF
+  plot = p1,                   # Export the ring layout
+  height = 10,                 # Page height in inches
+  width = 10                   # Page width in inches
+)
+ggsave(
+  filename = "Output/p1_pack.pdf",  # Save the plot as a PDF
+  plot = p1_pack,                   # Export the packed disk
+  height = 10,                      # Page height in inches
+  width = 10                        # Page width in inches
+)
 ```
 
 ### ForceAtlas2 and automatic node spacing
@@ -279,44 +309,61 @@ The 15 main modules each have a distinct color. Edges within a module share its 
 
 ``` r
 module_colors <- setNames(
-  c("#146AAA", "#F09621", "#00A18A", "#E64B5C", "#7952BC",
+  c(  # Colors for modules 1 to 15 and Others
+    "#146AAA", "#F09621", "#00A18A", "#E64B5C", "#7952BC",
     "#05A9D1", "#CC4780", "#5C973D", "#F36F3F", "#966043",
-    "#4D57A8", "#CA9231", "#06776D", "#A453AF", "#91B737", "#99ACBF"),
-  c(1:15, "Others")
+    "#4D57A8", "#CA9231", "#06776D", "#A453AF", "#91B737", "#99ACBF"
+  ),
+  c(1:15, "Others")  # Match the palette to the group names
 )
 
 # Give each edge a color group without changing the original graph.
-links <- igraph::as_edgelist(obj, names = FALSE)
-module <- as.character(igraph::V(obj)$Modularity)
-left <- module[links[, 1]]
-right <- module[links[, 2]]
+links <- igraph::as_edgelist(
+  obj,           # Read the original network
+  names = FALSE  # Return numeric vertex indices
+)
+module <- as.character(igraph::V(obj)$Modularity)  # Read the module IDs as text
+left <- module[links[, 1]]  # Group at the first endpoint of each edge
+right <- module[links[, 2]]  # Group at the second endpoint of each edge
 fa2_graph <- igraph::set_edge_attr(
-  obj, "link_group", value = ifelse(left == right, left, "between")
+  obj,              # Read the original network
+  "link_group",     # Name the new edge attribute
+  value = ifelse(   # Set one color group per edge
+    left == right,  # Check whether the endpoint groups match
+    left,           # Use the shared group ID if they match
+    "between"       # Otherwise use the between-group color
+  )
 )
 
 p_fa2 <- ggNetView(
-  graph_obj = fa2_graph,
-  layout = "forceatlas2",
-  seed = 1115,
-  iterations = 800,
-  strong_gravity = TRUE,
-  gravity = 0.08,
-  group_by = "Modularity",
-  module_strength = 1.25,
-  node_fill = "Modularity",
-  node_fill_values = module_colors,
-  node_size_range = c(0.8, 2.2),
-  node_color = "white",
-  node_stroke = 0.12,
-  edge_color = "link_group",
-  edge_color_values = c(module_colors, between = "#465F7B"),
-  edge_width = 0.18,
-  edge_alpha = 0.21,
-  prevent_overlap = TRUE,
-  overlap_padding = 0.25
+  graph_obj = fa2_graph,              # Use the graph with edge color groups
+  layout = "forceatlas2",             # Position nodes using attraction and repulsion
+  seed = 1115,                        # Reproduce the initial node positions
+  iterations = 800,                   # Run 800 force updates
+  strong_gravity = TRUE,              # Increase the pull with distance from the origin
+  gravity = 0.08,                     # Control the strength of the inward pull
+  group_by = "Modularity",            # Group nodes by their module assignments
+  module_strength = 1.25,             # Pull nodes toward their module centers
+  node_fill = "Modularity",           # Color nodes by module
+  node_fill_values = module_colors,   # Match colors to module IDs
+  node_size_range = c(0.8, 2.2),      # Map degree to this range of point sizes
+  node_color = "white",               # Separate adjacent colors with white borders
+  node_stroke = 0.12,                 # Set the width of the node borders
+  edge_color = "link_group",          # Color edges by the groups at their endpoints
+  edge_color_values = c(              # Choose colors for links within and across groups
+    module_colors,                    # Reuse the node colors within each group
+    between = "#465F7B"               # Draw links between groups in gray-blue
+  ),
+  edge_width = 0.18,                  # Set the line width for all edges
+  edge_alpha = 0.21,                  # Keep edges faint so nodes stand out
+  prevent_overlap = TRUE,             # Separate nodes when the plot is drawn
+  overlap_padding = 0.25              # Leave a 0.25 mm gap between node borders
 ) +
-  labs(title = NULL) +
-  theme(legend.position = "none", plot.margin = margin(0, 0, 0, 0))
+  labs(title = NULL) +                # Omit the automatic title
+  theme(
+    legend.position = "none",         # Hide the legend for this dense network
+    plot.margin = margin(0, 0, 0, 0)  # Remove the outer plot margins
+  )
 
 p_fa2
 ```
@@ -328,8 +375,20 @@ p_fa2
 You can also use `prevent_overlap = TRUE` with other layouts. After any jitter, ggNetView uses the panel dimensions, node sizes and strokes to separate nodes. Here the requested gap is 0.25 mm. Saving the same plot at a new size recalculates that spacing without repeating the simulation.
 
 ``` r
-ggsave("Output/forceatlas2-small.pdf", p_fa2, width = 12, height = 12, units = "cm")
-ggsave("Output/forceatlas2-large.pdf", p_fa2, width = 18, height = 18, units = "cm")
+ggsave(
+  filename = "Output/forceatlas2-small.pdf",  # Save the plot as a PDF
+  plot = p_fa2,                              # Export the same ForceAtlas2 plot
+  height = 12,                               # Set the page height
+  width = 12,                                # Set the page width
+  units = "cm"                               # Interpret both dimensions in centimeters
+)
+ggsave(
+  filename = "Output/forceatlas2-large.pdf",  # Save the plot as a PDF
+  plot = p_fa2,                              # Export the same ForceAtlas2 plot
+  height = 18,                               # Set the page height
+  width = 18,                                # Set the page width
+  units = "cm"                               # Interpret both dimensions in centimeters
+)
 ```
 
 Leave `overlap_span_mm` unset for automatic spacing. If the panel is too small, reduce `node_size_range` or enlarge the output. See `?ggNetView` for fixed coordinates and `return_layout`.
@@ -340,20 +399,20 @@ Leave `overlap_span_mm` unset for automatic spacing. If the panel is too small, 
 
 ``` r
 p2 <- ggNetView(
-  graph_obj = obj,
-  layout = "gephi",
-  layout_module = "adjacent",
-  group_by = "Modularity",
-  node_fill = "Modularity",
-  node_size_range = c(1, 5),
-  center = FALSE,
-  node_jitter = TRUE,
-  node_jitter_sd = 0.15,
-  edge_color = "corr_direction",  # distinguish positive and negative links
-  shrink = 0.9,
-  edge_alpha = 0.2,
-  module_outline = TRUE,         # spline by default
-  module_label = TRUE
+  graph_obj = obj,                # Use the graph built from relative abundances
+  layout = "gephi",               # Arrange positions on concentric rings
+  layout_module = "adjacent",     # Place nodes from the same module together
+  group_by = "Modularity",        # Group nodes by their module assignments
+  node_fill = "Modularity",       # Color nodes by module
+  node_size_range = c(1, 5),      # Map degree to this range of point sizes
+  center = FALSE,                 # Allow a random starting position
+  node_jitter = TRUE,             # Add small random offsets to node positions
+  node_jitter_sd = 0.15,          # Set the standard deviation of the offsets
+  edge_color = "corr_direction",  # Color edges by correlation sign
+  shrink = 0.9,                   # Keep 90% of the within-module spread
+  edge_alpha = 0.2,               # Keep edges faint so nodes stand out
+  module_outline = TRUE,          # Draw a boundary around each main module
+  module_label = TRUE             # Show the module names
 )
 
 p2
@@ -362,7 +421,12 @@ p2
 <img src="man/figures/README-unnamed-chunk-9-1.png" alt="Labeled modules with spline boundaries and edges colored by correlation sign" width="100%" style="display: block; margin: auto;" />
 
 ``` r
-ggsave(filename = "Output/p2.pdf", plot = p2, height = 15, width = 15)
+ggsave(
+  filename = "Output/p2.pdf",  # Save the plot as a PDF
+  plot = p2,                   # Export the module outlines
+  height = 15,                 # Page height in inches
+  width = 15                   # Page width in inches
+)
 ```
 
 | `module_outline_method` | Boundary | Tuning |
@@ -375,14 +439,14 @@ ggsave(filename = "Output/p2.pdf", plot = p2, height = 15, width = 15)
 
 ``` r
 ggNetView(
-  graph_obj = obj,
-  layout = "gephi",
-  layout_module = "adjacent",
-  module_outline = TRUE,
-  module_outline_method = "mascarade",
-  module_outline_expand = 1.1,
-  module_outline_linetype = 2,  # dashed lines
-  module_outline_width = 1.25
+  graph_obj = obj,                      # Use the graph built from relative abundances
+  layout = "gephi",                     # Arrange positions on concentric rings
+  layout_module = "adjacent",           # Place nodes from the same module together
+  module_outline = TRUE,                # Draw a boundary around each main module
+  module_outline_method = "mascarade",  # Estimate boundaries for all modules together
+  module_outline_expand = 1.1,          # Expand each boundary by 10%
+  module_outline_linetype = 2,          # Use dashed boundaries
+  module_outline_width = 1.25           # Set the width of the module boundaries
 )
 ```
 
@@ -396,21 +460,21 @@ Keep the module labels and boundaries while mapping the node fill to `Phylum`.
 
 ``` r
 p3 <- ggNetView(
-  graph_obj = obj,
-  layout = "gephi",
-  layout_module = "adjacent",
-  group_by = "Modularity",
-  node_fill = "Phylum",
-  node_size_range = c(1, 5),
-  center = FALSE,
-  node_jitter = TRUE,
-  node_jitter_sd = 0.15,
-  edge_color = "corr_direction",
-  shrink = 0.9,
-  edge_alpha = 0.2,
-  module_outline = TRUE,
-  module_outline_method = "spline",
-  module_label = TRUE
+  graph_obj = obj,                   # Use the graph built from relative abundances
+  layout = "gephi",                  # Arrange positions on concentric rings
+  layout_module = "adjacent",        # Place nodes from the same module together
+  group_by = "Modularity",           # Group nodes by their module assignments
+  node_fill = "Phylum",              # Color nodes by phylum
+  node_size_range = c(1, 5),         # Map degree to this range of point sizes
+  center = FALSE,                    # Allow a random starting position
+  node_jitter = TRUE,                # Add small random offsets to node positions
+  node_jitter_sd = 0.15,             # Set the standard deviation of the offsets
+  edge_color = "corr_direction",     # Color edges by correlation sign
+  shrink = 0.9,                      # Keep 90% of the within-module spread
+  edge_alpha = 0.2,                  # Keep edges faint so nodes stand out
+  module_outline = TRUE,             # Draw a boundary around each main module
+  module_outline_method = "spline",  # Fit a smooth curve to each module
+  module_label = TRUE                # Show the module names
 )
 
 p3
@@ -419,29 +483,34 @@ p3
 <img src="man/figures/README-unnamed-chunk-10-1.png" alt="Nodes filled by phylum within labeled modules" width="100%" style="display: block; margin: auto;" />
 
 ``` r
-ggsave(filename = "Output/p3.pdf", plot = p3, height = 15, width = 15)
+ggsave(
+  filename = "Output/p3.pdf",  # Save the plot as a PDF
+  plot = p3,                   # Export the phylum fills
+  height = 15,                 # Page height in inches
+  width = 15                   # Page width in inches
+)
 ```
 
 Map both the fill and the border of each node to `Phylum`.
 
 ``` r
 p4 <- ggNetView(
-  graph_obj = obj,
-  layout = "gephi",
-  layout_module = "adjacent",
-  group_by = "Modularity",
-  node_fill = "Phylum",
-  node_color = "Phylum",
-  node_size_range = c(1, 5),
-  center = FALSE,
-  node_jitter = TRUE,
-  node_jitter_sd = 0.15,
-  edge_color = "corr_direction",
-  shrink = 0.9,
-  edge_alpha = 0.2,
-  module_outline = TRUE,
-  module_outline_method = "spline",
-  module_label = TRUE
+  graph_obj = obj,                   # Use the graph built from relative abundances
+  layout = "gephi",                  # Arrange positions on concentric rings
+  layout_module = "adjacent",        # Place nodes from the same module together
+  group_by = "Modularity",           # Group nodes by their module assignments
+  node_fill = "Phylum",              # Color nodes by phylum
+  node_color = "Phylum",             # Match the border to the phylum
+  node_size_range = c(1, 5),         # Map degree to this range of point sizes
+  center = FALSE,                    # Allow a random starting position
+  node_jitter = TRUE,                # Add small random offsets to node positions
+  node_jitter_sd = 0.15,             # Set the standard deviation of the offsets
+  edge_color = "corr_direction",     # Color edges by correlation sign
+  shrink = 0.9,                      # Keep 90% of the within-module spread
+  edge_alpha = 0.2,                  # Keep edges faint so nodes stand out
+  module_outline = TRUE,             # Draw a boundary around each main module
+  module_outline_method = "spline",  # Fit a smooth curve to each module
+  module_label = TRUE                # Show the module names
 )
 
 p4
@@ -450,7 +519,12 @@ p4
 <img src="man/figures/README-unnamed-chunk-11-1.png" alt="Node fills and borders colored by phylum" width="100%" style="display: block; margin: auto;" />
 
 ``` r
-ggsave(filename = "Output/p4.pdf", plot = p4, height = 15, width = 15)
+ggsave(
+  filename = "Output/p4.pdf",  # Save the plot as a PDF
+  plot = p4,                   # Export the phylum fills and borders
+  height = 15,                 # Page height in inches
+  width = 15                   # Page width in inches
+)
 ```
 
 ### Label high-degree nodes
@@ -459,22 +533,22 @@ Use `node_label = "top1"` to label one node with the highest degree in each grou
 
 ``` r
 p5 <- ggNetView(
-  graph_obj = obj,
-  layout = "gephi",
-  layout_module = "adjacent",
-  group_by = "Modularity",
-  node_fill = "Modularity",
-  node_size_range = c(1, 5),
-  center = FALSE,
-  node_jitter = TRUE,
-  node_jitter_sd = 0.15,
-  edge_color = "corr_direction",
-  shrink = 0.9,
-  edge_alpha = 0.2,
-  module_outline = TRUE,
-  module_outline_method = "spline",
-  module_label = TRUE,
-  node_label = "top1"
+  graph_obj = obj,                   # Use the graph built from relative abundances
+  layout = "gephi",                  # Arrange positions on concentric rings
+  layout_module = "adjacent",        # Place nodes from the same module together
+  group_by = "Modularity",           # Group nodes by their module assignments
+  node_fill = "Modularity",          # Color nodes by module
+  node_size_range = c(1, 5),         # Map degree to this range of point sizes
+  center = FALSE,                    # Allow a random starting position
+  node_jitter = TRUE,                # Add small random offsets to node positions
+  node_jitter_sd = 0.15,             # Set the standard deviation of the offsets
+  edge_color = "corr_direction",     # Color edges by correlation sign
+  shrink = 0.9,                      # Keep 90% of the within-module spread
+  edge_alpha = 0.2,                  # Keep edges faint so nodes stand out
+  module_outline = TRUE,             # Draw a boundary around each main module
+  module_outline_method = "spline",  # Fit a smooth curve to each module
+  module_label = TRUE,               # Show the module names
+  node_label = "top1"                # Label the highest-degree node in each module
 )
 
 p5
@@ -483,7 +557,12 @@ p5
 <img src="man/figures/README-unnamed-chunk-12-1.png" alt="Module labels and one highest-degree node label per group" width="100%" style="display: block; margin: auto;" />
 
 ``` r
-ggsave(filename = "Output/p5.pdf", plot = p5, height = 15, width = 15)
+ggsave(
+  filename = "Output/p5.pdf",  # Save the plot as a PDF
+  plot = p5,                   # Export the labeled network
+  height = 15,                 # Page height in inches
+  width = 15                   # Page width in inches
+)
 ```
 
 ## Example 2. Extracting a subgraph
@@ -492,8 +571,8 @@ Select module `"1"` from `obj` in Example 1 and inspect the components returned 
 
 ``` r
 Sub_module_1 <- get_subgraph(
-  graph_obj = obj,
-  select_module = "1"
+  graph_obj = obj,     # Use the graph built from relative abundances
+  select_module = "1"  # Extract the nodes and edges of module 1
 )
 #>    Module Number
 #> 1       1    357
@@ -513,7 +592,7 @@ Sub_module_1 <- get_subgraph(
 #> 15     11     34
 #> 16 Others    311
 
-names(Sub_module_1)
+names(Sub_module_1)  # Inspect the components of the extracted subgraph
 #> [1] "sub_graph_all"    "stat_module"      "sub_graph_select"
 ```
 
@@ -522,30 +601,39 @@ names(Sub_module_1)
 Use `gglink_heatmaps()` to link eight species variables to four groups of environmental variables. These two tables have samples in rows. This example uses Pearson correlations and displays the first plot with straight links.
 
 ``` r
-data("Envdf_4st")
-data("Spedf")  # samples in rows and species in columns
+data("Envdf_4st")  # Environmental measurements for the species table
+data("Spedf")      # Samples in rows and species in columns
 ```
 
 ``` r
 out1 <- gglink_heatmaps(
-  env = Envdf_4st,
-  spec = Spedf,
-  env_select = list(Env01 = 1:14,
-                    Env02 = 15:28,
-                    Env03 = 29:42,
-                    Env04 = 43:56),
-  spec_select = list(Spec01 = 1:8),
-  relation_method = "correlation",
-  spec_layout = "circle_outline",
-  cor.method = "pearson",
-  cor.use = "pairwise",
-  HeatmapLabelOrient = 45,
-  r = 6,
-  distance = 1,
-  orientation = c("top_right", "bottom_right", "top_left", "bottom_left")
+  env = Envdf_4st,                  # Environmental measurements by sample
+  spec = Spedf,                     # Species measurements by sample
+  env_select = list(                # Assign columns to heatmap panels
+    Env01 = 1:14,                   # Upper-right panel
+    Env02 = 15:28,                  # Lower-right panel
+    Env03 = 29:42,                  # Upper-left panel
+    Env04 = 43:56                   # Lower-left panel
+  ),
+  spec_select = list(               # Choose the species to plot at the center
+    Spec01 = 1:8                    # Use the first eight species columns
+  ),
+  relation_method = "correlation",  # Correlate species with each variable
+  spec_layout = "circle_outline",   # Arrange the species on a circle
+  cor.method = "pearson",           # Use Pearson correlations
+  cor.use = "pairwise",             # Use complete observations for each pair
+  HeatmapLabelOrient = 45,          # Rotate column labels by 45 degrees
+  r = 6,                            # Set the radius of the species circle
+  distance = 1,                     # Gap between the network and heatmaps
+  orientation = c(                  # Place panels in the order of env_select
+    "top_right",                    # Position of Env01
+    "bottom_right",                 # Position of Env02
+    "top_left",                     # Position of Env03
+    "bottom_left"                   # Position of Env04
+  )
 )
 
-out1[[1]]
+out1[[1]]  # Show straight links
 ```
 
 <img src="man/figures/README-unnamed-chunk-15-1.png" alt="Pearson correlations between species and four groups of environmental variables" width="100%" style="display: block; margin: auto;" />
@@ -556,29 +644,39 @@ Reuse `Envdf_4st` and `Spedf` from Example 3. Keep links with p-values at or bel
 
 ``` r
 out2 <- gglink_heatmaps(
-  env = Envdf_4st,
-  spec = Spedf,
-  env_select = list(Env01 = 1:14,
-                    Env03 = 29:40,
-                    Env04 = 43:50),
-  spec_select = list(Spec01 = 1:8),
-  relation_method = "correlation",
-  spec_layout = "circle_outline",
-  cor.method = "pearson",
-  cor.use = "pairwise",
-  drop_nonsig = TRUE,   # keep links with p <= 0.05
-  HeatmapColorBar = list(c("#2166ac", "#b2182b"),
-                         c("#1b7837", "#762a83"),
-                         c("#4393c3", "#d6604d")),
-  HeatmapPointFill = "#8c6bb1",
-  CorePointFill = "#225ea8",
-  HeatmapLabelOrient = 45,
-  r = 6,
-  distance = 1,
-  orientation = c("top_right", "top_left", "bottom_left")
+  env = Envdf_4st,                  # Environmental measurements by sample
+  spec = Spedf,                     # Species measurements by sample
+  env_select = list(                # Assign columns to heatmap panels
+    Env01 = 1:14,                   # Upper-right panel
+    Env03 = 29:40,                  # Upper-left panel
+    Env04 = 43:50                   # Lower-left panel
+  ),
+  spec_select = list(               # Choose the species to plot at the center
+    Spec01 = 1:8                    # Use the first eight species columns
+  ),
+  relation_method = "correlation",  # Correlate species with each variable
+  spec_layout = "circle_outline",   # Arrange the species on a circle
+  cor.method = "pearson",           # Use Pearson correlations
+  cor.use = "pairwise",             # Use complete observations for each pair
+  drop_nonsig = TRUE,               # Show only links with p <= 0.05
+  HeatmapColorBar = list(           # Low and high colors in panel order
+    c("#2166ac", "#b2182b"),        # Color range for Env01
+    c("#1b7837", "#762a83"),        # Color range for Env03
+    c("#4393c3", "#d6604d")         # Color range for Env04
+  ),
+  HeatmapPointFill = "#8c6bb1",     # Color link endpoints on the heatmaps
+  CorePointFill = "#225ea8",        # Color the central species nodes
+  HeatmapLabelOrient = 45,          # Rotate column labels by 45 degrees
+  r = 6,                            # Set the radius of the species circle
+  distance = 1,                     # Gap between the network and heatmaps
+  orientation = c(                  # Place panels in the order of env_select
+    "top_right",                    # Position of Env01
+    "top_left",                     # Position of Env03
+    "bottom_left"                   # Position of Env04
+  )
 )
 
-out2[[2]]
+out2[[2]]  # Show curved links
 ```
 
 <img src="man/figures/README-unnamed-chunk-16-1.png" alt="Curved links for significant correlations with three environmental groups" width="100%" style="display: block; margin: auto;" />
@@ -587,24 +685,22 @@ out2[[2]]
 
 Build a network with a 0.75 correlation cutoff. The first two plots compare `center = TRUE` and `center = FALSE`. With adjacent placement, this changes where the first module starts.
 
-The next plots relate modules to environmental variables. The first analysis uses correlations with each module’s first principal component (eigengene). The second selects the abundance option and displays Mantel tests with both straight and curved links. By default, each test compares distances based on all features in one module with distances for one environmental variable. In each result, `[[3]]` contains the full statistics before display filtering.
-
 ``` r
-data("otu_rare_relative")
-data("tax_tab")
-data("Envdf_4st_2")
+data("otu_rare_relative")  # Relative abundances after rarefaction
+data("tax_tab")            # Taxonomy keyed by feature ID
+data("Envdf_4st_2")        # Environmental measurements for the network samples
 
 graph_obj <- build_graph_from_mat(
-  mat = otu_rare_relative,
-  transfrom.method = "none",
-  node_annotation = tax_tab,
-  p.threshold = 0.05,
-  r.threshold = 0.75,
-  method = "WGCNA",
-  proc = "BH",
-  module.method = "Fast_greedy",
-  top_modules = 15,
-  seed = 1115
+  mat = otu_rare_relative,        # Features in rows, samples in columns
+  transfrom.method = "none",      # Use the relative abundances as supplied
+  node_annotation = tax_tab,      # Match feature IDs in the first taxonomy column
+  p.threshold = 0.05,             # Require an adjusted p-value below 0.05
+  r.threshold = 0.75,             # Minimum absolute correlation for an edge
+  method = "WGCNA",               # Compute correlations with WGCNA
+  proc = "BH",                    # Control the false discovery rate with BH
+  module.method = "Fast_greedy",  # Detect modules by greedy modularity optimization
+  top_modules = 15,               # Keep the 15 largest modules distinct
+  seed = 1115                     # Make module detection reproducible
 )
 
 graph_obj
@@ -639,12 +735,12 @@ graph_obj
 
 # Start near the center.
 p_sub <- ggNetView(
-  graph_obj = graph_obj,
-  layout = "gephi",
-  center = TRUE,
-  layout_module = "adjacent",
-  group_by = "Modularity",
-  node_fill = "Modularity"
+  graph_obj = graph_obj,       # Use the network built above
+  layout = "gephi",            # Arrange positions on concentric rings
+  center = TRUE,               # Start the first module near the center
+  layout_module = "adjacent",  # Place nodes from the same module together
+  group_by = "Modularity",     # Group nodes by their module assignments
+  node_fill = "Modularity"     # Color nodes by module
 )
 
 p_sub
@@ -656,12 +752,12 @@ p_sub
 
 # Allow a different starting position.
 p_sub2 <- ggNetView(
-  graph_obj = graph_obj,
-  layout = "gephi",
-  center = FALSE,
-  layout_module = "adjacent",
-  group_by = "Modularity",
-  node_fill = "Modularity"
+  graph_obj = graph_obj,       # Use the network built above
+  layout = "gephi",            # Arrange positions on concentric rings
+  center = FALSE,              # Allow a random starting position
+  layout_module = "adjacent",  # Place nodes from the same module together
+  group_by = "Modularity",     # Group nodes by their module assignments
+  node_fill = "Modularity"     # Color nodes by module
 )
 
 p_sub2
@@ -669,123 +765,146 @@ p_sub2
 
 <img src="man/figures/README-unnamed-chunk-17-2.png" alt="Network with a random starting position" width="100%" style="display: block; margin: auto;" />
 
-``` r
+The next three plots use `module_strength = 0.5` to bring nodes closer to their own module centers. Then `module_outline_method = "mascarade"` estimates all module boundaries together. These settings affect only the plot.
 
+`res` correlates each module’s first principal component (eigengene) with each environmental variable. `res2` runs Mantel tests and displays the results with both straight and curved links. By default, each Mantel test compares distances based on all features in one module with distances for one environmental variable. Both `res[[3]]` and `res2[[3]]` contain the full results before significance filtering.
+
+``` r
 # Correlations with module eigengenes
 res <- ggnetview_modularity_heatmaps(
-  graph_obj,
-  Envdf_4st_2,
-  otu_rare_relative,
-  env_select = list(Env01 = 1:14,
-                    Env02 = 15:28,
-                    Env03 = 29:42,
-                    Env04 = 43:56),
-  drop_nonsig = TRUE,
-  r = 35,
-  distance = 5,
-  HeatmapLabelOrient = 45,
-  shrink = 0.65,
-  module_index = "eigengene",  # first principal component
-  relation_method = "correlation",
-  HeatmapColorBar = list(
-    c("#2166ac", "#b2182b"),
-    c("#1b7837", "#762a83"),
-    c("#4393c3", "#d6604d"),
-    c("#92c5de", "#f4a582")
+  graph_obj = graph_obj,                # Use the network built above
+  env = Envdf_4st_2,                    # Environmental measurements by sample
+  otu_mat = otu_rare_relative,          # Feature abundances for the same samples
+  env_select = list(                    # Assign columns to heatmap panels
+    Env01 = 1:14,                       # Upper-right panel
+    Env02 = 15:28,                      # Lower-right panel
+    Env03 = 29:42,                      # Upper-left panel
+    Env04 = 43:56                       # Lower-left panel
   ),
-  layout = "gephi",
-  layout_module = "adjacent",
-  node_jitter = TRUE,
-  module_outline = TRUE,
-  module_outline_method = "spline",
-  HeatmapScale = 1.5,
-  network_outline = TRUE,
-  module_label = FALSE
+  drop_nonsig = TRUE,                   # Show only links with p <= 0.05
+  r = 35,                               # Set the radius of the central network
+  distance = 5,                         # Gap between the network and heatmaps
+  HeatmapLabelOrient = 45,              # Rotate column labels by 45 degrees
+  HeatmapLabelSize = 4,                 # Keep long variable names inside the figure
+  module_index = "eigengene",           # Use each module's first principal component
+  relation_method = "correlation",      # Correlate eigengenes with each variable
+  HeatmapColorBar = list(               # Low and high colors in panel order
+    c("#2166ac", "#b2182b"),            # Color range for Env01
+    c("#1b7837", "#762a83"),            # Color range for Env02
+    c("#4393c3", "#d6604d"),            # Color range for Env03
+    c("#92c5de", "#f4a582")             # Color range for Env04
+  ),
+  layout = "gephi",                     # Arrange positions on concentric rings
+  layout_module = "adjacent",           # Place nodes from the same module together
+  k_nn = 12,                            # Check 12 neighbors during adjacent placement
+  module_strength = 0.5,                # Bring nodes closer to their module centers
+  shrink = 0.65,                        # Keep 65% of the within-module spread
+  node_jitter = TRUE,                   # Add small random offsets to node positions
+  node_jitter_sd = 0.1,                 # Set the standard deviation of the offsets
+  node_size = 2,                        # Use small points in densely packed groups
+  node_stroke = 0.25,                   # Set the width of the node borders
+  module_outline = TRUE,                # Draw a boundary around each main module
+  module_outline_method = "mascarade",  # Estimate boundaries for all modules together
+  module_outline_expand = 1,            # Leave the joint boundaries unscaled
+  module_outline_width = 0.65,          # Set the width of the module boundaries
+  HeatmapScale = 1.5,                   # Scale the heatmap layout by 1.5
+  network_outline = TRUE,               # Draw a circle around the entire network
+  module_label = FALSE                  # Leave room for the environmental links
 )
 
-res[[1]]
+res[[1]]  # Show correlations with straight links
 ```
 
-<img src="man/figures/README-unnamed-chunk-17-3.png" alt="Environmental correlations with module eigengenes" width="100%" style="display: block; margin: auto;" />
+<img src="man/figures/README-module-heatmaps-1.png" alt="Environmental correlations with module eigengenes" width="100%" style="display: block; margin: auto;" />
 
 ``` r
 
 # Mantel tests with module abundance
 res2 <- ggnetview_modularity_heatmaps(
-  graph_obj,
-  Envdf_4st_2,
-  otu_rare_relative,
-  env_select = list(Env01 = 1:14,
-                    Env02 = 15:28,
-                    Env03 = 29:42,
-                    Env04 = 43:56),
-  drop_nonsig = TRUE,
-  r = 35,
-  distance = 5,
-  HeatmapLabelOrient = 45,
-  shrink = 0.65,
-  module_index = "abundance",
-  relation_method = "mantel",
-  HeatmapColorBar = list(
-    c("#2166ac", "#b2182b"),
-    c("#1b7837", "#762a83"),
-    c("#4393c3", "#d6604d"),
-    c("#92c5de", "#f4a582")
+  graph_obj = graph_obj,                # Use the network built above
+  env = Envdf_4st_2,                    # Environmental measurements by sample
+  otu_mat = otu_rare_relative,          # Feature abundances for the same samples
+  env_select = list(                    # Assign columns to heatmap panels
+    Env01 = 1:14,                       # Upper-right panel
+    Env02 = 15:28,                      # Lower-right panel
+    Env03 = 29:42,                      # Upper-left panel
+    Env04 = 43:56                       # Lower-left panel
   ),
-  layout = "gephi",
-  layout_module = "adjacent",
-  node_jitter = TRUE,
-  module_outline = TRUE,
-  module_outline_method = "spline",
-  HeatmapScale = 1.5,
-  network_outline = TRUE,
-  module_label = FALSE
+  drop_nonsig = TRUE,                   # Show only links with p <= 0.05
+  r = 35,                               # Set the radius of the central network
+  distance = 5,                         # Gap between the network and heatmaps
+  HeatmapLabelOrient = 45,              # Rotate column labels by 45 degrees
+  HeatmapLabelSize = 4,                 # Keep long variable names inside the figure
+  module_index = "abundance",           # Use totals for the module summary
+  relation_method = "mantel",           # Compare distances using all module features
+  HeatmapColorBar = list(               # Low and high colors in panel order
+    c("#2166ac", "#b2182b"),            # Color range for Env01
+    c("#1b7837", "#762a83"),            # Color range for Env02
+    c("#4393c3", "#d6604d"),            # Color range for Env03
+    c("#92c5de", "#f4a582")             # Color range for Env04
+  ),
+  layout = "gephi",                     # Arrange positions on concentric rings
+  layout_module = "adjacent",           # Place nodes from the same module together
+  k_nn = 12,                            # Check 12 neighbors during adjacent placement
+  module_strength = 0.5,                # Bring nodes closer to their module centers
+  shrink = 0.65,                        # Keep 65% of the within-module spread
+  node_jitter = TRUE,                   # Add small random offsets to node positions
+  node_jitter_sd = 0.1,                 # Set the standard deviation of the offsets
+  node_size = 2,                        # Use small points in densely packed groups
+  node_stroke = 0.25,                   # Set the width of the node borders
+  module_outline = TRUE,                # Draw a boundary around each main module
+  module_outline_method = "mascarade",  # Estimate boundaries for all modules together
+  module_outline_expand = 1,            # Leave the joint boundaries unscaled
+  module_outline_width = 0.65,          # Set the width of the module boundaries
+  HeatmapScale = 1.5,                   # Scale the heatmap layout by 1.5
+  network_outline = TRUE,               # Draw a circle around the entire network
+  module_label = FALSE                  # Leave room for the environmental links
 )
 
-res2[[1]]
+res2[[1]]  # Show Mantel results with straight links
 ```
 
-<img src="man/figures/README-unnamed-chunk-17-4.png" alt="Module abundance Mantel tests with straight links" width="100%" style="display: block; margin: auto;" />
+<img src="man/figures/README-module-heatmaps-2.png" alt="Module Mantel tests with straight links" width="100%" style="display: block; margin: auto;" />
 
 ``` r
-res2[[2]]
+res2[[2]]  # Show the same tests with curved links
 ```
 
-<img src="man/figures/README-unnamed-chunk-17-5.png" alt="Module abundance Mantel tests with curved links" width="100%" style="display: block; margin: auto;" />
+<img src="man/figures/README-module-heatmaps-3.png" alt="Module Mantel tests with curved links" width="100%" style="display: block; margin: auto;" />
 
 ## Example 6. Comparing networks across groups
 
 `ggNetView_multi_link()` uses `otu_sample` to split the samples from Example 1 into groups. It builds a network for each group and arranges the networks around a circle. The first call preserves their relative sizes. Inspect `out1$info` for module overlap across groups.
 
 ``` r
-data("otu_sample")
+data("otu_sample")  # Sample IDs and their group assignments
 
 out1 <- ggNetView_multi_link(
-  mat              = otu_rare_relative,
-  group_info       = otu_sample,
-  transfrom.method = "none",
-  r.threshold      = 0.7,
-  p.threshold      = 0.05,
-  method           = "WGCNA",
-  cor.method       = "pearson",
-  proc             = "BH",
-  module.method    = "Fast_greedy",
-  layout_module    = "adjacent",
-  center           = TRUE,
-  top_modules      = 15,
-  layout           = "gephi",
-  shrink           = 0.5,
-  scale_groups     = FALSE,
-  node_jitter      = TRUE,
-  node_jitter_sd   = 0.3,
-  anchor_dist      = 30,
-  group_label_offset = 4,  # leave room above each unscaled group
-  seed             = 1115,
-  orientation      = "up",
-  angle            = 0
+  mat = otu_rare_relative,        # Features in rows, samples in columns
+  group_info = otu_sample,        # Match each sample to its network group
+  transfrom.method = "none",      # Use the relative abundances as supplied
+  r.threshold = 0.7,              # Minimum absolute correlation for an edge
+  p.threshold = 0.05,             # Require an adjusted p-value below 0.05
+  method = "WGCNA",               # Compute correlations with WGCNA
+  cor.method = "pearson",         # Use Pearson correlations
+  proc = "BH",                    # Control the false discovery rate with BH
+  module.method = "Fast_greedy",  # Detect modules by greedy modularity optimization
+  layout_module = "adjacent",     # Place nodes from the same module together
+  center = TRUE,                  # Start the first module near the center
+  top_modules = 15,               # Keep the 15 largest modules distinct
+  layout = "gephi",               # Arrange positions on concentric rings
+  shrink = 0.5,                   # Keep 50% of the within-module spread
+  scale_groups = FALSE,           # Preserve relative network sizes
+  node_jitter = TRUE,             # Add small random offsets to node positions
+  node_jitter_sd = 0.3,           # Set the standard deviation of the offsets
+  anchor_dist = 30,               # Set the radius of the circle of group centers
+  group_label_offset = 4,         # Leave room for labels above each group
+  seed = 1115,                    # Make the group layouts reproducible
+  orientation = "up",             # Orient the layout upward
+  angle = 0                       # Apply no additional rotation
 )
 
-p1 <- out1[["p"]]
+p1 <- out1[["p"]]  # Extract the plot at the original group scales
 p1
 ```
 
@@ -793,7 +912,7 @@ p1
 
 ``` r
 
-out1$info
+out1$info  # Inspect module overlap across groups
 #> # A tibble: 18 × 11
 #>    modA   modB   overlap sizeA sizeB overlap_coef  pvalue   FDR Group    GroupA GroupB
 #>    <chr>  <chr>    <int> <int> <int>        <dbl>   <dbl> <dbl> <chr>    <chr>  <chr>
@@ -821,30 +940,30 @@ Set `scale_groups = TRUE` to put the groups on a common scale. The smaller ancho
 
 ``` r
 out2 <- ggNetView_multi_link(
-  mat              = otu_rare_relative,
-  group_info       = otu_sample,
-  transfrom.method = "none",
-  r.threshold      = 0.7,
-  p.threshold      = 0.05,
-  method           = "WGCNA",
-  cor.method       = "pearson",
-  proc             = "BH",
-  module.method    = "Fast_greedy",
-  layout_module    = "adjacent",
-  center           = TRUE,
-  top_modules      = 15,
-  layout           = "gephi",
-  shrink           = 0.5,
-  scale_groups     = TRUE,
-  node_jitter      = TRUE,
-  node_jitter_sd   = 0.01,
-  anchor_dist      = 1,
-  seed             = 1115,
-  orientation      = "up",
-  angle            = 0
+  mat = otu_rare_relative,        # Features in rows, samples in columns
+  group_info = otu_sample,        # Match each sample to its network group
+  transfrom.method = "none",      # Use the relative abundances as supplied
+  r.threshold = 0.7,              # Minimum absolute correlation for an edge
+  p.threshold = 0.05,             # Require an adjusted p-value below 0.05
+  method = "WGCNA",               # Compute correlations with WGCNA
+  cor.method = "pearson",         # Use Pearson correlations
+  proc = "BH",                    # Control the false discovery rate with BH
+  module.method = "Fast_greedy",  # Detect modules by greedy modularity optimization
+  layout_module = "adjacent",     # Place nodes from the same module together
+  center = TRUE,                  # Start the first module near the center
+  top_modules = 15,               # Keep the 15 largest modules distinct
+  layout = "gephi",               # Arrange positions on concentric rings
+  shrink = 0.5,                   # Keep 50% of the within-module spread
+  scale_groups = TRUE,            # Normalize the networks to a common scale
+  node_jitter = TRUE,             # Add small random offsets to node positions
+  node_jitter_sd = 0.01,          # Set the standard deviation of the offsets
+  anchor_dist = 1,                # Set the radius of the circle of group centers
+  seed = 1115,                    # Make the group layouts reproducible
+  orientation = "up",             # Orient the layout upward
+  angle = 0                       # Apply no additional rotation
 )
 
-p2 <- out2[["p"]]
+p2 <- out2[["p"]]  # Extract the plot at the common scale
 p2
 ```
 
@@ -856,15 +975,15 @@ This network uses a Bonferroni correction. Pass the same abundance matrix, thres
 
 ``` r
 graph_obj <- build_graph_from_mat(
-  mat              = otu_rare_relative,
-  transfrom.method = "none",
-  method           = "WGCNA",
-  proc             = "bonferroni",
-  r.threshold      = 0.7,
-  p.threshold      = 0.05,
-  node_annotation  = tax_tab,
-  top_modules      = 15,
-  seed             = 1115
+  mat = otu_rare_relative,    # Features in rows, samples in columns
+  transfrom.method = "none",  # Use the relative abundances as supplied
+  method = "WGCNA",           # Compute correlations with WGCNA
+  proc = "bonferroni",        # Adjust p-values with Bonferroni correction
+  r.threshold = 0.7,          # Minimum absolute correlation for an edge
+  p.threshold = 0.05,         # Require an adjusted p-value below 0.05
+  node_annotation = tax_tab,  # Match feature IDs in the first taxonomy column
+  top_modules = 15,           # Keep the 15 largest modules distinct
+  seed = 1115                 # Make module detection reproducible
 )
 
 graph_obj
@@ -898,14 +1017,14 @@ graph_obj
 #> # ℹ 921 more rows
 
 topology_with_mat <- get_network_topology(
-  graph_obj        = graph_obj,
-  mat              = otu_rare_relative,
-  transfrom.method = "none",
-  method           = "WGCNA",
-  proc             = "bonferroni",
-  r.threshold      = 0.7,
-  p.threshold      = 0.05,
-  bootstrap        = 100
+  graph_obj = graph_obj,      # Use the network built above
+  mat = otu_rare_relative,    # Features in rows, samples in columns
+  transfrom.method = "none",  # Use the relative abundances as supplied
+  method = "WGCNA",           # Compute correlations with WGCNA
+  proc = "bonferroni",        # Adjust p-values with Bonferroni correction
+  r.threshold = 0.7,          # Match the cutoff used to build the graph
+  p.threshold = 0.05,         # Require an adjusted p-value below 0.05
+  bootstrap = 100             # Run 100 robustness and random-network trials
 )
 
 topology_with_mat
@@ -974,47 +1093,47 @@ topology_with_mat
 Return to `obj` from Example 1. The within-module degree z-score (Zi) and participation coefficient (Pi) separate peripheral nodes, connectors, module hubs and network hubs. The role counts show why the upper-right quadrant is empty for this dataset.
 
 ``` r
-nodes_bulk <- get_graph_nodes(obj)
-adj_mat    <- get_graph_adjacency(obj)
+nodes_bulk <- get_graph_nodes(obj)      # Get the original node attributes
+adj_mat    <- get_graph_adjacency(obj)  # Read the corresponding adjacency matrix
 
 role_palette <- c(
-  "Peripherals"  = "#377eb8",
-  "Connectors"   = "#4daf4a",
-  "Module hubs"  = "#e41a1c",
-  "Network hubs" = "#ff7f00"
+  "Peripherals" = "#377eb8",  # Low Zi and low Pi
+  "Connectors" = "#4daf4a",   # Low Zi and high Pi
+  "Module hubs" = "#e41a1c",  # High Zi and low Pi
+  "Network hubs" = "#ff7f00"  # High Zi and high Pi
 )
 
 zp <- ggnetview_zipi(
-  nodes_bulk     = nodes_bulk,
-  z_bulk_mat     = adj_mat,
-  modularity_col = "Modularity",
-  degree_col     = "Degree",
-  zi_threshold   = 2.5,
-  pi_threshold   = 0.62,
-  na.rm          = FALSE,
-  point_colors   = role_palette,
-  bg_colors      = c(
-    "Peripherals"  = "#f0f0f0",
-    "Connectors"   = "#d9f0d3",
-    "Module hubs"  = "#fde0dd",
-    "Network hubs" = "#fee8c8"
+  nodes_bulk = nodes_bulk,        # Node table with IDs, modules and degrees
+  z_bulk_mat = adj_mat,           # Treat nonzero entries as edges
+  modularity_col = "Modularity",  # Column containing module assignments
+  degree_col = "Degree",          # Validate degrees in the node table
+  zi_threshold = 2.5,             # Within-module degree cutoff for hubs
+  pi_threshold = 0.62,            # Participation cutoff for cross-module roles
+  na.rm = FALSE,                  # Keep nodes with undefined Zi or Pi
+  point_colors = role_palette,    # Color points by their assigned roles
+  bg_colors = c(                  # Shade the four role regions
+    "Peripherals" = "#f0f0f0",    # Low Zi and low Pi
+    "Connectors" = "#d9f0d3",     # Low Zi and high Pi
+    "Module hubs" = "#fde0dd",    # High Zi and low Pi
+    "Network hubs" = "#fee8c8"    # High Zi and high Pi
   ),
-  label_colors   = role_palette,
-  label_size     = 5,
-  bg_alpha       = 0.35
+  label_colors = role_palette,    # Match role labels to their point colors
+  label_size = 5,                 # Set the size of the four role labels
+  bg_alpha = 0.35                 # Control the opacity of the shaded regions
 )
 
-class(zp)
+class(zp)  # Check the result type
 #> [1] "list"
 
-names(zp)
+names(zp)            # Locate the data and plot components
 #> [1] "data" "plot"
-table(zp$data$type)
+table(zp$data$type)  # Count nodes assigned to each role
 #>
 #>  Peripherals   Connectors  Module hubs Network hubs
 #>         1901            8           42            0
 
-zp$plot
+zp$plot  # Display the four node roles
 ```
 
 <img src="man/figures/README-unnamed-chunk-21-1.png" alt="Node roles classified by within-module degree and participation coefficient" width="100%" style="display: block; margin: auto;" />
@@ -1027,24 +1146,24 @@ Use `out$chosen_threshold` as a candidate for `r.threshold` in `build_graph_from
 
 ``` r
 out <- ggNetView_RMT(
-  mat              = otu_rare_relative,
-  transfrom.method = "none",
-  method           = "WGCNA",
-  cor.method       = "pearson",
-  unfold.method    = "gaussian",
-  bandwidth        = "nrd0",
-  nr.fit.points    = 20,
-  discard.outliers = TRUE,
-  discard.zeros    = TRUE,
-  min.mat.dim      = 40,
-  max.ev.spacing   = 3,
-  save_plots       = FALSE,
-  out_dir          = "RMT_plots",
-  verbose          = TRUE,
-  seed             = 1115
+  mat = otu_rare_relative,     # Features in rows, samples in columns
+  transfrom.method = "none",   # Use the relative abundances as supplied
+  method = "WGCNA",            # Estimate the correlation matrix with WGCNA
+  cor.method = "pearson",      # Use Pearson correlations
+  unfold.method = "gaussian",  # Unfold eigenvalues with a Gaussian kernel
+  bandwidth = "nrd0",          # Select the density bandwidth with nrd0
+  nr.fit.points = 20,          # Used only for spline unfolding
+  discard.outliers = TRUE,     # Remove outlying eigenvalues using the IQR
+  discard.zeros = TRUE,        # Drop rows and columns with no remaining links
+  min.mat.dim = 40,            # Stop when fewer than 40 features remain
+  max.ev.spacing = 3,          # Limit the spacing range used to score the fit
+  save_plots = FALSE,          # Skip diagnostic PNG files
+  out_dir = "RMT_plots",       # Destination if plot saving is enabled
+  verbose = TRUE,              # Report scan progress in the R console
+  seed = 1115                  # Fix the random seed for this scan
 )
 
-out$chosen_threshold
+out$chosen_threshold  # Read the candidate absolute correlation cutoff
 #> [1] 0.82
 ```
 
@@ -1058,7 +1177,7 @@ R version, platform and packages used for these examples
 </summary>
 
 ``` r
-sessionInfo()
+sessionInfo()  # Record the R session and package versions
 #> R version 4.6.1 (2026-06-24)
 #> Platform: aarch64-apple-darwin23
 #> Running under: macOS Tahoe 26.3.1
