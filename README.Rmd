@@ -48,6 +48,7 @@ Run `citation("ggNetView")` in R for the reference and BibTeX entry.
 | Compare and analyze networks | [6. Compare groups](#example-6-comparing-networks-across-groups) · [7. Network topology](#example-7-network-topology-and-robustness) · [8. Zi-Pi roles](#example-8-zi-pi-node-roles) · [9. RMT threshold](#example-9-selecting-a-correlation-threshold) |
 | Measure the impact of node removal | [10. Compare families across networks with ggplot2](#example-10-comparing-family-removal-across-networks) |
 | Check how stable the results are | [11. Resample the observations](#example-11-checking-edge-and-node-stability) · [12. Vary the cutoff](#example-12-testing-sensitivity-to-the-correlation-cutoff) |
+| Test for changes in associations | [13. Compare WT and KO correlations](#example-13-comparing-wt-and-ko-correlations) |
 
 ## Installation
 
@@ -105,7 +106,7 @@ new_pkgs <- setdiff(
 if (length(new_pkgs)) install.packages(new_pkgs)  # Install missing packages
 ```
 
-The following packages support optional analyses, vignettes and tests. This README uses `ragg` to render the plots in Examples 5 and 10–12.
+The following packages support optional analyses, vignettes and tests. This README uses `ragg` to render the plots in Examples 5 and 10–13.
 
 ```r
 optional <- c(  # Packages for optional analyses, documentation and tests
@@ -1216,6 +1217,83 @@ patchwork::wrap_plots(p_count, p_hubs)
 Raising the cutoff from 0.35 to 0.40 leaves 165 of 309 edges. ASV17 loses nine neighbors (19 to 10), while ASV19 loses six (17 to 11). ASV19 moves into first place even though its degree falls. A node can rank consistently across subsamples at one cutoff and still change rank when the cutoff changes.
 
 See `vignette("network-comparison", package = "ggNetView")` for edge statistics and comparisons between groups.
+
+## Example 13. Comparing WT and KO correlations
+
+Do the same ASVs show different associations in WT and KO? Select the 20 ASVs with the highest mean relative abundance across the 12 samples before comparing groups. For each of the 190 pairs, `get_differential_network()` computes the Spearman correlation in KO minus the correlation in WT.
+
+```{r wt-ko-test, message=FALSE}
+library(ggNetView)
+library(ggplot2)
+data("otu_rare_relative")
+data("otu_sample")
+
+groups <- c("WT", "KO")
+ids <- otu_sample$Sample[otu_sample$Group %in% groups]
+otu <- as.matrix(otu_rare_relative[, ids, drop = FALSE])
+otu <- otu[order(rowMeans(otu), decreasing = TRUE)[1:20], , drop = FALSE]
+
+delta <- get_differential_network(
+  mat = otu, group_info = otu_sample, groups = groups,
+  cor.method = "spearman", proc = "BH", p.threshold = 0.05,
+  permutations = 999, bootstrap = 499, seed = 1115
+)
+tests <- delta$edge_info
+delta$sample_counts
+delta$settings[c("permutation_type", "permutations")]
+```
+
+With six samples per group, there are only `choose(12, 6) = 924` ways to assign the labels. The budget of 999 covers all of them, so the test enumerates each assignment once. This assumes sample labels are exchangeable under the null. The 499 bootstrap draws supply separate, pointwise intervals in `tests$ci_low` and `tests$ci_high`.
+
+The scatter plot labels the three largest absolute changes. The network normally shows only pairs that pass the adjusted P value threshold. Use `significant_only = FALSE` with `top_n = 20` for an exploratory view. This display choice leaves all 190 pairs in the Benjamini–Hochberg (BH) correction.
+
+```{r wt-ko-differential, message=FALSE, fig.width=10.9, fig.height=6.55, dpi=160, dev="ragg_png", fig.alt="WT versus KO correlations for 190 ASV pairs and a circular network of the 20 largest absolute changes. No pair passes the BH-adjusted 0.05 threshold."}
+p_scatter <- ggnetview_differential(delta, type = "scatter", top_n = 3) +
+  labs(title = "Correlations in WT and KO", subtitle = NULL)
+
+net <- ggnetview_differential(
+  delta, type = "network", layout = "circle",
+  significant_only = FALSE, top_n = 20, return_layout = TRUE,
+  node_size_range = c(1.9, 5), node_stroke = 0.3, node_color = "white",
+  edge_width_range = c(0.38, 1.35), edge_alpha = 0.8
+)
+
+# Place names just outside the circle using the plotted coordinates.
+xy <- net$layout_data$graph_ly_final
+xy$align <- ifelse(abs(xy$x) < 0.1, 0.5, ifelse(xy$x > 0, 0, 1))
+p_network <- net$plot +
+  ggplot2::geom_text(data = xy, aes(x * 1.115, y * 1.145, label = name, hjust = align),
+            inherit.aes = FALSE, colour = "#18394E", size = 3.15) +
+  expand_limits(x = c(-1.46, 1.46), y = c(-1.27, 1.27)) +
+  labs(title = "Exploratory network of the 20 largest changes", subtitle = NULL) +
+  theme(legend.position = "none")
+
+stopifnot(inherits(p_scatter, "ggplot"), inherits(p_network, "ggplot"))
+panel <- theme(plot.title = element_text(size = 12, face = "bold", colour = "#18394E"))
+p_diff <- patchwork::wrap_plots(p_scatter + panel, p_network + panel,
+                                widths = c(1, 1.13)) +
+  patchwork::plot_annotation(
+    title = sprintf("WT vs KO   |   %d of %d pairs have BH-adjusted P < %.2f",
+                    sum(tests$significant, na.rm = TRUE), nrow(tests), delta$settings$p.threshold),
+    subtitle = sprintf(
+      "WT (n = %d)   /   KO (n = %d)   /   %d ASVs   /   %d assignments   /   Minimum adjusted P = %.3f",
+      delta$sample_counts["WT"], delta$sample_counts["KO"], nrow(otu),
+      delta$settings$permutations, min(tests$p_adjusted, na.rm = TRUE)
+    ),
+    caption = "KO minus WT. Orange indicates an increase in correlation and blue a decrease.",
+    theme = theme(
+      plot.title = element_text(face = "bold", size = 18, colour = "#18394E"),
+      plot.subtitle = element_text(colour = "#526C7C", margin = margin(b = 8)),
+      plot.caption = element_text(colour = "#526C7C", hjust = 0),
+      plot.margin = margin(12, 16, 12, 16)
+    )
+  )
+p_diff
+```
+
+The correlation between `ASV_14` and `ASV_13` changes from −0.943 in WT to 0.771 in KO. Even with this reversal, the smallest adjusted P value across all pairs is 0.503. **None of the 190 pairs passes the 0.05 threshold.**
+
+On the right, thicker edges indicate larger absolute changes. The 20th and 21st pairs tie at 1.20 in absolute change, so the first of the two in `tests` is shown. All 20 nodes stay visible, including four without a displayed edge. Both `p_scatter` and `p_network` are editable ggplot2 objects. Use `ggsave("WT-KO.png", p_diff, width = 10.9, height = 6.55, dpi = 300)` to export the combined figure.
 
 ## Session information
 
