@@ -1,4 +1,6 @@
-# ggNetView (development version)
+# ggNetView 0.5.0
+
+## Network comparisons and node removal
 
 * Compare named graphs with `get_network_overlap()`, `get_network_rewiring()`,
   `get_module_preservation()` and `get_node_role_transition()`. Plot role
@@ -13,6 +15,8 @@
   tests, planned contrasts and restricted permutations. Use `block` for
   exchangeability blocks and `paired = TRUE` for complete matched data.
   See `vignette("network-turnover", package = "ggNetView")`.
+
+## Stability, differential analysis and common coordinates
 
 * Set `keep_stats = TRUE` in the four matrix builders to retain sample
   counts, raw and adjusted p-values and the settings used to build the
@@ -35,6 +39,8 @@
 * To compare networks in the same frame, pass a saved `ggNetView()`
   result or a table of node names and coordinates to `layout_reference`.
   Each network retains its own edges and node attributes.
+
+## Layouts and density maps
 
 * Use `layout = "multipartite_linear"` to align groups in columns,
   `"circular_modules_centered"` to surround a chosen module with its peers,

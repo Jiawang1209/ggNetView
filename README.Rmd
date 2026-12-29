@@ -46,6 +46,7 @@ Run `citation("ggNetView")` in R for the reference and BibTeX entry.
 | Show which proteins belong to each module | [Circular dendrogram](#circular-dendrogram) |
 | Explore environmental associations | [3. Pearson correlations](#example-3-species-and-environmental-variables) · [4. Filter links](#example-4-filtering-links-and-changing-colors) · [5. Module correlations and Mantel tests](#example-5-modules-and-the-environment) |
 | Compare and analyze networks | [6. Compare groups](#example-6-comparing-networks-across-groups) · [7. Network topology](#example-7-network-topology-and-robustness) · [8. Zi-Pi roles](#example-8-zi-pi-node-roles) · [9. RMT threshold](#example-9-selecting-a-correlation-threshold) |
+| Measure the impact of node removal | [10. Compare families across networks with ggplot2](#example-10-comparing-family-removal-across-networks) |
 
 ## Installation
 
@@ -103,7 +104,7 @@ new_pkgs <- setdiff(
 if (length(new_pkgs)) install.packages(new_pkgs)  # Install missing packages
 ```
 
-The following packages support optional analyses, vignettes and tests. This README uses `ragg` to render the module heatmaps in Example 5.
+The following packages support optional analyses, vignettes and tests. This README uses `ragg` to render the module heatmaps in Example 5 and the family comparison in Example 10.
 
 ```r
 optional <- c(  # Packages for optional analyses, documentation and tests
@@ -1059,6 +1060,70 @@ out <- ggNetView_RMT(
 
 out$chosen_threshold  # Read the candidate absolute correlation cutoff
 ```
+
+## Example 10. Comparing family removal across networks
+
+Which bacterial or archaeal family has the largest effect on connectivity in each network? Select the 80 most abundant ASVs across all 18 samples, then build a separate network for each group. Each group has six samples. The unadjusted edge filter makes this an exploratory comparison.
+
+```{r family-networks, message=FALSE}
+library(ggNetView)
+library(ggplot2)
+data("otu_rare_relative")
+data("otu_sample")
+data("tax_tab")
+
+mat <- as.matrix(otu_rare_relative)
+mat <- mat[order(rowSums(mat), decreasing = TRUE)[1:80], , drop = FALSE]
+taxa <- tax_tab[tax_tab$OTUID %in% rownames(mat), ]
+groups <- c("WT", "KO", "OE")
+
+graphs <- setNames(lapply(groups, function(group) {
+  ids <- otu_sample$Sample[otu_sample$Group == group]
+  build_graph_from_mat(
+    mat = mat[, ids, drop = FALSE],
+    method = "cor", cor.method = "spearman",
+    r.threshold = 0.6, p.threshold = 0.05, proc = "none",
+    node_annotation = taxa, module.method = "Fast_greedy", seed = 1115
+  )
+}), groups)
+
+removal <- get_network_perturbation(
+  graph_obj_list = graphs,
+  strategy = "group", group_by = "Family", target = "all"
+)
+```
+
+Each removal starts from the intact group network. The table in `removal$topology` gives the number of removed nodes (`n_removed`) and the values before and after removal. Plot `relative_loss` to compare changes against each network's own starting value. A positive value means connectivity fell. A negative value means it rose.
+
+```{r family-removal, fig.width=10, fig.height=5.2, dev="ragg_png", fig.alt="Relative loss of natural connectivity after removing one family at a time. Loss is greatest for Nitrososphaeraceae in WT and OE and Gaiellaceae in KO."}
+loss <- subset(removal$topology, metric == "Natural_connectivity" & status == "ok")
+loss$network <- factor(loss$network, levels = groups)
+loss$family <- reorder(loss$target, loss$relative_loss, max)  # Largest drop first
+pct <- scales::label_percent(accuracy = 0.1)
+
+p_loss <- ggplot(loss, aes(relative_loss, family, colour = network)) +
+  facet_grid(cols = vars(network)) +
+  geom_vline(xintercept = 0, colour = "grey65", linewidth = 0.4) +
+  geom_segment(aes(x = 0, xend = relative_loss, yend = family), linewidth = 1.1) +
+  geom_point(size = 3) +
+  geom_text(aes(label = pct(relative_loss)), hjust = 0, nudge_x = 0.018,
+            size = 3.5, colour = "#22384A") +
+  scale_colour_manual(values = c(WT = "#1667A3", KO = "#C95028", OE = "#008374")) +
+  scale_x_continuous(labels = scales::label_percent(), breaks = (0:3) / 10,
+                     expand = expansion(add = c(0.02, 0.13))) +
+  labs(x = "Relative loss of natural connectivity after family removal", y = NULL) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "none", panel.grid.minor = element_blank(),
+        axis.title.x = element_text(margin = margin(t = 8)),
+        panel.grid.major.y = element_blank(), strip.text = element_text(face = "bold"),
+        axis.text = element_text(colour = "#22384A"))
+
+p_loss
+```
+
+Removing Nitrososphaeraceae produces the largest drop in WT and OE. In KO, removing nine Gaiellaceae nodes reduces natural connectivity by 16.0%. Removing just one Cryptosporangiaceae node reduces it by 15.6%.
+
+To compare each loss with random removals of the same number of nodes, add `null_model = "random"` to the call above and inspect `SES` and `FDR` in `removal$topology`. These comparisons apply within each network. See `vignette("network-turnover", package = "ggNetView")` for degree matching and sample-level tests of group differences.
 
 ## Session information
 
