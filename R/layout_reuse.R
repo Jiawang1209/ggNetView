@@ -77,7 +77,7 @@
                    settings$layout %in% c("forceatlas2", .ggnv_force_layouts)) {
       .ggnv_layout_groups(d, by)
     }
-    columns <- if (settings$layout == "multipartite_linear") d[[by]]
+    columns <- if (identical(settings$layout, "multipartite_linear")) d[[by]]
     d <- .ggnv_separate_nodes(d, settings$node_size, settings$node_size_range,
                               settings$node_stroke, settings$overlap_padding,
                               overlap_span_mm, reserve, columns)
@@ -103,7 +103,7 @@
   }
   ld$graph_ly_final <- d
   ld$ggplot_data <- get_location(d, ld$graph_obj)
-  ld$module_centroids <- .ggnv_module_centroids(d)
+  if ("Modularity" %in% names(d)) ld$module_centroids <- .ggnv_module_centroids(d)
   settings$auto_overlap <- FALSE
   settings$overlap_span_mm <- overlap_span_mm
   settings$capture <- NULL

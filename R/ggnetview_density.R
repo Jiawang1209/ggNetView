@@ -130,7 +130,7 @@ ggnetview_density <- function(graph_obj,
   ld <- net$layout_data
   settings <- net$settings
   .ggnv_layout_flag(settings$node_label_check_overlap, "node_label_check_overlap")
-  d <- if (is.list(ld)) ld[["graph_ly_final"]]
+  d <- net$nodes
   if (is.data.frame(d) && !nrow(d)) {
     stop("Density requires at least one retained node.", call. = FALSE)
   }
@@ -249,19 +249,30 @@ ggnetview_density <- function(graph_obj,
   }
   ld <- .ggnv_resolve_density_layout(ld, overlap_span_mm = if (!direct) dots$overlap_span_mm)
 
+  # A dendrogram uses ggraph's own points, paths and leaf labels. Route
+  # both input paths through the saved-coordinate renderer so the density
+  # overlays only include the requested layers, even for a raw tree.
+  nodes <- if (is.list(ld)) ld[["graph_ly_final"]]
+  tree <- isTRUE(saved$tree) || (is.null(saved) && inherits(ld[["graph_obj"]], "tbl_graph") &&
+    all(c("leaf", ".ggraph.orig_index", "type", "node_size") %in% names(nodes)))
+  drawing <- ld
+  if (tree) {
+    drawing <- .ggnv_density_tree(ld)
+    nodes <- drawing$graph_ly_final
+  }
   p <- ggplot2::ggplot()
   if (overlay) {
-    if (direct && !isTRUE(saved$auto_overlap)) {
+    if (direct && !tree && !isTRUE(saved$auto_overlap)) {
       p <- graph_obj$plot
     } else {
-      graph <- ld[["graph_obj"]]
+      graph <- drawing[["graph_obj"]]
       if (!inherits(graph, "tbl_graph")) {
         stop("Network overlays require the complete `layout_data` from ggNetView().",
              call. = FALSE)
       }
       # Reuse ggNetView's scales, masks, and edge mappings without running
       # the layout algorithm or a second round of draw-time separation.
-      attr(graph, "ggnv_saved_layout") <- ld
+      attr(graph, "ggnv_saved_layout") <- drawing
       original <- if (is.null(saved$layout)) "pack" else saved$layout
       p <- do.call(ggNetView, c(list(graph_obj = graph, layout = original),
                                 settings[c("group_by", "node_label_family")],
@@ -277,7 +288,26 @@ ggnetview_density <- function(graph_obj,
     }
     p <- p + ggplot2::labs(title = NULL)
   }
-  list(layout_data = ld, settings = settings, plot = p)
+  list(layout_data = ld, settings = settings, plot = p, nodes = nodes)
+}
+
+# Add display defaults on a private copy. Trees can specify an arbitrary
+# node_size, which must not be substituted for degree in top-N or weights.
+.ggnv_density_tree <- function(ld) {
+  graph <- ld$graph_obj
+  d <- ld$graph_ly_final
+  if (!"Degree" %in% names(d)) {
+    d$Degree <- as.numeric(igraph::degree(graph, v = d$.ggraph.orig_index))
+  }
+  if (!"Modularity" %in% names(d)) d$Modularity <- factor(d$type)
+  if (!"modularity3" %in% names(d)) d$modularity3 <- as.character(d$Modularity)
+  rows <- order(d$.ggraph.orig_index)
+  graph <- tidygraph::activate(graph, nodes) %>%
+    tidygraph::mutate(Modularity = !!d$Modularity[rows], modularity3 = !!d$modularity3[rows])
+  ld$graph_obj <- graph
+  ld$graph_ly_final <- d
+  ld$ggplot_data <- get_location(d, graph)
+  ld
 }
 
 # Gaussian separability reduces the work to a weighted matrix product.

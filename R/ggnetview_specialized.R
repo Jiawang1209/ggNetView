@@ -20,6 +20,7 @@
     if ("node" %in% names(nd)) as.character(nd$node) else as.character(seq_len(n))
   if (!"name" %in% names(nd)) ig <- igraph::set_vertex_attr(ig, "name", value = ids)
   palette <- c('#66c2a5', '#fc8d62', '#a6d854', '#e78ac3')
+  capture <- NULL
 
   if (isTRUE(layout == "dendrogram")) {
     if (!"node" %in% names(nd)) ig <- igraph::set_vertex_attr(ig, "node", value = ids)
@@ -56,7 +57,8 @@
         fontface = "bold", size = 3, family = "sans") +
       ggplot2::coord_fixed(clip = "off") + theme_ggnetview()
     if (!is.null(auto_padding)) {
-      p <- .ggnv_auto_overlap(p, auto_padding, layout, tree = TRUE)
+      if (isTRUE(return_layout)) capture <- new.env(parent = emptyenv())
+      p <- .ggnv_auto_overlap(p, auto_padding, layout, tree = TRUE, capture = capture)
     }
   } else {
     # Read components from the supplied annotation, before the layout adds
@@ -99,7 +101,15 @@
       dplyr::mutate(ID = as.character(.data$Modularity)) %>%
       dplyr::select("ID", "x", "y")
   }
-  list(plot = p, layout_data = list(graph_ly_final = ld, graph_obj = graph_obj,
-                                   ggplot_data = get_location(ld, graph_obj),
-                                   module_centroids = centroids))
+  result <- list(graph_ly_final = ld, graph_obj = graph_obj,
+                 ggplot_data = get_location(ld, graph_obj), module_centroids = centroids)
+  if (!is.null(capture)) {
+    # Use the same point scale and stroke as .ggnv_finish_tree() for a
+    # fixed-span replay. The snapshot itself stays in original vertex order.
+    attr(result, "ggnv_settings") <- list(
+      tree = TRUE, auto_overlap = TRUE, capture = capture, overlap_padding = auto_padding,
+      node_size = "node_size", node_size_range = c(3, 15), node_stroke = .55, module_strength = 0
+    )
+  }
+  list(plot = p, layout_data = result)
 }

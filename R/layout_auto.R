@@ -94,8 +94,15 @@ makeContent.ggnv_layer <- function(x) {
   # drawing of this particular plot is recorded for density map reuse.
   capture <- spec$capture
   if (is.environment(capture)) {
-    capture$xy <- xy
-    capture$names <- spec$nodes$name
+    if (!is.null(spec$tree)) {
+      # ggraph may order siblings differently from the input vertex table.
+      rows <- order(spec$nodes$.ggraph.orig_index)
+      capture$xy <- xy[rows, , drop = FALSE]
+      capture$names <- spec$nodes$name[rows]
+    } else {
+      capture$xy <- xy
+      capture$names <- spec$nodes$name
+    }
   }
   result <- list(xy = xy, nodes = spec$nodes)
   if (!is.null(spec$tree)) {
