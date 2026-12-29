@@ -37,9 +37,12 @@ library(ggNetView)
 #>        ░██        ░██
 #>  ░███████   ░███████
 #> 
+#>   Liu, Y., & Wang, C. (2026). ggNetView: An R package for reproducible
+#>   biological network analysis and visualization.
+#>   Methods in Ecology and Evolution, 17, 3405–3417.
+#>   https://doi.org/10.1111/2041-210x.70446
 #> 
-#> ggNetView: Reproducible and Deterministic Network Analysis and Visualization
-#> Version: 0.2.1
+#> Version: 0.5.0
 #> 
 #>   Authors:     Yue Liu, Chao Wang
 #>   Maintainer:  Yue Liu <yueliu@iae.ac.cn>
@@ -48,7 +51,7 @@ library(ggNetView)
 #>   GitHub:      https://github.com/Jiawang1209/ggNetView
 #>   Bug Reports: https://github.com/Jiawang1209/ggNetView/issues
 #> 
-#>   Type citation('ggNetView') for how to cite this package.
+#>   Type citation('ggNetView') for the reference and BibTeX entry.
 ```
 
 ## Build a network
@@ -125,14 +128,14 @@ obj_aug %>%
 #> # A tibble: 8 × 10
 #>   name   Degree Strength Betweenness Closeness Eigenvector PageRank Hub_score
 #>   <chr>   <dbl>    <dbl>       <dbl>     <dbl>       <dbl>    <dbl>     <dbl>
-#> 1 ASV_41      9     7.36           8    0.0788       1       0.0478     1    
-#> 2 ASV_39      9     7.24           1    0.0799       0.978   0.0472     0.978
-#> 3 ASV_6       8     6.50           2    0.0757       0.944   0.0422     0.944
-#> 4 ASV_10      8     6.17           6    0.0779       0.898   0.0404     0.898
-#> 5 ASV_2       7     5.78           0    0.0695       0.903   0.0376     0.903
-#> 6 ASV_17      7     5.72           0    0.0705       0.899   0.0372     0.899
-#> 7 ASV_44      7     5.44           0    0.0728       0.855   0.0356     0.855
-#> 8 ASV_24      3     2.17           0    0.0550       0.354   0.0170     0.354
+#> 1 ASV_41      9     7.36        5.83    0.0625       1       0.0467     1    
+#> 2 ASV_39      9     7.24        5.83    0.0625       1       0.0467     1    
+#> 3 ASV_6       8     6.50        2.67    0.0588       0.952   0.0415     0.952
+#> 4 ASV_10      8     6.17        2.67    0.0588       0.952   0.0415     0.952
+#> 5 ASV_2       7     5.78        0       0.0556       0.904   0.0363     0.904
+#> 6 ASV_17      7     5.72        0       0.0556       0.904   0.0363     0.904
+#> 7 ASV_44      7     5.44        0       0.0556       0.904   0.0363     0.904
+#> 8 ASV_24      3     2.17        0       0.04         0.401   0.0182     0.401
 #> # ℹ 2 more variables: Coreness <dbl>, Harmonic <dbl>
 ```
 
@@ -224,11 +227,11 @@ obj_aug %>%
 #> # A tibble: 5 × 6
 #>   name   Modularity Degree Betweenness PageRank   IVI
 #>   <chr>  <ord>       <dbl>       <dbl>    <dbl> <dbl>
-#> 1 ASV_41 2               9           8   0.0478 34.8 
-#> 2 ASV_39 2               9           1   0.0472  7.11
-#> 3 ASV_6  2               8           2   0.0422 11.3 
-#> 4 ASV_10 2               8           6   0.0404 27.4 
-#> 5 ASV_2  2               7           0   0.0376  3.27
+#> 1 ASV_41 2               9        5.83   0.0467 26.2 
+#> 2 ASV_39 2               9        5.83   0.0467 26.2 
+#> 3 ASV_6  2               8        2.67   0.0415 13.9 
+#> 4 ASV_10 2               8        2.67   0.0415 13.9 
+#> 5 ASV_2  2               7        0      0.0363  3.27
 ```
 
 ### The most common deliverable is just a ranked table
@@ -248,13 +251,13 @@ obj_aug %>%
 #>    name   Modularity Degree    IVI
 #>    <chr>  <ord>       <dbl>  <dbl>
 #>  1 ASV_50 3               9 100   
-#>  2 ASV_41 2               9  34.8 
-#>  3 ASV_10 2               8  27.4 
+#>  2 ASV_41 2               9  26.2 
+#>  3 ASV_39 2               9  26.2 
 #>  4 ASV_24 2               3  25.9 
 #>  5 ASV_47 2               3  25.9 
-#>  6 ASV_36 3               3  11.5 
-#>  7 ASV_6  2               8  11.3 
-#>  8 ASV_39 2               9   7.11
+#>  6 ASV_6  2               8  13.9 
+#>  7 ASV_10 2               8  13.9 
+#>  8 ASV_36 3               3  11.5 
 #>  9 ASV_38 3               2   5.71
 #> 10 ASV_2  2               7   3.27
 ```
@@ -288,7 +291,7 @@ obj_z %>%
 #> # A tibble: 1 × 4
 #>   name   Modularity Degree   IVI
 #>   <chr>  <ord>       <dbl> <dbl>
-#> 1 ASV_50 3               9  4.64
+#> 1 ASV_50 3               9  4.72
 ```
 
 Larger `IVI` always means more influential, so ranking by

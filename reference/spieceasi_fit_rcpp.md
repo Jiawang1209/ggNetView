@@ -17,3 +17,12 @@ spieceasi_fit_rcpp(
   ...
 )
 ```
+
+## Details
+
+`lambda.log` is a reserved legacy argument retained for call
+compatibility. It has no effect: the `huge` backend generates its own
+logarithmically spaced path; supply explicit `lambda` values through
+`...` to control the path. Explicit `lambda` is forwarded by its full
+name rather than partially matching this reserved argument. Only StARS
+selection is supported.

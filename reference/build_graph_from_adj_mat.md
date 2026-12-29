@@ -29,7 +29,9 @@ build_graph_from_adj_mat(
 - node_annotation:
 
   Data frame. Optional node annotation table, containing metadata such
-  as taxonomy or functional categories.
+  as taxonomy or functional categories. Conflicting generated
+  node-column names are retained with an `_annotation` suffix
+  (uniquified when necessary).
 
 - top_modules:
 

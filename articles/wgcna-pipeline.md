@@ -36,9 +36,12 @@ library(ggNetView)
 #>        ░██        ░██
 #>  ░███████   ░███████
 #> 
+#>   Liu, Y., & Wang, C. (2026). ggNetView: An R package for reproducible
+#>   biological network analysis and visualization.
+#>   Methods in Ecology and Evolution, 17, 3405–3417.
+#>   https://doi.org/10.1111/2041-210x.70446
 #> 
-#> ggNetView: Reproducible and Deterministic Network Analysis and Visualization
-#> Version: 0.2.1
+#> Version: 0.5.0
 #> 
 #>   Authors:     Yue Liu, Chao Wang
 #>   Maintainer:  Yue Liu <yueliu@iae.ac.cn>
@@ -47,7 +50,7 @@ library(ggNetView)
 #>   GitHub:      https://github.com/Jiawang1209/ggNetView
 #>   Bug Reports: https://github.com/Jiawang1209/ggNetView/issues
 #> 
-#>   Type citation('ggNetView') for how to cite this package.
+#>   Type citation('ggNetView') for the reference and BibTeX entry.
 ```
 
 ## 1. Quick route: `build_graph_from_mat(method = "WGCNA")`
@@ -516,8 +519,8 @@ head(topo$topology)
 #> 1 Node            57             57     
 #> 2 Edge           152            152     
 #> 3 Degree           5.33           5.33  
-#> 4 Distance         1.58           2.56  
-#> 5 Diameter         3.81           5.1   
+#> 4 Distance         2.16           2.56  
+#> 5 Diameter         5              5.1   
 #> 6 Density          0.0952         0.0952
 ```
 
@@ -571,13 +574,13 @@ standard for gene co-expression studies.
 ``` r
 
 sessionInfo()
-#> R version 4.6.1 (2026-06-24)
+#> R version 4.6.2 (2026-10-29)
 #> Platform: x86_64-pc-linux-gnu
-#> Running under: Ubuntu 24.04.4 LTS
+#> Running under: Ubuntu 26.04.1 LTS
 #> 
 #> Matrix products: default
 #> BLAS:   /usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3 
-#> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.26.so;  LAPACK version 3.12.0
+#> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.32.so;  LAPACK version 3.12.0
 #> 
 #> locale:
 #>  [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8       
@@ -592,40 +595,40 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] future_1.75.0   ggNetView_0.2.1
+#> [1] future_1.83.0   ggNetView_0.5.0
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] tidyselect_1.2.1      viridisLite_0.4.3     WGCNA_1.74           
 #>  [4] dplyr_1.2.1           farver_2.1.2          viridis_0.6.5        
-#>  [7] S7_0.2.2              ggraph_2.2.2          fastmap_1.2.0        
+#>  [7] S7_1.0.1              ggraph_2.2.2          fastmap_1.2.0        
 #> [10] tweenr_2.0.3          digest_0.6.39         rpart_4.1.27         
-#> [13] lifecycle_1.0.5       cluster_2.1.8.2       survival_3.8-6       
-#> [16] magrittr_2.0.5        compiler_4.6.1        rlang_1.3.0          
-#> [19] Hmisc_5.3-0           sass_0.4.10           tools_4.6.1          
-#> [22] igraph_2.3.3          utf8_1.2.6            yaml_2.3.12          
-#> [25] data.table_1.18.6.1   knitr_1.52            labeling_0.4.3       
-#> [28] graphlayouts_1.2.5    htmlwidgets_1.6.4     RColorBrewer_1.1-3   
-#> [31] foreign_0.8-91        withr_3.0.3           purrr_1.2.2          
-#> [34] desc_1.4.3            nnet_7.3-20           dynamicTreeCut_1.63-1
-#> [37] grid_4.6.1            polyclip_1.10-7       preprocessCore_1.74.0
-#> [40] colorspace_2.1-3      fastcluster_1.3.0     ggplot2_4.0.3        
-#> [43] globals_0.19.1        scales_1.4.0          iterators_1.0.14     
-#> [46] MASS_7.3-65           cli_3.6.6             rmarkdown_2.32       
-#> [49] ragg_1.5.2            generics_0.1.4        otel_0.2.0           
-#> [52] future.apply_1.20.2   rstudioapi_0.19.0     cachem_1.1.0         
-#> [55] ggforce_0.5.0         stringr_1.6.0         splines_4.6.1        
-#> [58] parallel_4.6.1        impute_1.86.0         matrixStats_1.5.0    
-#> [61] base64enc_0.1-6       vctrs_0.7.3           Matrix_1.7-5         
-#> [64] jsonlite_2.0.0        ggrepel_0.9.8         Formula_1.2-6        
-#> [67] htmlTable_2.5.0       listenv_1.0.0         systemfonts_1.3.2    
+#> [13] lifecycle_1.0.5       cluster_2.1.8.3       survival_3.8-12      
+#> [16] magrittr_2.0.5        compiler_4.6.2        rlang_1.3.0          
+#> [19] Hmisc_5.3-2           sass_0.5.0            tools_4.6.2          
+#> [22] igraph_2.3.4          utf8_1.2.6            yaml_2.3.12          
+#> [25] data.table_1.18.6.1   knitr_1.53            labeling_0.4.3       
+#> [28] graphlayouts_1.3.1    htmlwidgets_1.6.4     RColorBrewer_1.1-3   
+#> [31] foreign_0.8-92        withr_3.0.3           purrr_1.3.0          
+#> [34] desc_1.4.3            nnet_7.3-21           dynamicTreeCut_1.63-1
+#> [37] grid_4.6.2            polyclip_1.10-7       preprocessCore_1.74.0
+#> [40] colorspace_2.1-4      fastcluster_1.3.0     ggplot2_4.0.5        
+#> [43] globals_0.21.0        scales_1.4.0          iterators_1.0.14     
+#> [46] MASS_7.3-66           cli_3.6.6             rmarkdown_2.33       
+#> [49] ragg_1.6.0            generics_0.1.4        otel_0.3.0           
+#> [52] future.apply_1.21.0   rstudioapi_0.19.0     cachem_1.1.0         
+#> [55] ggforce_0.6.0         stringr_1.6.0         splines_4.6.2        
+#> [58] parallel_4.6.2        impute_1.86.0         matrixStats_1.6.0    
+#> [61] base64enc_0.1-6       vctrs_0.7.4           Matrix_1.7-6         
+#> [64] jsonlite_2.1.0        ggrepel_0.9.8         Formula_1.2-6        
+#> [67] htmlTable_2.5.0       listenv_1.2.0         systemfonts_1.3.6    
 #> [70] foreach_1.5.2         ggnewscale_0.5.2      jquerylib_0.1.4      
-#> [73] tidyr_1.3.2           parallelly_1.48.0     glue_1.8.1           
+#> [73] tidyr_1.3.2           parallelly_1.50.0     glue_1.8.1           
 #> [76] pkgdown_2.2.1         codetools_0.2-20      stringi_1.8.9        
 #> [79] gtable_0.3.6          tibble_3.3.1          pillar_1.11.1        
-#> [82] htmltools_0.5.9       R6_2.6.1              textshaping_1.0.5    
+#> [82] htmltools_0.5.9       R6_2.6.1              textshaping_1.1.0    
 #> [85] doParallel_1.0.17     tidygraph_1.3.1       evaluate_1.0.5       
-#> [88] lattice_0.22-9        backports_1.5.1       memoise_2.0.1        
+#> [88] lattice_0.23-1        backports_1.5.1       memoise_2.0.1        
 #> [91] bslib_0.12.0          Rcpp_1.1.2            gridExtra_2.3.1      
-#> [94] checkmate_2.3.4       xfun_0.60             fs_2.1.0             
+#> [94] checkmate_2.3.4       xfun_0.64             fs_2.1.0             
 #> [97] pkgconfig_2.0.3
 ```

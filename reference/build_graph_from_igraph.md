@@ -42,7 +42,9 @@ build_graph_from_igraph(
 
 - node_annotation:
 
-  Data Frame The annotation file of nodes in network
+  Data Frame The annotation file of nodes in network Conflicting
+  generated node-column names are retained with an `_annotation` suffix
+  (uniquified when necessary).
 
 - top_modules:
 

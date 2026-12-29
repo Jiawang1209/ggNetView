@@ -33,13 +33,14 @@ get_node_centrality(
 
 - weighted:
 
-  Logical (default \`FALSE\`). If \`TRUE\`, the edge \`weight\`
-  attribute is used as a distance (\`igraph\` convention: higher weight
-  = farther). Because correlation networks have \`weight =
-  \|correlation\|\` – where higher means \*closer\* – the distance used
-  internally is \`1 / weight\` so that strongly correlated pairs count
-  as short paths. Set \`FALSE\` (default) for the textbook unweighted
-  versions.
+  Logical (default \`FALSE\`). Set \`FALSE\` for explicitly unweighted
+  measures, ignoring any edge \`weight\` attribute. With \`TRUE\`,
+  positive edge weights are interpreted as connection strengths:
+  shortest-path measures (Betweenness, Closeness, Harmonic) use \`1 /
+  weight\` as distance, while Eigenvector, PageRank and HITS use
+  \`weight\` directly. Coreness is always unweighted. Missing,
+  non-positive or non-finite weights produce a warning and fall back to
+  unweighted measures.
 
 - overwrite:
 
@@ -131,9 +132,9 @@ obj_aug %>%
 #>   <chr>     <fct>      <ord>       <chr>       <ord>       <dbl>    <dbl>
 #> 1 feature40 5          5           5           5               4     2.06
 #> 2 feature7  3          3           3           3               4     2.20
-#> 3 feature36 2          2           2           2               6     3.23
-#> 4 feature23 3          3           3           3               2     1.12
-#> 5 feature39 4          4           4           4               3     1.56
+#> 3 feature23 3          3           3           3               2     1.12
+#> 4 feature36 2          2           2           2               6     3.23
+#> 5 feature3  5          5           5           5               4     1.93
 #> # ℹ 8 more variables: Betweenness <dbl>, Closeness <dbl>, Eigenvector <dbl>,
 #> #   PageRank <dbl>, Hub_score <dbl>, Authority_score <dbl>, Coreness <dbl>,
 #> #   Harmonic <dbl>

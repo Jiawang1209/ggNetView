@@ -12,7 +12,9 @@ trans_TOM_in_WGCNA(TOM, mat, threshold = NULL, top_k = NULL)
 
 - TOM:
 
-  matrix TOM matrix from WGCNA result
+  matrix TOM matrix from WGCNA result. Named rows and columns are
+  aligned to `colnames(mat)`; feature ID sets must agree. Unnamed TOM
+  matrices retain positional interpretation.
 
 - mat:
 

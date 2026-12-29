@@ -17,7 +17,18 @@ get_info_from_graph(graph_obj)
 
 ## Value
 
-a list
+A list containing `node_info` and `edge_info`. Matrix networks include
+`matrix_source` on nodes and `p_value` and `p_adjusted` on edges when
+present. For matrix builders called with `keep_stats = TRUE`, the edge
+table also includes `n_obs`. The additional `settings` component records
+the original method, transformation, adjustment, filters, sample size,
+eligible pairs (`candidate_pairs`), pairs with finite raw p-values
+(`tested_pairs`), and IDs removed as isolates after input preprocessing.
+These describe the original construction even if the graph was
+subsequently subset. For a differential graph from
+[`get_differential_network`](https://jiawang1209.github.io/ggNetView/reference/get_differential_network.md),
+the edge table includes both correlations, their difference, uncertainty
+and test results for retained edges.
 
 ## Examples
 

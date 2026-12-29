@@ -1,101 +1,150 @@
 # ggNetView
 
-ggNetView: An R Package for Reproducible Biological Network Analysis and
-Visualization. It provides flexible and publication-ready tools for
-exploring complex biological and ecological networks.
+**ggNetView** is an R package for building, analyzing and plotting
+biological networks. Start with a feature table or combine several
+datasets, identify modules, and compare their associations with
+environmental variables. The plots are ggplot objects you can customize
+and export.
 
-[GitHub Repository](https://github.com/Jiawang1209/ggNetView)
+[User manual](https://jiawang1209.github.io/ggNetView-manual/) ·
+[GitHub](https://github.com/Jiawang1209/ggNetView) · [Software archive
+on Zenodo](https://doi.org/10.5281/zenodo.20175075) · [Release
+notes](https://jiawang1209.github.io/ggNetView/NEWS.md)
 
-[User Manual](https://jiawang1209.github.io/ggNetView-manual/)
+## Citation
 
-[Zenodo DOI](https://doi.org/10.5281/zenodo.20175075)
+Liu, Y., & Wang, C. (2026). ggNetView: An R package for reproducible
+biological network analysis and visualization. *Methods in Ecology and
+Evolution*, 17, 3405–3417. <https://doi.org/10.1111/2041-210x.70446>
+
+Run `citation("ggNetView")` in R for the reference and BibTeX entry.
+
+## Quick start
+
+[Install ggNetView](#installation), [choose a graph
+builder](#choosing-a-graph-builder), then follow [Example
+1](#example-1-building-and-plotting-a-network) from the bundled data to
+a PDF. The examples share a single R session.
+
+| Task | Examples |
+|----|----|
+| Build and inspect a network | [1. Plot a network](#example-1-building-and-plotting-a-network) · [Module outlines](#module-outlines) · [2. Extract a subgraph](#example-2-extracting-a-subgraph) |
+| Choose a layout and control spacing | [Rings and packed disks](#plot-the-network) · [ForceAtlas2 and automatic node spacing](#forceatlas2-and-automatic-node-spacing) · [WGCNA + order](#wgcna-with-ordered-modules) · [Layout gallery](https://jiawang1209.github.io/ggNetView/articles/layout-gallery.html) |
+| Show which proteins belong to each module | [Circular dendrogram](#circular-dendrogram) |
+| Explore environmental associations | [3. Pearson correlations](#example-3-species-and-environmental-variables) · [4. Filter links](#example-4-filtering-links-and-changing-colors) · [5. Module correlations and Mantel tests](#example-5-modules-and-the-environment) |
+| Compare and analyze networks | [6. Compare groups](#example-6-comparing-networks-across-groups) · [7. Network topology](#example-7-network-topology-and-robustness) · [8. Zi-Pi roles](#example-8-zi-pi-node-roles) · [9. RMT threshold](#example-9-selecting-a-correlation-threshold) |
+| Measure the impact of node removal | [10. Compare families across networks with ggplot2](#example-10-comparing-family-removal-across-networks) |
+| Check how stable the results are | [11. Resample the observations](#example-11-checking-edge-and-node-stability) · [12. Vary the cutoff](#example-12-testing-sensitivity-to-the-correlation-cutoff) |
+| Test for changes in associations | [13. Compare WT and KO correlations](#example-13-comparing-wt-and-ko-correlations) |
 
 ## Installation
 
-`ggNetView` depends on a number of CRAN packages. We recommend
-installing the required dependencies first, and then installing
-`ggNetView` from GitHub.
+Use **R 4.2 or later** and a C++ toolchain for source installation.
+These examples use ggNetView 0.5.0. To install this exact checkout, run
+`R CMD INSTALL .` in the project directory after installing the
+[dependencies](https://jiawang1209.github.io/ggNetView/DESCRIPTION).
 
-Current development release: v0.2.1
+To install the latest version from GitHub, choose **one** of the
+following commands in R.
 
-### Step1: install CRAN dependencies
+**With devtools**
+
+[TABLE]
+
+**With remotes**
+
+[TABLE]
+
+Install dependencies separately or add optional tools
+
+To prepare an R library in advance, install any missing dependencies
+from CRAN. If WGCNA reports missing Bioconductor dependencies, install
+`impute` and `preprocessCore` with BiocManager first.
+
+[TABLE]
+
+The following packages support optional analyses, vignettes and tests.
+This README uses `ragg` to render the plots in Examples 5 and 10–13.
+
+[TABLE]
+
+## Choosing a graph builder
+
+ggNetView exports **15** functions in the `build_graph_from_*` family.
+Choose one based on your input and whether you already have module
+assignments.
+
+### Feature matrices
+
+Arrange **features in rows** and **samples in columns**. Give each
+feature a unique ID across all matrices. If you supply
+`node_annotation`, put these IDs in its first column.
+
+| Input | Function | How modules are assigned |
+|----|----|----|
+| One matrix | [`build_graph_from_mat()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_mat.md) | Detect communities in a single network |
+| Two matrices with the same samples | [`build_graph_from_double_mat()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_double_mat.md) | Detect communities across both feature sets |
+| Two matrices with known modules | [`build_graph_from_double_mat_with_module()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_double_mat_with_module.md) | Read the `Modularity` column of `node_annotation` |
+| Two or more matrices | [`build_graph_from_multi_mat()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_multi_mat.md) | Align shared samples and detect communities across feature sets |
+
+The two-matrix and multi-matrix builders default to Pearson correlations
+between matrices with both filters off. Set `edge_scope = "all"` to
+include within-matrix pairs. Set `r.threshold` for absolute correlation
+and `p.threshold` for adjusted p-values. The adjustment specified by
+`proc` applies to all unique pairs in scope before filtering.
+
+These four builders support `"cor"`, `"WGCNA"`, `"Hmisc"`, `"SPARCC"`
+and `"SpiecEasi"`. SPIEC-EASI keeps nonzero model estimates and ignores
+`r.threshold`, `p.threshold` and `proc`. It returns no pairwise
+p-values. For multiple inputs, use `transfrom.method` to specify one
+transformation per matrix. Inspect `matrix_source` on nodes and
+`p_value` and `p_adjusted` on edges. See [Example
+1](#example-1-building-and-plotting-a-network) for a single matrix and
+the [network construction
+guide](https://jiawang1209.github.io/ggNetView/articles/correlation-networks.html)
+for multiple matrices.
+
+### Adjacency matrices and existing networks
+
+| Input | Function | When to use it |
+|----|----|----|
+| One adjacency matrix | [`build_graph_from_adj_mat()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_adj_mat.md) | Detect communities from existing connections |
+| Adjacency matrix and module labels | [`build_graph_from_adj_mat_module()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_adj_mat_module.md) | Use the `Modularity` column of `node_annotation` |
+| Several adjacency matrices for the same features | [`build_graph_from_consensus()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_consensus.md) | Combine results from multiple inference methods |
+| Edge list | [`build_graph_from_df()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_df.md) | Detect communities from `from`, `to` and optional `weight` columns |
+| Edge list and module labels | [`build_graph_from_module()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_module.md) | Use the `Modularity` column of `node_annotation` |
+| Separate node and edge tables | [`build_graph_from_node_edge()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_node_edge.md) | Keep every listed node, including isolated nodes |
+| An igraph object | [`build_graph_from_igraph()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_igraph.md) | Reuse vertex module labels or detect communities |
+
+For example, the bundled protein interaction data have separate tables
+for proteins and interactions. Keep all proteins in the node table, even
+those without an interaction.
+
+[TABLE]
+
+### Specialized inputs and plots
+
+| Input | Function | When to use it |
+|----|----|----|
+| WGCNA topological overlap (TOM) edges and modules | [`build_graph_from_wgcna()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_wgcna.md) | Supply long-format edges and a module table with `ID` and `Module` |
+| STRING interaction file or data frame | [`build_graph_from_stringdb()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_stringdb.md) | Build a protein interaction network from STRING scores |
+| GO enrichment results from clusterProfiler | [`build_graph_from_enrichGO()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_enrichGO.md) | Connect ontology categories to enriched GO terms |
+| Edge list and node composition data | [`build_graph_from_pie()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_pie.md) | Prepare a network with pie charts as nodes |
+
+## Example 1. Building and plotting a network
+
+### Load the packages
+
+[TABLE]
+
+### Inspect the data
+
+The three abundance tables show raw counts, rarefied counts and relative
+abundance after rarefaction. The graph uses `otu_rare_relative`.
+
+[TABLE]
 
 ``` R
-cran_pkgs <- c(
-  "boot", "dplyr", "FNN", "future", "future.apply",
-  "ggforce", "ggnewscale", "ggplot2", "ggraph", "ggrepel",
-  "Hmisc", "huge", "igraph", "magrittr", "MASS",
-  "Matrix", "patchwork", "progressr", "psych", "purrr",
-  "qgraph", "Rcpp", "RcppArmadillo", "readr", "rlang",
-  "scales", "scatterpie", "stringr", "tibble", "tidygraph",
-  "tidyr", "vegan", "VGAM", "WGCNA"
-)
-
-new_pkgs <- cran_pkgs[!cran_pkgs %in% installed.packages()[, "Package"]]
-if (length(new_pkgs)) install.packages(new_pkgs)
-```
-
-### Step2: (optional) install suggested packages
-
-These packages are not required for the core functionality, but enable
-additional features (e.g. dynamic tree cut, node influence, vignettes,
-tests):
-
-``` R
-install.packages(c("dynamicTreeCut", "influential",
-                   "knitr", "rmarkdown",
-                   "RobustRankAggreg", "testthat"))
-```
-
-### Step3: install ggNetView from GitHub
-
-``` R
-# install.packages("devtools")
-devtools::install_github("Jiawang1209/ggNetView")
-```
-
-## Example1: Co-expression Network
-
-### Step1: load ggNetView
-
-``` r
-
-library(ggplot2)
-library(ggnewscale)
-library(ggNetView)
-#> 
-#>                                                ░██               ░██
-#>                                                ░██
-#>  ░████████  ░████████ ░████████   ░███████  ░████████ ░██    ░██ ░██ ░███████  ░██    ░██    ░██
-#> ░██    ░██ ░██    ░██ ░██    ░██ ░██    ░██    ░██    ░██    ░██ ░██░██    ░██ ░██    ░██    ░██
-#> ░██    ░██ ░██    ░██ ░██    ░██ ░█████████    ░██     ░██  ░██  ░██░█████████  ░██  ░████  ░██
-#> ░██   ░███ ░██   ░███ ░██    ░██ ░██           ░██      ░██░██   ░██░██          ░██░██ ░██░██
-#>  ░█████░██  ░█████░██ ░██    ░██  ░███████      ░████    ░███    ░██ ░███████     ░███   ░███
-#>        ░██        ░██
-#>  ░███████   ░███████
-#> 
-#> 
-#> ggNetView: Reproducible and Deterministic Network Analysis and Visualization
-#> Version: 0.2.1
-#> 
-#>   Authors:     Yue Liu, Chao Wang
-#>   Maintainer:  Yue Liu <yueliu@iae.ac.cn>
-#> 
-#>   Manual:      https://jiawang1209.github.io/ggNetView-manual/
-#>   GitHub:      https://github.com/Jiawang1209/ggNetView
-#>   Bug Reports: https://github.com/Jiawang1209/ggNetView/issues
-#> 
-#>   Type citation('ggNetView') for how to cite this package.
-```
-
-### Step2: load Data
-
-> You can load raw matrix
-
-``` r
-
-data("otu_tab")          # raw OTU/feature count matrix (features x samples)
-otu_tab[1:5, 1:5]        # peek at the first 5 rows/cols
 #>        KO1  KO2  KO3  KO4  KO5
 #> ASV_1 1113 1968  816 1372 1062
 #> ASV_2 1922 1227 2355 2218 2885
@@ -104,27 +153,20 @@ otu_tab[1:5, 1:5]        # peek at the first 5 rows/cols
 #> ASV_6  882  673  819  888 1475
 ```
 
-> You can load rarely matrix. Note : the rownames of `otu_rare` is the
-> features.
+[TABLE]
 
-``` r
-
-data("otu_rare")         # rarefied count matrix; rownames = features
-otu_tab[1:5, 1:5]        # peek at the first 5 rows/cols
+``` R
 #>        KO1  KO2  KO3  KO4  KO5
-#> ASV_1 1113 1968  816 1372 1062
-#> ASV_2 1922 1227 2355 2218 2885
-#> ASV_3  568  460  899  902 1226
-#> ASV_4 1433  400  535  759 1287
-#> ASV_6  882  673  819  888 1475
+#> ASV_1  992 1636  604 1084  806
+#> ASV_2 1725 1018 1814 1743 2196
+#> ASV_3  520  389  687  701  932
+#> ASV_4 1280  328  425  580 1004
+#> ASV_6  794  557  633  706 1142
 ```
 
-> 
+[TABLE]
 
-``` r
-
-data("otu_rare_relative")        # rarefied + relative-abundance matrix (features x samples)
-otu_rare_relative[1:5, 1:5]      # peek at the first 5 rows/cols
+``` R
 #>              KO1        KO2        KO3        KO4        KO5
 #> ASV_1 0.03306667 0.05453333 0.02013333 0.03613333 0.02686667
 #> ASV_2 0.05750000 0.03393333 0.06046667 0.05810000 0.07320000
@@ -133,247 +175,274 @@ otu_rare_relative[1:5, 1:5]      # peek at the first 5 rows/cols
 #> ASV_6 0.02646667 0.01856667 0.02110000 0.02353333 0.03806667
 ```
 
-> You can load node annotation. Note : the rownames of `tax_tab` is
-> NULL.
+The first column of `tax_tab`, `OTUID`, matches the row names of the
+abundance table.
 
-``` r
+[TABLE]
 
-data("tax_tab")          # node (taxonomy) annotation table; rownames = NULL
-tax_tab[1:5, 1:5]        # peek at the first 5 rows/cols
+``` R
 #> # A tibble: 5 × 5
-#>   OTUID  Kingdom  Phylum          Class          Order            
-#>   <chr>  <chr>    <chr>           <chr>          <chr>            
+#>   OTUID  Kingdom  Phylum          Class          Order
+#>   <chr>  <chr>    <chr>           <chr>          <chr>
 #> 1 ASV_2  Archaea  Thaumarchaeota  Unassigned     Nitrososphaerales
-#> 2 ASV_3  Bacteria Verrucomicrobia Spartobacteria Unassigned       
-#> 3 ASV_31 Bacteria Actinobacteria  Actinobacteria Actinomycetales  
+#> 2 ASV_3  Bacteria Verrucomicrobia Spartobacteria Unassigned
+#> 3 ASV_31 Bacteria Actinobacteria  Actinobacteria Actinomycetales
 #> 4 ASV_27 Archaea  Thaumarchaeota  Unassigned     Nitrososphaerales
 #> 5 ASV_9  Bacteria Unassigned      Unassigned     Unassigned
 ```
 
-### Step3: create graph object
+### Build the graph
 
-``` r
+Keep pairs with an absolute Pearson correlation of at least 0.7 and a
+Benjamini–Hochberg adjusted p-value below 0.05. The argument name
+`transfrom.method` follows the package API. Use `"none"` here because
+the input already contains relative abundances.
 
-obj <- build_graph_from_mat(
-  mat = otu_rare_relative,    # variables x samples abundance matrix
-  transfrom.method = "none",  # pre-correlation transform; "none" = keep as-is
-  method = "WGCNA",           # correlation backend: WGCNA::corAndPvalue
-  cor.method = "pearson",     # Pearson correlation
-  proc = "BH",                # multiple-testing correction (Benjamini-Hochberg)
-  r.threshold = 0.7,          # |r| cutoff for keeping an edge
-  p.threshold = 0.05,         # adjusted p-value cutoff
-  node_annotation = tax_tab   # taxonomy joined onto each node by name
-)
+[TABLE]
 
-obj                           # tbl_graph with Modularity / Degree / Strength + taxonomy
+Show R output
+
+``` R
 #> # A tbl_graph: 1951 nodes and 8732 edges
 #> #
 #> # An undirected simple graph with 120 components
 #> #
 #> # Node Data: 1,951 × 14 (active)
-#>    name    modularity modularity2 modularity3 Modularity Degree Strength Kingdom
-#>    <chr>   <fct>      <ord>       <chr>       <ord>       <dbl>    <dbl> <chr>  
-#>  1 ASV_916 1          1           1           1              57     49.7 Bacter…
-#>  2 ASV_777 1          1           1           1              55     46.4 Bacter…
-#>  3 ASV_23… 1          1           1           1              53     46.6 Bacter…
-#>  4 ASV_606 1          1           1           1              51     42.7 Bacter…
-#>  5 ASV_740 1          1           1           1              51     44.9 Bacter…
-#>  6 ASV_15… 1          1           1           1              50     43.8 Bacter…
-#>  7 ASV_568 1          1           1           1              49     43.6 Bacter…
-#>  8 ASV_671 1          1           1           1              49     43.7 Bacter…
-#>  9 ASV_664 1          1           1           1              49     42.9 Bacter…
-#> 10 ASV_10… 1          1           1           1              49     43.6 Bacter…
+#>    name   modularity modularity2 modularity3 Modularity Degree Strength Kingdom Phylum
+#>    <chr>  <fct>      <ord>       <chr>       <ord>       <dbl>    <dbl> <chr>   <chr>
+#>  1 ASV_9… 1          1           1           1              57     49.7 Bacter… Prote…
+#>  2 ASV_7… 1          1           1           1              55     46.4 Bacter… Acido…
+#>  3 ASV_2… 1          1           1           1              53     46.6 Bacter… Prote…
+#>  4 ASV_6… 1          1           1           1              51     42.7 Bacter… Actin…
+#>  5 ASV_7… 1          1           1           1              51     44.9 Bacter… Acido…
+#>  6 ASV_1… 1          1           1           1              50     43.8 Bacter… Acido…
+#>  7 ASV_5… 1          1           1           1              49     43.6 Bacter… Unass…
+#>  8 ASV_6… 1          1           1           1              49     43.7 Bacter… Prote…
+#>  9 ASV_6… 1          1           1           1              49     42.9 Bacter… Verru…
+#> 10 ASV_1… 1          1           1           1              49     43.6 Bacter… Prote…
 #> # ℹ 1,941 more rows
-#> # ℹ 6 more variables: Phylum <chr>, Class <chr>, Order <chr>, Family <chr>,
-#> #   Genus <chr>, Species <chr>
+#> # ℹ 5 more variables: Class <chr>, Order <chr>, Family <chr>, Genus <chr>,
+#> #   Species <chr>
 #> #
 #> # Edge Data: 8,732 × 5
 #>    from    to weight correlation corr_direction
-#>   <int> <int>  <dbl>       <dbl> <chr>         
-#> 1  1656  1703  0.793       0.793 Positive      
-#> 2   782   787  0.895       0.895 Positive      
-#> 3   395   787  0.864       0.864 Positive      
+#>   <int> <int>  <dbl>       <dbl> <chr>
+#> 1  1656  1703  0.793       0.793 Positive
+#> 2   782   787  0.895       0.895 Positive
+#> 3   395   787  0.864       0.864 Positive
 #> # ℹ 8,729 more rows
 ```
 
-### Step4: ggNetView to plot
+### Plot the network
 
-> Basic network plot
+Both plots use `layout_module = "adjacent"` to keep nodes from the same
+module close together. The first uses `layout = "gephi"` to place nodes
+on concentric rings.
 
-``` r
+[TABLE]
 
-p1 <- ggNetView(
-  graph_obj = obj,              # tbl_graph from build_graph_from_mat()
-  layout = "gephi",             # node-positioning algorithm
-  layout_module = "adjacent",   # place neighbouring modules close together
-  group_by = "Modularity",      # node attribute used to define groups/modules
-  node_fill = "Modularity",     # node attribute mapped to point fill
-  node_size_range = c(1, 5),    # min/max node size range
-  center = F,                   # do NOT pull nodes toward each module centre
-  node_jitter = F,              # no positional jitter
-  shrink = 0.9,                 # shrink layout inward (smaller = more compact)
-  edge_alpha = 0.2,             # edge transparency
-  edge_color = "#d9d9d9"        # edge colour
-)
+![Network with nodes colored by module and gray
+edges](reference/figures/README-unnamed-chunk-8-1.png)
 
-p1
-```
+Change only `layout` to `"pack"` to arrange the same nodes in a compact
+disk. The colors still identify the same modules. See the [layout
+gallery](https://jiawang1209.github.io/ggNetView/articles/layout-gallery.html)
+for more options.
 
-![](reference/figures/README-unnamed-chunk-8-1.png)
+[TABLE]
+
+![Network packed into a disk with neighboring nodes from the same module
+shown in the same color](reference/figures/README-pack-adjacent-1.png)
+
+Save the two plots as separate PDFs in the `Output` directory.
+
+[TABLE]
+
+### Shared colors for ForceAtlas2 and WGCNA
+
+The next two layouts use the same 1,951 nodes, 8,732 edges and module
+assignments as the ring and disk layouts above. Run this block once to
+give each module the same color in both plots.
+
+The 15 main modules each have a distinct color. Edges within a module
+share its color, so you can follow the gray-blue links between groups.
+Gray nodes belong to smaller modules grouped under `Others`.
+
+[TABLE]
+
+### ForceAtlas2 and automatic node spacing
+
+In ForceAtlas2, connected nodes attract each other and all nodes repel
+each other. The [shared
+colors](#shared-colors-for-forceatlas2-and-wgcna) let you follow
+connections between the densely linked parts of each module.
+
+[TABLE]
+
+![ForceAtlas2 layout with nodes sized by degree, colored links within
+modules and gray-blue links between
+groups](reference/figures/README-forceatlas2-1.png)
+
+`module_strength = 0.25` adds a gentle pull toward the center of each
+assigned module. Try `0.5` for tighter groups or `0` to let the layout
+ignore module labels. See
+[`?forceatlas2`](https://jiawang1209.github.io/ggNetView/reference/forceatlas2.md)
+for gravity, repulsion and LinLog settings.
+
+You can also use `prevent_overlap = TRUE` with other layouts. After any
+jitter, ggNetView uses the panel dimensions, node sizes and strokes to
+separate nodes. Here the requested gap is 0.25 mm. Saving the same plot
+at a new size recalculates that spacing without repeating the
+simulation.
+
+[TABLE]
+
+Leave `overlap_span_mm` unset for automatic spacing. If the panel is too
+small, reduce `node_size_range` or enlarge the output. See
+[`?ggNetView`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md)
+for fixed coordinates and `return_layout`.
+
+### Grouped layouts and density maps
+
+Use `multipartite_linear` for one column per group and
+`circular_modules_centered` to keep one group in the middle. With
+`core_periphery`, high-scoring nodes appear near the centre and ties
+share a radius. Keep the returned layout to draw a density map at the
+same coordinates.
+
+[TABLE]
+
+The density map reuses the grouping, labels and positions in `net`. Use
+`node_label = NULL` to hide the labels or add a network layer with
+`ggnetview_density(net, weight = "Strength", edge_alpha = 0.15)`. When
+using automatic node separation, draw `net$plot` first or set a fixed
+`overlap_span_mm` in
+[`ggNetView()`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md).
+
+The [layout
+gallery](https://jiawang1209.github.io/ggNetView/articles/layout-gallery.html)
+shows how to choose the central group, change column spacing and adjust
+the density map.
+
+### WGCNA with ordered modules
+
+Use `layout = "WGCNA"` to lay out each module independently and pack the
+modules into disks. Each disk has an area proportional to its node
+count. With `layout_module = "order"`, ggNetView places the largest
+modules first and `Others` last. The gray-blue edges show connections
+between disks, but they do not determine how close the disks are.
+
+This example reuses the [same graph and
+colors](#shared-colors-for-forceatlas2-and-wgcna). You can use this
+layout with a graph built from a feature matrix, even without a WGCNA
+results file.
+
+[TABLE]
+
+![WGCNA layout with modules packed by size, gray-blue edges between
+modules and smaller modules grouped in
+gray](reference/figures/README-wgcna-order-1.png)
+
+### Module outlines
+
+[`ggNetView()`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md)
+leaves module outlines off by default. Set `module_outline = TRUE` to
+draw the default **spline** boundary around each eligible module. In
+this plot, edge colors show the sign of the correlation and labels
+identify modules.
+
+[TABLE]
+
+![Labeled modules with spline boundaries and edges colored by
+correlation sign](reference/figures/README-unnamed-chunk-9-1.png)
+
+[TABLE]
+
+| `module_outline_method` | Boundary | Tuning |
+|----|----|----|
+| `"spline"` (default) | A smooth curve around each module | `module_outline_q` sets the radial quantile |
+| `"kde"` | A density contour that can split into several regions | `module_outline_q` sets coverage and `module_outline_bandwidth` controls smoothing |
+| `"mascarade"` | Boundaries computed jointly by [`mascarade::generateMask()`](https://alserglab.github.io/mascarade/reference/generateMask.html), including separate regions and holes | Ignores the quantile and bandwidth settings |
+
+`module_outline_expand` scales each polygon about its centroid. Set it
+to `1` to keep the boundaries estimated jointly by `"mascarade"`. Larger
+values can make neighboring outlines overlap. The dashed lines trace
+dense regions, so some nodes can fall outside their module’s outline.
+
+[TABLE]
+
+![Joint module boundaries drawn with dashed lines using
+mascarade](reference/figures/README-mascarade-outline-1.png)
+
+[`ggNetView_multi_link()`](https://jiawang1209.github.io/ggNetView/reference/ggNetView_multi_link.md)
+draws circles by default. Set `module_outline = "manual"` there to use
+the selected method. `network_outline` controls the outer boundary of
+the entire network separately.
+
+### Color nodes by taxonomy
+
+Keep the module labels and boundaries while mapping the node fill to
+`Phylum`.
+
+[TABLE]
+
+![Nodes filled by phylum within labeled
+modules](reference/figures/README-unnamed-chunk-10-1.png)
+
+[TABLE]
+
+Map both the fill and the border of each node to `Phylum`.
+
+[TABLE]
+
+![Node fills and borders colored by
+phylum](reference/figures/README-unnamed-chunk-11-1.png)
+
+[TABLE]
+
+### Label high-degree nodes
+
+Use `node_label = "top1"` to label one node with the highest degree in
+each group. `module_label` controls the module labels independently.
+
+[TABLE]
+
+![Module labels and one highest-degree node label per
+group](reference/figures/README-unnamed-chunk-12-1.png)
+
+[TABLE]
+
+### Circular dendrogram
+
+Use `layout = "dendrogram"` to show a hierarchy. In this example, follow
+a branch from **Proteins** through module **A** to protein **A1**. The
+104 branches record membership. The 200 protein interactions in
+`ppi_module$ppi` stay in the original dataset.
+
+[TABLE]
+
+![Circular tree with four modules A to D containing 10, 20, 30 and 40
+proteins respectively](reference/figures/README-dendrogram-1.png)
+
+If you already have a parent–child table, you can skip `vertices` and
+use `tidygraph::as_tbl_graph(branches, directed = TRUE)`. For an
+undirected network, build the tree from its module assignments as shown
+in the [layout
+gallery](https://jiawang1209.github.io/ggNetView/articles/layout-gallery.html#circular-dendrogram).
+To display the original interactions, use a network layout such as
+`"gephi"`.
+
+## Example 2. Extracting a subgraph
+
+Select module `"1"` from `obj` in Example 1 and inspect the components
+returned by
+[`get_subgraph()`](https://jiawang1209.github.io/ggNetView/reference/get_subgraph.md).
+
+[TABLE]
+
+Show R output
 
 ``` R
-ggsave(file = "Output/p1.pdf",
-       plot = p1,
-       height = 10,
-       width = 10)
-```
-
-> Add outer line in netwotk plot
-
-``` r
-
-p2 <- ggNetView(
-  graph_obj = obj,              # tbl_graph from build_graph_from_mat()
-  layout = "gephi",             # node-positioning algorithm
-  layout_module = "adjacent",   # place neighbouring modules close together
-  group_by = "Modularity",      # node attribute used to define groups/modules
-  node_fill = "Modularity",     # node attribute mapped to point fill
-  node_size_range = c(1, 5),    # min/max node size range
-  center = F,                   # do NOT pull nodes toward each module centre
-  node_jitter = TRUE,           # jitter node positions to reduce overlap
-  node_jitter_sd = 0.15,        # SD of the jitter (bigger -> more spread)
-  edge_color = "corr_direction", # colour edges by correlation sign
-  shrink = 0.9,                 # shrink layout inward (smaller = more compact)
-  edge_alpha = 0.2,             # edge transparency
-  module_outline = T,           # draw an outer hull/line around each module
-  module_label = T              # show node labels
-)
-
-p2
-```
-
-![](reference/figures/README-unnamed-chunk-9-1.png)
-
-``` R
-ggsave(file = "Output/p2.pdf",
-       plot = p2,
-       height = 10,
-       width = 10)
-```
-
-> Change the fill of node points.
-
-``` r
-
-p3 <- ggNetView(
-  graph_obj = obj,              # tbl_graph from build_graph_from_mat()
-  layout = "gephi",             # node-positioning algorithm
-  layout_module = "adjacent",   # place neighbouring modules close together
-  group_by = "Modularity",      # group nodes by module
-  node_fill = "Phylum",         # map point fill to taxonomy (Phylum) instead of module
-  node_size_range = c(1, 5),    # min/max node size range
-  center = F,                   # do NOT pull nodes toward each module centre
-  node_jitter = TRUE,           # jitter node positions to reduce overlap
-  node_jitter_sd = 0.15,        # SD of the jitter
-  edge_color = "corr_direction", # colour edges by correlation sign
-  shrink = 0.9,                 # shrink layout inward
-  edge_alpha = 0.2,             # edge transparency
-  module_outline = T,           # draw an outer hull/line around each module
-  module_label = T              # show node labels
-)
-
-p3
-```
-
-![](reference/figures/README-unnamed-chunk-10-1.png)
-
-``` R
-ggsave(file = "Output/p3.pdf",
-       plot = p3,
-       height = 10,
-       width = 10)
-```
-
-> Change the color of node points.
-
-``` r
-
-p4 <- ggNetView(
-  graph_obj = obj,              # tbl_graph from build_graph_from_mat()
-  layout = "gephi",             # node-positioning algorithm
-  layout_module = "adjacent",   # place neighbouring modules close together
-  group_by = "Modularity",      # group nodes by module
-  node_fill = "Phylum",         # map point fill to taxonomy (Phylum)
-  node_color = "Phylum",        # map point border colour to taxonomy (Phylum)
-  node_size_range = c(1, 5),    # min/max node size range
-  center = F,                   # do NOT pull nodes toward each module centre
-  node_jitter = TRUE,           # jitter node positions to reduce overlap
-  node_jitter_sd = 0.15,        # SD of the jitter
-  edge_color = "corr_direction", # colour edges by correlation sign
-  shrink = 0.9,                 # shrink layout inward
-  edge_alpha = 0.2,             # edge transparency
-  module_outline = T,           # draw an outer hull/line around each module
-  module_label = T              # show node labels
-)
-
-p4
-```
-
-![](reference/figures/README-unnamed-chunk-11-1.png)
-
-``` R
-ggsave(file = "Output/p4.pdf",
-       plot = p4,
-       height = 10,
-       width = 10)
-```
-
-> Add node label
-
-``` r
-
-p5 <- ggNetView(
-  graph_obj = obj,              # tbl_graph from build_graph_from_mat()
-  layout = "gephi",             # node-positioning algorithm
-  layout_module = "adjacent",   # place neighbouring modules close together
-  group_by = "Modularity",      # group nodes by module
-  node_fill = "Modularity",     # map point fill to module
-  node_size_range = c(1, 5),    # min/max node size range
-  center = F,                   # do NOT pull nodes toward each module centre
-  node_jitter = TRUE,           # jitter node positions to reduce overlap
-  node_jitter_sd = 0.15,        # SD of the jitter
-  edge_color = "corr_direction", # colour edges by correlation sign
-  shrink = 0.9,                 # shrink layout inward
-  edge_alpha = 0.2,             # edge transparency
-  module_outline = T,           # draw an outer hull/line around each module
-  module_label = T,             # show node labels
-  node_label = "top1"           # label only the top-1 hub node per module
-)
-
-p5
-```
-
-![](reference/figures/README-unnamed-chunk-12-1.png)
-
-> Save Plot
-
-``` R
-ggsave(file = "Output/p3.pdf", 
-       plot = p5,
-       height = 10,
-       width = 10)
-```
-
-## Example2: Subgraph
-
-> Get information of graph_object
-
-``` r
-
-Sub_module_1 <- get_subgraph(
-  graph_obj = obj,        # full tbl_graph object
-  select_module = "1"     # extract the subgraph for module "1"
-)
 #>    Module Number
 #> 1       1    357
 #> 2       4    268
@@ -391,456 +460,216 @@ Sub_module_1 <- get_subgraph(
 #> 14     13     37
 #> 15     11     34
 #> 16 Others    311
+```
 
-names(Sub_module_1)       # components returned for the selected module
+[TABLE]
+
+``` R
 #> [1] "sub_graph_all"    "stat_module"      "sub_graph_select"
 ```
 
-## Example3: Mantel-test with environment
+## Example 3. Species and environmental variables
 
-``` r
+Use
+[`gglink_heatmaps()`](https://jiawang1209.github.io/ggNetView/reference/gglink_heatmaps.md)
+to link eight species variables to four groups of environmental
+variables. These two tables have samples in rows. This example uses
+Pearson correlations and displays the first plot with straight links.
 
-# load test data in ggNetView
-data("Envdf_4st")   # environmental factor table (samples x env variables)
-data("Spedf")       # species/community table (samples x taxa)
-```
+[TABLE]
 
-``` r
+[TABLE]
 
-out1 <- gglink_heatmaps(
-  env = Envdf_4st,                  # environmental data frame
-  spec = Spedf,                     # species/community data frame
-  env_select = list(Env01 = 1:14,   # group env columns into blocks:  Env01 = cols 1-14
-                    Env02 = 15:28,  #                                 Env02 = cols 15-28
-                    Env03 = 29:42,  #                                 Env03 = cols 29-42
-                    Env04 = 43:56), #                                 Env04 = cols 43-56
-  spec_select = list(Spec01 = 1:8), # species block: Spec01 = cols 1-8
-  relation_method = "correlation",  # env-spec association via correlation (vs "mantel")
-  spec_layout = "circle_outline",   # arrange species heatmap as a circular outline
-  cor.method = "pearson",           # Pearson correlation
-  cor.use = "pairwise",             # pairwise-complete handling of missing values
-  r = 6,                            # radius of the circular layout
-  distance = 1,                     # spacing between heatmap blocks
-  orientation = c("top_right", "bottom_right", "top_left", "bottom_left")  # placement of each env block
-)
-#> The max module in network is 2 we use the 2  modules for next analysis
+![Pearson correlations between species and four groups of environmental
+variables](reference/figures/README-unnamed-chunk-15-1.png)
 
-out1[[1]]                           # first plot in the returned list
-```
+## Example 4. Filtering links and changing colors
 
-![](reference/figures/README-unnamed-chunk-15-1.png)
+Reuse `Envdf_4st` and `Spedf` from Example 3. Keep links with p-values
+at or below 0.05, choose a color scale for each environmental block and
+display the second plot with curved links.
 
-## Example4: Mantel-test with environment
+[TABLE]
 
-> Leave lines with a significance level less than 0.05, and change the
-> color of heatmap.
+![Curved links for significant correlations with three environmental
+groups](reference/figures/README-unnamed-chunk-16-1.png)
 
-``` r
+## Example 5. Modules and the environment
 
-out2 <- gglink_heatmaps(
-  env = Envdf_4st,                  # environmental data frame
-  spec = Spedf,                     # species/community data frame
-  env_select = list(Env01 = 1:14,   # env block Env01 = cols 1-14
-                    Env03 = 29:40,  #           Env03 = cols 29-40
-                    Env04 = 43:50), #           Env04 = cols 43-50
-  spec_select = list(Spec01 = 1:8), # species block: Spec01 = cols 1-8
-  relation_method = "correlation",  # association via correlation
-  spec_layout = "circle_outline",   # circular outline layout for species heatmap
-  cor.method = "pearson",           # Pearson correlation
-  cor.use = "pairwise",             # pairwise-complete handling of missing values
-  drop_nonsig = TRUE,               # keep only links with p < 0.05 (drop non-significant)
-  HeatmapColorBar = list(c("#2166ac", "#b2182b"),   # custom low->high colour ramp per env block
-                         c("#1b7837", "#762a83"),
-                         c("#4393c3", "#d6604d")),
-  HeatmapPointFill = "#8c6bb1",     # fill colour of heatmap anchor points
-  CorePointFill = "#225ea8",        # fill colour of the central/core point
-  HeatmapLabelOrient = 45,          # rotate heatmap labels by 45 degrees
-  r = 6,                            # radius of the circular layout
-  distance = 1,                     # spacing between heatmap blocks
-  orientation = c("top_right", "top_left", "bottom_left")  # placement of each env block
-)
-#> The max module in network is 2 we use the 2  modules for next analysis
+Build a network with a 0.75 correlation cutoff. The first two plots
+compare `center = TRUE` and `center = FALSE`. With adjacent placement,
+this changes where the first module starts.
 
-out2[[2]]                           # second plot in the returned list
-```
+[TABLE]
 
-![](reference/figures/README-unnamed-chunk-16-1.png)
+![Network with a central starting
+position](reference/figures/README-unnamed-chunk-17-1.png)
 
-## Example5: Network-environment
+[TABLE]
 
-``` r
+![Network with a random starting
+position](reference/figures/README-unnamed-chunk-17-2.png)
 
-####----load Data----####
-data("otu_rare_relative")   # rarefied relative-abundance matrix (features x samples)
-data("tax_tab")             # node (taxonomy) annotation table
-data("Envdf_4st_2")         # environmental factor table for the network-env analysis
+Show R output
 
-
-####----build graph object----####
-graph_obj <- build_graph_from_mat(
-  mat = otu_rare_relative,       # variables x samples abundance matrix
-  transfrom.method = "none",     # pre-correlation transform; "none" = keep as-is
-  node_annotation = tax_tab,     # taxonomy joined onto each node by name
-  p.threshold = 0.05,            # adjusted p-value cutoff
-  r.threshold = 0.75,            # |r| cutoff for keeping an edge
-  method = "WGCNA",              # correlation backend: WGCNA::corAndPvalue
-  proc = "BH",                   # multiple-testing correction (Benjamini-Hochberg)
-  module.method = "Fast_greedy", # community detection algorithm
-  top_modules = 15,              # keep top-15 modules; rest -> "Others"
-  seed = 1115                    # fix RNG for reproducibility
-)
-
-graph_obj                        # resulting tbl_graph
+``` R
 #> # A tbl_graph: 1951 nodes and 8732 edges
 #> #
 #> # An undirected simple graph with 120 components
 #> #
 #> # Node Data: 1,951 × 14 (active)
-#>    name    modularity modularity2 modularity3 Modularity Degree Strength Kingdom
-#>    <chr>   <fct>      <ord>       <chr>       <ord>       <dbl>    <dbl> <chr>  
-#>  1 ASV_916 1          1           1           1              57     49.7 Bacter…
-#>  2 ASV_777 1          1           1           1              55     46.4 Bacter…
-#>  3 ASV_23… 1          1           1           1              53     46.6 Bacter…
-#>  4 ASV_606 1          1           1           1              51     42.7 Bacter…
-#>  5 ASV_740 1          1           1           1              51     44.9 Bacter…
-#>  6 ASV_15… 1          1           1           1              50     43.8 Bacter…
-#>  7 ASV_568 1          1           1           1              49     43.6 Bacter…
-#>  8 ASV_671 1          1           1           1              49     43.7 Bacter…
-#>  9 ASV_664 1          1           1           1              49     42.9 Bacter…
-#> 10 ASV_10… 1          1           1           1              49     43.6 Bacter…
+#>    name   modularity modularity2 modularity3 Modularity Degree Strength Kingdom Phylum
+#>    <chr>  <fct>      <ord>       <chr>       <ord>       <dbl>    <dbl> <chr>   <chr>
+#>  1 ASV_9… 1          1           1           1              57     49.7 Bacter… Prote…
+#>  2 ASV_7… 1          1           1           1              55     46.4 Bacter… Acido…
+#>  3 ASV_2… 1          1           1           1              53     46.6 Bacter… Prote…
+#>  4 ASV_6… 1          1           1           1              51     42.7 Bacter… Actin…
+#>  5 ASV_7… 1          1           1           1              51     44.9 Bacter… Acido…
+#>  6 ASV_1… 1          1           1           1              50     43.8 Bacter… Acido…
+#>  7 ASV_5… 1          1           1           1              49     43.6 Bacter… Unass…
+#>  8 ASV_6… 1          1           1           1              49     43.7 Bacter… Prote…
+#>  9 ASV_6… 1          1           1           1              49     42.9 Bacter… Verru…
+#> 10 ASV_1… 1          1           1           1              49     43.6 Bacter… Prote…
 #> # ℹ 1,941 more rows
-#> # ℹ 6 more variables: Phylum <chr>, Class <chr>, Order <chr>, Family <chr>,
-#> #   Genus <chr>, Species <chr>
+#> # ℹ 5 more variables: Class <chr>, Order <chr>, Family <chr>, Genus <chr>,
+#> #   Species <chr>
 #> #
 #> # Edge Data: 8,732 × 5
 #>    from    to weight correlation corr_direction
-#>   <int> <int>  <dbl>       <dbl> <chr>         
-#> 1  1656  1703  0.793       0.793 Positive      
-#> 2   782   787  0.895       0.895 Positive      
-#> 3   395   787  0.864       0.864 Positive      
+#>   <int> <int>  <dbl>       <dbl> <chr>
+#> 1  1656  1703  0.793       0.793 Positive
+#> 2   782   787  0.895       0.895 Positive
+#> 3   395   787  0.864       0.864 Positive
 #> # ℹ 8,729 more rows
-
-
-p_sub <- ggNetView(
-  graph_obj = graph_obj,        # tbl_graph object
-  layout = "gephi",             # node-positioning algorithm
-  center = T,                   # pull nodes toward each module centre
-  layout_module = "adjacent",   # place neighbouring modules close together
-  group_by = "Modularity",      # group nodes by module
-  node_fill = "Modularity"      # map point fill to module
-)
-
-p_sub
 ```
 
-![](reference/figures/README-unnamed-chunk-17-1.png)
+Both plots use `module_strength = 0.5` to bring nodes closer to their
+own module centers. Then `module_outline_method = "mascarade"` estimates
+all module boundaries together. These settings affect only the plot.
 
-``` r
+`res[[1]]` shows correlations between module eigengenes (first principal
+components) and environmental variables with straight links. `res2[[2]]`
+shows Mantel test results with curved links. By default, each Mantel
+test compares distances based on all features in one module with
+distances for one environmental variable. Both `res[[3]]` and
+`res2[[3]]` contain the full results before significance filtering.
 
+[TABLE]
 
+![Environmental correlations with module
+eigengenes](reference/figures/README-module-heatmaps-1.png)
 
-p_sub2 <- ggNetView(
-  graph_obj = graph_obj,        # tbl_graph object
-  layout = "gephi",             # node-positioning algorithm
-  center = F,                   # do NOT pull nodes toward each module centre (compare with p_sub)
-  layout_module = "adjacent",   # place neighbouring modules close together
-  group_by = "Modularity",      # group nodes by module
-  node_fill = "Modularity"      # map point fill to module
-)
+[TABLE]
 
-p_sub2
-```
+![Module Mantel tests with curved
+links](reference/figures/README-module-heatmaps-2.png)
 
-![](reference/figures/README-unnamed-chunk-17-2.png)
+## Example 6. Comparing networks across groups
 
-``` r
+[`ggNetView_multi_link()`](https://jiawang1209.github.io/ggNetView/reference/ggNetView_multi_link.md)
+uses `otu_sample` to split the samples from Example 1 into groups. It
+builds a network for each group and arranges the networks around a
+circle. The first call preserves their relative sizes. Inspect
+`out1$info` for module overlap across groups.
 
+[TABLE]
 
-####----Network Environment PC1----####
-res <- ggnetview_modularity_heatmaps(
-  graph_obj,                        # network tbl_graph object
-  Envdf_4st_2,                      # environmental factor table
-  otu_rare_relative,                # abundance matrix (used to derive per-module index)
-  env_select = list(Env01 = 1:14,   # env block Env01 = cols 1-14
-                    Env02 = 15:28,   #           Env02 = cols 15-28
-                    Env03 = 29:42,   #           Env03 = cols 29-42
-                    Env04 = 43:56),  #           Env04 = cols 43-56
-  drop_nonsig = T,                  # keep only significant module-env links
-  r = 35,                           # radius of the circular heatmap layout
-  distance = 5,                     # spacing between heatmap blocks
-  HeatmapLabelOrient = 45,          # rotate heatmap labels by 45 degrees
-  shrink = 0.65,                    # shrink the network layout inward
-  module_index = "eigengene",  # 或 "abundance"   # per-module summary: eigengene (PC1)
-  relation_method = "correlation",  # 或 "mantel",  # module-env association method
-  HeatmapColorBar = list(           # custom low->high colour ramp per env block
-    c("#2166ac", "#b2182b"),
-    c("#1b7837", "#762a83"),
-    c("#4393c3", "#d6604d"),
-    c("#92c5de", "#f4a582")
-  ),
-  layout = "gephi",                 # node-positioning algorithm
-  layout_module = "adjacent",       # place neighbouring modules close together
-  node_jitter    = T,                       # jitter node positions to reduce overlap
-  module_outline = T,                    # draw an outer hull/line around each module
-  HeatmapScale = 1.5,               # scale factor for heatmap point/tile size
-  network_outline = T,              # draw an outer boundary around node groups
-  module_label = F,                        # do not show node labels
-  # module_label_size = 5
-)
+![Linked group networks retaining their relative
+sizes](reference/figures/README-unnamed-chunk-18-1.png)
 
-res[[1]]
-```
+[TABLE]
 
-![](reference/figures/README-unnamed-chunk-17-3.png)
+Show R output
 
-``` r
-
-
-####----Network Environment abudance----####
-res2 <- ggnetview_modularity_heatmaps(
-  graph_obj,                        # network tbl_graph object
-  Envdf_4st_2,                      # environmental factor table
-  otu_rare_relative,                # abundance matrix (used to derive per-module index)
-  env_select = list(Env01 = 1:14,   # env block Env01 = cols 1-14
-                    Env02 = 15:28,   #           Env02 = cols 15-28
-                    Env03 = 29:42,   #           Env03 = cols 29-42
-                    Env04 = 43:56),  #           Env04 = cols 43-56
-  drop_nonsig = T,                  # keep only significant module-env links
-  r = 35,                           # radius of the circular heatmap layout
-  distance = 5,                     # spacing between heatmap blocks
-  HeatmapLabelOrient = 45,          # rotate heatmap labels by 45 degrees
-  shrink = 0.65,                    # shrink the network layout inward
-  module_index = "abundance",  # 或 "abundance"   # per-module summary: aggregated abundance
-  relation_method = "mantel",  # 或 "mantel",      # module-env association via Mantel test
-  HeatmapColorBar = list(           # custom low->high colour ramp per env block
-    c("#2166ac", "#b2182b"),
-    c("#1b7837", "#762a83"),
-    c("#4393c3", "#d6604d"),
-    c("#92c5de", "#f4a582")
-  ),
-  layout = "gephi",                 # node-positioning algorithm
-  layout_module = "adjacent",       # place neighbouring modules close together
-  node_jitter    = T,                       # jitter node positions to reduce overlap
-  module_outline = T,                    # draw an outer hull/line around each module
-  HeatmapScale = 1.5,               # scale factor for heatmap point/tile size
-  network_outline = T,              # draw an outer boundary around node groups
-  module_label = F,                        # do not show node labels
-  # module_label_size = 5
-)
-#> Using `mantel_kind = "block_vs_col"`. Note: prior versions ran the equivalent of `"col_vs_col"` when `relation_method = "mantel"`. The new default is the ecologically standard `"block_vs_col"` (community matrix vs each env column). Pass `mantel_kind = "col_vs_col"` to reproduce old results.
-
-res2[[1]]
-```
-
-![](reference/figures/README-unnamed-chunk-17-4.png)
-
-``` r
-
-res2[[2]]
-```
-
-![](reference/figures/README-unnamed-chunk-17-5.png)
-
-## Example6: Network-compare
-
-``` r
-
-# ---- Multi-network "linked" view (no per-group scale normalisation) ----
-# `ggNetView_multi_link()` builds ONE network per group (defined by `group_info`),
-# lays each one out independently, and places all sub-networks on a circular
-# anchor frame so that cross-group edges/relationships can be visually compared.
-out1 <- ggNetView_multi_link(
-  mat              = otu_rare_relative, # variables x samples abundance matrix
-  group_info       = otu_sample,        # sample metadata; defines how samples are split into groups
-  transfrom.method = "none",            # pre-correlation transform on `mat`; "none" = keep as-is
-  r.threshold      = 0.7,               # |r| cutoff for keeping an edge
-  p.threshold      = 0.05,              # adjusted p-value cutoff
-  method           = "WGCNA",           # correlation backend: WGCNA::corAndPvalue
-  cor.method       = "pearson",         # Pearson correlation
-  proc             = "BH",              # multiple-testing correction (Benjamini-Hochberg)
-  module.method    = "Fast_greedy",     # community detection per sub-network
-  layout_module    = "adjacent",        # neighbouring modules placed close together
-  center           = T,                 # pull a node toward the centre of each sub-layout
-  top_modules      = 15,                # keep top-15 modules per sub-network; rest -> "Others"
-  layout           = "gephi",           # global node-positioning algorithm per sub-network
-  shrink           = 0.5,               # shrink each sub-network inward (smaller = more compact)
-  scale            = F,                 # do NOT normalise each group to a common scale -> sub-networks keep their native size differences
-  node_jitter      = T,                 # jitter node positions slightly to reduce overlap
-  node_jitter_sd   = 0.3,               # SD of the jitter (bigger -> more spread)
-  anchor_dist      = 30,                 # distance between groups on the outer anchor circle
-  seed             = 1115,              # fix RNG for reproducibility
-  orientation      = "up",              # frame orientation; one of "up"/"down"/"left"/"right"
-  angle            = 0                  # additional rotation angle (degrees)
-)
-#> Scale for size is already present.
-#> Adding another scale for size, which will replace the existing scale.
-#> Scale for size is already present.
-#> Adding another scale for size, which will replace the existing scale.
-
-p1 <- out1[["p"]]   # the assembled ggplot object
-p1
-```
-
-![](reference/figures/README-unnamed-chunk-18-1.png)
-
-``` r
-
-
-out1$info           # auxiliary table: per-group node/edge counts, module info, etc.
+``` R
 #> # A tibble: 18 × 11
-#>    modA   modB   overlap sizeA sizeB overlap_coef  pvalue   FDR Group    GroupA
-#>    <chr>  <chr>    <int> <int> <int>        <dbl>   <dbl> <dbl> <chr>    <chr> 
-#>  1 1      3            2    15     7        0.286 0.0307  1     KO_to_OE KO    
-#>  2 49     6            1     4     3        0.333 0.0333  1     KO_to_OE KO    
-#>  3 2      8            2    20     3        0.667 0.00867 0.984 KO_to_OE KO    
-#>  4 7      8            1     4     3        0.333 0.0333  1     KO_to_OE KO    
-#>  5 11     9            2    13     5        0.4   0.0115  0.984 KO_to_OE KO    
-#>  6 49     11           1     4     4        0.25  0.0443  1     KO_to_OE KO    
-#>  7 5      15           2    29     3        0.667 0.0182  1     KO_to_OE KO    
-#>  8 Others Others     179   219   276        0.817 0.00896 0.984 KO_to_OE KO    
-#>  9 1      55           4    28    27        0.148 0.0452  1     KO_to_WT KO    
-#> 10 2      2            4    30    22        0.182 0.0286  1     KO_to_WT KO    
-#> 11 97     2            2     8    22        0.25  0.0387  1     KO_to_WT KO    
-#> 12 1      1            5    28    24        0.208 0.00568 0.647 KO_to_WT KO    
-#> 13 4      4            2    18    11        0.182 0.0488  1     KO_to_WT KO    
-#> 14 3      6            2    18     8        0.25  0.0264  1     KO_to_WT KO    
-#> 15 8      16           2    11     7        0.286 0.00759 0.647 KO_to_WT KO    
-#> 16 Others Others     231   309   378        0.748 0.00660 0.647 KO_to_WT KO    
-#> 17 3      55           2     6    12        0.333 0.0233  1     OE_to_WT OE    
-#> 18 9      9            1     3     2        0.5   0.0215  1     OE_to_WT OE    
-#> # ℹ 1 more variable: GroupB <chr>
+#>    modA   modB   overlap sizeA sizeB overlap_coef  pvalue   FDR Group    GroupA GroupB
+#>    <chr>  <chr>    <int> <int> <int>        <dbl>   <dbl> <dbl> <chr>    <chr>  <chr>
+#>  1 1      3            2    15     7        0.286 0.0307  1     KO_to_OE KO     OE
+#>  2 49     6            1     4     3        0.333 0.0333  1     KO_to_OE KO     OE
+#>  3 2      8            2    20     3        0.667 0.00867 0.984 KO_to_OE KO     OE
+#>  4 7      8            1     4     3        0.333 0.0333  1     KO_to_OE KO     OE
+#>  5 11     9            2    13     5        0.4   0.0115  0.984 KO_to_OE KO     OE
+#>  6 49     11           1     4     4        0.25  0.0443  1     KO_to_OE KO     OE
+#>  7 5      15           2    29     3        0.667 0.0182  1     KO_to_OE KO     OE
+#>  8 Others Others     179   219   276        0.817 0.00896 0.984 KO_to_OE KO     OE
+#>  9 1      55           4    28    27        0.148 0.0452  1     KO_to_WT KO     WT
+#> 10 2      2            4    30    22        0.182 0.0286  1     KO_to_WT KO     WT
+#> 11 97     2            2     8    22        0.25  0.0387  1     KO_to_WT KO     WT
+#> 12 1      1            5    28    24        0.208 0.00568 0.647 KO_to_WT KO     WT
+#> 13 4      4            2    18    11        0.182 0.0488  1     KO_to_WT KO     WT
+#> 14 3      6            2    18     8        0.25  0.0264  1     KO_to_WT KO     WT
+#> 15 8      16           2    11     7        0.286 0.00759 0.647 KO_to_WT KO     WT
+#> 16 Others Others     231   309   378        0.748 0.00660 0.647 KO_to_WT KO     WT
+#> 17 3      55           2     6    12        0.333 0.0233  1     OE_to_WT OE     WT
+#> 18 9      9            1     3     2        0.5   0.0215  1     OE_to_WT OE     WT
 ```
 
-``` r
+Set `scale_groups = TRUE` to put the groups on a common scale. The
+smaller anchor distance, label offset and jitter match the new scale.
 
-####----Plot2----####
-# ---- Same setup but with `scale = TRUE` -> each group normalised to a common size ----
-# Useful when groups have very different network sizes and you want them
-# visually comparable side-by-side. With `scale = TRUE` the native size
-# differences are removed, so jitter_sd is also reduced (0.01) accordingly.
-out2 <- ggNetView_multi_link(
-  mat              = otu_rare_relative,
-  group_info       = otu_sample,
-  transfrom.method = "none",
-  r.threshold      = 0.7,
-  p.threshold      = 0.05,
-  method           = "WGCNA",
-  cor.method       = "pearson",
-  proc             = "BH",
-  module.method    = "Fast_greedy",
-  layout_module    = "adjacent",
-  center           = T,
-  top_modules      = 15,
-  layout           = "gephi",
-  shrink           = 0.5,
-  scale            = T,                 # normalise each group to a comparable coordinate scale
-  node_jitter      = T,
-  node_jitter_sd   = 0.01,              # smaller jitter — sub-networks are already on a unified scale
-  anchor_dist      = 1,
-  seed             = 1115,
-  orientation      = "up",
-  angle            = 0
-)
-#> Scale for size is already present.
-#> Adding another scale for size, which will replace the existing scale.
-#> Scale for size is already present.
-#> Adding another scale for size, which will replace the existing scale.
+[TABLE]
 
+![Linked group networks on a common
+scale](reference/figures/README-unnamed-chunk-19-1.png)
 
-p2 <- out2[["p"]]
-p2
-```
+## Example 7. Network topology and robustness
 
-![](reference/figures/README-unnamed-chunk-19-1.png)
+This network uses a Bonferroni correction. Pass the same abundance
+matrix, thresholds and correction to
+[`get_network_topology()`](https://jiawang1209.github.io/ggNetView/reference/get_network_topology.md)
+to calculate cohesion, robustness and stability. The random-network
+comparison leaves some of these fields empty by design.
 
-## Example7: Network-topology
+[TABLE]
 
-``` r
+Show R output
 
-# ---- Build a co-occurrence network from an abundance matrix ----
-# Internal pipeline: transform -> correlation -> p-value adjustment ->
-# edge filtering -> community detection -> attach taxonomy.
-graph_obj <- build_graph_from_mat(
-  mat              = otu_rare_relative,  # variables x samples numeric matrix
-  transfrom.method = "none",             # input already relative abundance, no extra transform
-  method           = "WGCNA",            # correlation backend: WGCNA::corAndPvalue
-  proc             = "bonferroni",       # multiple-testing correction
-  r.threshold      = 0.7,                # |r| cutoff for keeping an edge
-  p.threshold      = 0.05,               # adjusted p-value cutoff
-  node_annotation  = tax_tab,            # taxonomy joined onto each node by name
-  top_modules      = 15,                 # keep top-15 modules; rest -> "Others"
-  seed             = 1115                # fix RNG for reproducibility
-)
-
-graph_obj   # tbl_graph with Modularity / Degree / Strength + taxonomy columns
+``` R
 #> # A tbl_graph: 236 nodes and 924 edges
 #> #
 #> # An undirected simple graph with 33 components
 #> #
 #> # Node Data: 236 × 14 (active)
-#>    name    modularity modularity2 modularity3 Modularity Degree Strength Kingdom
-#>    <chr>   <fct>      <ord>       <chr>       <ord>       <dbl>    <dbl> <chr>  
-#>  1 ASV_12… 6          6           6           6              29     28.3 Bacter…
-#>  2 ASV_14… 6          6           6           6              28     27.4 Bacter…
-#>  3 ASV_649 6          6           6           6              27     26.5 Bacter…
-#>  4 ASV_705 6          6           6           6              27     26.5 Bacter…
-#>  5 ASV_913 6          6           6           6              27     26.2 Bacter…
-#>  6 ASV_13… 6          6           6           6              27     26.5 Bacter…
-#>  7 ASV_14… 6          6           6           6              27     26.5 Bacter…
-#>  8 ASV_17… 6          6           6           6              27     26.3 Bacter…
-#>  9 ASV_24… 6          6           6           6              27     26.5 Bacter…
-#> 10 ASV_25… 6          6           6           6              27     26.4 Bacter…
+#>    name   modularity modularity2 modularity3 Modularity Degree Strength Kingdom Phylum
+#>    <chr>  <fct>      <ord>       <chr>       <ord>       <dbl>    <dbl> <chr>   <chr>
+#>  1 ASV_1… 6          6           6           6              29     28.3 Bacter… Gemma…
+#>  2 ASV_1… 6          6           6           6              28     27.4 Bacter… Verru…
+#>  3 ASV_6… 6          6           6           6              27     26.5 Bacter… Prote…
+#>  4 ASV_7… 6          6           6           6              27     26.5 Bacter… Actin…
+#>  5 ASV_9… 6          6           6           6              27     26.2 Bacter… Acido…
+#>  6 ASV_1… 6          6           6           6              27     26.5 Bacter… Actin…
+#>  7 ASV_1… 6          6           6           6              27     26.5 Bacter… Prote…
+#>  8 ASV_1… 6          6           6           6              27     26.3 Bacter… Acido…
+#>  9 ASV_2… 6          6           6           6              27     26.5 Bacter… Bacte…
+#> 10 ASV_2… 6          6           6           6              27     26.4 Bacter… Bacte…
 #> # ℹ 226 more rows
-#> # ℹ 6 more variables: Phylum <chr>, Class <chr>, Order <chr>, Family <chr>,
-#> #   Genus <chr>, Species <chr>
+#> # ℹ 5 more variables: Class <chr>, Order <chr>, Family <chr>, Genus <chr>,
+#> #   Species <chr>
 #> #
 #> # Edge Data: 924 × 5
 #>    from    to weight correlation corr_direction
-#>   <int> <int>  <dbl>       <dbl> <chr>         
-#> 1   182   183  0.959       0.959 Positive      
-#> 2   182   184  0.941       0.941 Positive      
-#> 3   182   185  0.940       0.940 Positive      
+#>   <int> <int>  <dbl>       <dbl> <chr>
+#> 1   182   183  0.959       0.959 Positive
+#> 2   182   184  0.941       0.941 Positive
+#> 3   182   185  0.940       0.940 Positive
 #> # ℹ 921 more rows
-
-
-
-# ---- Compute the FULL set of network topology + robustness metrics ----
-# When `mat` is provided, the function recomputes the thresholded correlation
-# matrix from `mat` (used as `network.raw`) and ALL topology fields are
-# returned with real values - including the ones that are NA when mat = NULL:
-#   Cohension_Positive / Cohension_Negative
-#   Robustness_weight  / Robustness_unweight
-#   Stability
-#   out$Robustness     (the 5%-100% node-removal curve)
-topology_with_mat <- get_network_topology(
-  graph_obj        = graph_obj,         # input tbl_graph (required)
-  mat              = otu_rare_relative, # raw abundance matrix used to derive sp.ra and rebuild network.raw
-  transfrom.method = "none",            # pre-correlation transform on `mat`; "none" = keep as-is
-  method           = "WGCNA",           # correlation backend: WGCNA::corAndPvalue
-  proc             = "bonferroni",      # multiple-testing correction
-  r.threshold      = 0.7,               # |r| cutoff for keeping an edge in network.raw
-  p.threshold      = 0.05,              # adjusted p-value cutoff for keeping an edge
-  bootstrap        = 100                # # of bootstrap iterations for robustness AND # of random ER networks for the Random_nerwork column
-)
-
-
-topology_with_mat
 #> $topology
 #> # A tibble: 24 × 3
 #>    Topology            Target_network Random_nerwork
 #>    <chr>                        <dbl>          <dbl>
-#>  1 Node                      236            236     
-#>  2 Edge                      924            924     
-#>  3 Degree                      7.83           7.83  
-#>  4 Distance                    1.46           2.87  
-#>  5 Diameter                    4.75           5.11  
+#>  1 Node                      236            236
+#>  2 Edge                      924            924
+#>  3 Degree                      7.83           7.83
+#>  4 Distance                    1.53           2.87
+#>  5 Diameter                    5              5.11
 #>  6 Density                     0.0333         0.0333
 #>  7 Transitivity_global         0.849          0.0330
 #>  8 Transitivity_local          0.809          0.0336
-#>  9 Betweenness                 3.56         220.    
-#> 10 Betweenness_edge            2.63          86.1   
+#>  9 Betweenness                 3.56         220.
+#> 10 Betweenness_edge            2.63          86.1
 #> # ℹ 14 more rows
-#> 
+#>
 #> $Robustness
 #>    Proportion.removed remain.mean   remain.sd    remain.se   weighted
 #> 1                0.05  0.93894068 0.006736051 0.0006736051   weighted
@@ -885,157 +714,295 @@ topology_with_mat
 #> 40               1.00  0.00000000 0.000000000 0.0000000000 unweighted
 ```
 
-## Example8: Zi-Pi
+## Example 8. Zi-Pi node roles
 
-``` r
+Return to `obj` from Example 1. The within-module degree z-score (Zi)
+and participation coefficient (Pi) separate peripheral nodes,
+connectors, module hubs and network hubs. The role counts show why the
+upper-right quadrant is empty for this dataset.
 
-# Extract the two inputs Zi-Pi needs from graph object
-nodes_bulk <- get_graph_nodes(obj)      # node table (module + degree cols)
-adj_mat    <- get_graph_adjacency(obj)  # adjacency / correlation matrix
+[TABLE]
 
-
-role_palette <- c(
-  "Peripherals"  = "#377eb8",
-  "Connectors"   = "#4daf4a",
-  "Module hubs"  = "#e41a1c",
-  "Network hubs" = "#ff7f00"
-)
-
-# Compute Zi-Pi and classify
-zp <- ggnetview_zipi(
-  nodes_bulk     = nodes_bulk,    # node table: IDs in rownames or a `name` col
-  z_bulk_mat     = adj_mat,       # adjacency matrix; non-zero entries = edges
-  modularity_col = "Modularity",  # column holding module labels (no NAs)
-  degree_col     = "Degree",      # column holding node degree   (no NAs)
-  zi_threshold   = 2.5,           # Zi cutoff for role classification
-  pi_threshold   = 0.62,          # Pi cutoff for role classification
-  na.rm          = FALSE,         # FALSE = keep unclassifiable nodes (type = NA)
-  point_colors   = role_palette,  # point + legend colours, keyed by role
-  bg_colors      = c(             # quadrant background fills, keyed by role
-    "Peripherals"  = "#f0f0f0",
-    "Connectors"   = "#d9f0d3",
-    "Module hubs"  = "#fde0dd",
-    "Network hubs" = "#fee8c8"
-  ),
-  label_colors   = role_palette,  # quadrant text-label colours (default: black)
-  label_size     = 5,             # quadrant text-label size  (default 5.5)
-  bg_alpha       = 0.35           # background opacity 0..1    (default 0.25)
-)
-
-class(zp)
-#> [1] "list"
-
-names(zp)
-#> [1] "data" "plot"
-
-zp$plot
-```
-
-![](reference/figures/README-unnamed-chunk-21-1.png)
-
-## Example9: RMT threshold
+![Node roles classified by within-module degree and participation
+coefficient](reference/figures/README-unnamed-chunk-21-1.png)
 
 ``` R
-# ---- RMT threshold scan #1: WGCNA correlation backend ----
-# `ggNetView_RMT()` scans a series of candidate |r| thresholds, builds the
-# thresholded correlation matrix at each, computes its eigenvalue spacing
-# distribution (NNSD), and picks the threshold at which the NNSD transitions
-# from Gaussian Orthogonal Ensemble (signal + noise) to Poisson (noise-free,
-# modular network) — this is the RMT-recommended cutoff.
-out <- ggNetView_RMT(
-  mat              = otu_rare_relative, # input matrix (variables x samples)
-  transfrom.method = "none",            # already relative-abundance, no extra transform
-  method           = "WGCNA",           # use WGCNA::corAndPvalue for correlation
-  cor.method       = "pearson",         # Pearson correlation
-  unfold.method    = "gaussian",        # Gaussian KDE unfolding of eigenvalues
-  bandwidth        = "nrd0",            # KDE bandwidth rule (stats::density default)
-  nr.fit.points    = 20,                # support points (only used if unfold.method = "spline")
-  discard.outliers = TRUE,              # IQR-trim extreme eigenvalues before unfolding
-  discard.zeros    = TRUE,              # drop all-zero rows/cols after thresholding
-  min.mat.dim      = 40,                # early-stop if effective dim drops below 40
-  max.ev.spacing   = 3,                 # truncate NNSD tail at spacing = 3
-  save_plots       = FALSE,             # don't write diagnostic PNGs to disk
-  out_dir          = "RMT_plots",       # (only used when save_plots = TRUE)
-  verbose          = TRUE,              # print scan progress to console
-  seed             = 1115               # fix RNG for reproducibility
-)
-
-# The chosen threshold to feed downstream into build_graph_from_mat(r.threshold = ...)
-out$chosen_threshold
+#> [1] "list"
+#> [1] "data" "plot"
+#>
+#>  Peripherals   Connectors  Module hubs Network hubs
+#>         1901            8           42            0
 ```
 
-## sessionInfo
+## Example 9. Selecting a correlation threshold
 
-``` r
+[`ggNetView_RMT()`](https://jiawang1209.github.io/ggNetView/reference/ggNetView_RMT.md)
+scans candidate absolute correlation cutoffs using random matrix theory
+(RMT). It scores the eigenvalue spacing distribution and the effective
+matrix size at each cutoff. The full scan on `otu_rare_relative` can
+take several minutes.
 
-sessionInfo()
+Use `out$chosen_threshold` as a candidate for `r.threshold` in
+[`build_graph_from_mat()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_mat.md).
+Check the scores in `out$scores` before choosing a cutoff for your own
+data.
+
+[TABLE]
+
+``` R
+#> [1] 0.82
+```
+
+## Example 10. Comparing family removal across networks
+
+Which bacterial or archaeal family has the largest effect on
+connectivity in each network? Select the 80 most abundant ASVs across
+all 18 samples, then build a separate network for each group. Each group
+has six samples. The unadjusted edge filter makes this an exploratory
+comparison.
+
+[TABLE]
+
+Each removal starts from the intact group network. The table in
+`removal$topology` gives the number of removed nodes (`n_removed`) and
+the values before and after removal. Plot `relative_loss` to compare
+changes against each network’s own starting value. A positive value
+means connectivity fell. A negative value means it rose.
+
+[TABLE]
+
+![Relative loss of natural connectivity after removing one family at a
+time. Loss is greatest for Nitrososphaeraceae in WT and OE and
+Gaiellaceae in KO.](reference/figures/README-family-removal-1.png)
+
+Removing Nitrososphaeraceae produces the largest drop in WT and OE. In
+KO, removing nine Gaiellaceae nodes reduces natural connectivity by
+16.0%. Removing just one Cryptosporangiaceae node reduces it by 15.6%.
+
+To compare each loss with random removals of the same number of nodes,
+add `null_model = "random"` to the call above and inspect `SES` and
+`FDR` in `removal$topology`. These comparisons apply within each
+network. See
+[`vignette("network-turnover", package = "ggNetView")`](https://jiawang1209.github.io/ggNetView/articles/network-turnover.md)
+for degree matching and sample-level tests of group differences.
+
+## Example 11. Checking edge and node stability
+
+If we had collected fewer samples, which edges would we recover? Would
+the same nodes still have the most neighbors? Unlike the node removal in
+[Example 10](#example-10-comparing-family-removal-across-networks), this
+analysis rebuilds the network from subsets of the sample columns.
+
+Use the bundled `otu_NatureWater` table. Convert counts to relative
+abundances using each sample’s full total, then keep the same 100 most
+abundant features for every fit.
+
+[TABLE]
+
+Keep the absolute Spearman correlation cutoff at 0.35 and the
+BH-adjusted P value below 0.05. Each of the 100 draws takes 948 of the
+1,186 samples without replacement. This example treats columns as
+independent. For repeated measurements, resample at the level of the
+independent experimental unit.
+
+[TABLE]
+
+``` R
+#>              full_network recovered_at_least_90_pct
+#>                       309                       258
+```
+
+[`ggnetview_stability()`](https://jiawang1209.github.io/ggNetView/reference/ggnetview_stability.md)
+returns a ggplot. Highlight the least frequently recovered edge from the
+full network and track the eight nodes with the highest full-sample
+degrees.
+
+[TABLE]
+
+![ASV37 and ASV47 are connected in 45 percent of subsamples. The degree
+ranks of ASV17 and ASV19 vary less than those of ASV68 and
+ASV77.](reference/figures/README-sample-stability-1.png)
+
+- **Edges.** The left panel includes pairs selected in the full network
+  or in at least one draw. Of the 309 full-network edges, 258 reach the
+  dotted 90% line. The ASV37–ASV47 correlation is 0.351, just above the
+  cutoff, and the edge appears in 45 of 100 draws. Selection frequency
+  is `n_selected / n_valid`. The 90% line is a descriptive benchmark.
+- **Nodes.** Bars span the 2.5th to 97.5th percentiles of degree rank
+  across draws in which each node is present. ASV17 has a median rank
+  of 1. ASV68 and ASV77 tie in the full network but vary widely across
+  draws.
+
+## Example 12. Testing sensitivity to the correlation cutoff
+
+Keep all samples and the same `water` matrix from [Example
+11](#example-11-checking-edge-and-node-stability). Change only the
+absolute correlation cutoff. The scan estimates correlations once,
+applies the same BH adjustment across all 4,950 pairs and drops isolated
+nodes at each cutoff.
+
+[TABLE]
+
+``` R
+#>   r.threshold nodes edges components highest_nodes
+#> 1        0.25   100   909          1         ASV17
+#> 2        0.30    96   545          1         ASV17
+#> 3        0.35    91   309          1         ASV17
+#> 4        0.40    80   165          1         ASV19
+#> 5        0.45    68    82          5         ASV19
+#> 6        0.50    43    39          8         ASV19
+```
+
+Plot the edge count beside the ranks of the two nodes that each reach
+first place. The numbers next to the points give each node’s degree.
+Tied nodes share a rank.
+
+[TABLE]
+
+![Stricter correlation cutoffs reduce the edge count from 909 to 39.
+ASV19 overtakes ASV17 between cutoffs of 0.35 and
+0.40.](reference/figures/README-cutoff-sensitivity-1.png)
+
+Raising the cutoff from 0.35 to 0.40 leaves 165 of 309 edges. ASV17
+loses nine neighbors (19 to 10), while ASV19 loses six (17 to 11). ASV19
+moves into first place even though its degree falls. A node can rank
+consistently across subsamples at one cutoff and still change rank when
+the cutoff changes.
+
+See
+[`vignette("network-comparison", package = "ggNetView")`](https://jiawang1209.github.io/ggNetView/articles/network-comparison.md)
+for edge statistics and comparisons between groups.
+
+## Example 13. Comparing WT and KO correlations
+
+Do the same ASVs show different associations in WT and KO? Select the 20
+ASVs with the highest mean relative abundance across the 12 samples
+before comparing groups. For each of the 190 pairs,
+[`get_differential_network()`](https://jiawang1209.github.io/ggNetView/reference/get_differential_network.md)
+computes the Spearman correlation in KO minus the correlation in WT.
+
+[TABLE]
+
+``` R
+#> WT KO
+#>  6  6
+#> $permutation_type
+#> [1] "exact"
+#>
+#> $permutations
+#> [1] 924
+```
+
+With six samples per group, there are only `choose(12, 6) = 924` ways to
+assign the labels. The budget of 999 covers all of them, so the test
+enumerates each assignment once. This assumes sample labels are
+exchangeable under the null. The 499 bootstrap draws supply separate,
+pointwise intervals in `tests$ci_low` and `tests$ci_high`.
+
+The scatter plot labels the three largest absolute changes. The network
+normally shows only pairs that pass the adjusted P value threshold. Use
+`significant_only = FALSE` with `top_n = 20` for an exploratory view.
+This display choice leaves all 190 pairs in the Benjamini–Hochberg (BH)
+correction.
+
+[TABLE]
+
+Use the returned coordinates to place each ASV name just outside the
+circle.
+
+[TABLE]
+
+Combine the two ggplot2 panels with `patchwork`. The title reports the
+test result for all 190 pairs.
+
+[TABLE]
+
+![WT versus KO correlations for 190 ASV pairs and a circular network of
+the 20 largest absolute changes. No pair passes the BH-adjusted 0.05
+threshold.](reference/figures/README-wt-ko-differential-1.png)
+
+The correlation between `ASV_14` and `ASV_13` changes from −0.943 in WT
+to 0.771 in KO. Even with this reversal, the smallest adjusted P value
+across all pairs is 0.503. **None of the 190 pairs passes the 0.05
+threshold.**
+
+On the right, thicker edges indicate larger absolute changes. The 20th
+and 21st pairs tie at 1.20 in absolute change, so the first of the two
+in `tests` is shown. All 20 nodes stay visible, including four without a
+displayed edge. Both `p_scatter` and `p_network` are editable ggplot2
+objects. Use
+`ggsave("WT-KO.png", p_diff, width = 10.9, height = 6.55, dpi = 300)` to
+export the combined figure.
+
+## Session information
+
+R version, platform and packages used for these examples
+
+[TABLE]
+
+``` R
 #> R version 4.6.1 (2026-06-24)
 #> Platform: aarch64-apple-darwin23
 #> Running under: macOS Tahoe 26.3.1
-#> 
+#>
 #> Matrix products: default
-#> BLAS:   /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRblas.0.dylib 
+#> BLAS:   /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRblas.0.dylib
 #> LAPACK: /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
-#> 
+#>
 #> locale:
-#> [1] zh_CN.UTF-8/zh_CN.UTF-8/zh_CN.UTF-8/C/zh_CN.UTF-8/zh_CN.UTF-8
-#> 
+#> [1] C.UTF-8/C.UTF-8/C.UTF-8/C/C.UTF-8/C.UTF-8
+#>
 #> time zone: Asia/Shanghai
 #> tzcode source: internal
-#> 
+#>
 #> attached base packages:
-#> [1] stats     graphics  grDevices utils     datasets  methods   base     
-#> 
+#> [1] stats     graphics  grDevices utils     datasets  methods   base
+#>
 #> other attached packages:
-#> [1] future_1.70.0    ggNetView_0.2.1  ggnewscale_0.5.2 ggplot2_4.0.3   
-#> 
+#> [1] future_1.70.0    ggNetView_0.5.0  ggnewscale_0.5.2 ggplot2_4.0.3
+#>
 #> loaded via a namespace (and not attached):
-#>  [1] tidyselect_1.2.1      psych_2.6.5           WGCNA_1.74           
-#>  [4] viridisLite_0.4.3     dplyr_1.2.1           farver_2.1.2         
-#>  [7] viridis_0.6.5         S7_0.2.2              ggraph_2.2.2         
-#> [10] fastmap_1.2.0         tweenr_2.0.3          digest_0.6.39        
-#> [13] rpart_4.1.27          lifecycle_1.0.5       cluster_2.1.8.2      
-#> [16] survival_3.8-6        magrittr_2.0.5        compiler_4.6.1       
-#> [19] rlang_1.3.0           Hmisc_5.2-6           tools_4.6.1          
-#> [22] igraph_2.3.3          utf8_1.2.6            yaml_2.3.12          
-#> [25] data.table_1.18.4     knitr_1.51            FNN_1.1.4.1          
-#> [28] labeling_0.4.3        graphlayouts_1.2.4    htmlwidgets_1.6.4    
-#> [31] mnormt_2.1.2          RColorBrewer_1.1-3    withr_3.0.3          
-#> [34] foreign_0.8-91        purrr_1.2.2           nnet_7.3-20          
-#> [37] dynamicTreeCut_1.63-1 grid_4.6.1            polyclip_1.10-7      
-#> [40] preprocessCore_1.74.0 colorspace_2.1-3      fastcluster_1.3.0    
-#> [43] globals_0.19.1        scales_1.4.0          iterators_1.0.14     
-#> [46] MASS_7.3-65           dichromat_2.0-0.1     cli_3.6.6            
-#> [49] rmarkdown_2.31        vegan_2.7-5           generics_0.1.4       
-#> [52] otel_0.2.0            future.apply_1.20.2   rstudioapi_0.19.0    
-#> [55] cachem_1.1.0          ggforce_0.5.0         stringr_1.6.0        
-#> [58] splines_4.6.1         parallel_4.6.1        impute_1.86.0        
-#> [61] matrixStats_1.5.0     base64enc_0.1-6       vctrs_0.7.3          
-#> [64] Matrix_1.7-5          ggrepel_0.9.8         Formula_1.2-5        
-#> [67] htmlTable_2.5.0       listenv_1.0.0         foreach_1.5.2        
-#> [70] tidyr_1.3.2           parallelly_1.48.0     glue_1.8.1           
-#> [73] codetools_0.2-20      stringi_1.8.7         gtable_0.3.6         
-#> [76] tibble_3.3.1          pillar_1.11.1         htmltools_0.5.9      
-#> [79] R6_2.6.1              doParallel_1.0.17     tidygraph_1.3.1      
-#> [82] evaluate_1.0.5        lattice_0.22-9        backports_1.5.1      
-#> [85] memoise_2.0.1         Rcpp_1.1.2            permute_0.9-10       
-#> [88] gridExtra_2.3.1       nlme_3.1-169          checkmate_2.3.4      
-#> [91] mgcv_1.9-4            xfun_0.60             pkgconfig_2.0.3
+#>   [1] mnormt_2.1.2           deldir_2.0-4           gridExtra_2.3.1
+#>   [4] permute_0.9-10         rlang_1.3.0            magrittr_2.0.5
+#>   [7] otel_0.2.0             matrixStats_1.5.0      compiler_4.6.1
+#>  [10] spatstat.geom_3.8-1    mgcv_1.9-4             systemfonts_1.3.2
+#>  [13] vctrs_0.7.3            polylabelr_1.0.0       stringr_1.6.0
+#>  [16] pkgconfig_2.0.3        fastmap_1.2.0          backports_1.5.1
+#>  [19] labeling_0.4.3         ggraph_2.2.2           utf8_1.2.6
+#>  [22] rmarkdown_2.31         preprocessCore_1.74.0  ragg_1.5.2
+#>  [25] purrr_1.2.2            xfun_0.60              cachem_1.1.0
+#>  [28] goftest_1.2-3          spatstat.utils_3.2-3   tweenr_2.0.3
+#>  [31] psych_2.6.5            parallel_4.6.1         cluster_2.1.8.2
+#>  [34] R6_2.6.1               stringi_1.8.7          RColorBrewer_1.1-3
+#>  [37] spatstat.data_3.1-9    parallelly_1.48.0      spatstat.univar_3.2-0
+#>  [40] rpart_4.1.27           Rcpp_1.1.2             iterators_1.0.14
+#>  [43] knitr_1.51             future.apply_1.20.2    tensor_1.5.1
+#>  [46] WGCNA_1.74             base64enc_0.1-6        FNN_1.1.4.1
+#>  [49] Matrix_1.7-5           splines_4.6.1          nnet_7.3-20
+#>  [52] igraph_2.3.3           tidyselect_1.2.1       rstudioapi_0.19.0
+#>  [55] dichromat_2.0-0.1      abind_1.4-8            yaml_2.3.12
+#>  [58] viridis_0.6.5          vegan_2.7-5            doParallel_1.0.17
+#>  [61] codetools_0.2-20       spatstat.random_3.5-0  spatstat.explore_3.8-1
+#>  [64] listenv_1.0.0          lattice_0.22-9         tibble_3.3.1
+#>  [67] withr_3.0.3            S7_0.2.2               evaluate_1.0.5
+#>  [70] foreign_0.8-91         survival_3.8-6         polyclip_1.10-7
+#>  [73] pillar_1.11.1          checkmate_2.3.4        foreach_1.5.2
+#>  [76] generics_0.1.4         scales_1.4.0           globals_0.19.1
+#>  [79] glue_1.8.1             Hmisc_5.2-6            tools_4.6.1
+#>  [82] data.table_1.18.4      fastcluster_1.3.0      graphlayouts_1.2.4
+#>  [85] tidygraph_1.3.1        grid_4.6.1             impute_1.86.0
+#>  [88] tidyr_1.3.2            colorspace_2.1-3       patchwork_1.3.2
+#>  [91] nlme_3.1-169           ggforce_0.5.0          htmlTable_2.5.0
+#>  [94] Formula_1.2-5          cli_3.6.6              spatstat.sparse_3.2-0
+#>  [97] textshaping_1.0.5      mascarade_0.4.4        viridisLite_0.4.3
+#> [100] dplyr_1.2.1            gtable_0.3.6           dynamicTreeCut_1.63-1
+#> [103] digest_0.6.39          ggrepel_0.9.8          htmlwidgets_1.6.4
+#> [106] farver_2.1.2           memoise_2.0.1          htmltools_0.5.9
+#> [109] lifecycle_1.0.5        MASS_7.3-65
 ```
 
-#### Citation
-
-If you use ggNetView in your research, please cite:
-
-``` R
-Yue Liu, Chao Wang (2026). ggNetView: An R Package for Reproducible Biological Network Analysis and Visualization.
-```
-
-#### Github & Manual
-
-``` R
-https://github.com/Jiawang1209/ggNetView
-https://jiawang1209.github.io/ggNetView-manual/
-```
+[GitHub repository](https://github.com/Jiawang1209/ggNetView) · [User
+manual](https://jiawang1209.github.io/ggNetView-manual/) · [Report an
+issue](https://github.com/Jiawang1209/ggNetView/issues)
 
 #### ©微信公众号 RPython

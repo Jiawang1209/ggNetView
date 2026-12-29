@@ -47,15 +47,16 @@ ggnetview_subgraph(
 
 - full_layout:
 
-  Character (default `"gephi"`). Layout used for the full network panel;
-  any layout accepted by
-  [`ggNetView`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md).
+  Character (default `"gephi"`). Layout used for the full network panel.
+  Accepts any
+  [`ggNetView`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md)
+  layout, including `"forceatlas2"`.
 
 - sub_layout:
 
   Character (default `"same"`). Layout of the magnified subgraph panel.
-  `"same"` inherits the full network's node coordinates (a true zoom,
-  identical relative positions). Any other value is treated as a
+  `"same"` inherits the full network's node coordinates before any
+  draw-time separation. Any other value is treated as a
   [`ggNetView`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md)
   layout name (e.g. `"circle"`, `"gephi"`, `"fr"`) and re-lays-out the
   subgraph independently. When `select_module` names several modules,
@@ -73,18 +74,23 @@ ggnetview_subgraph(
   for the full-network and subgraph panels respectively (e.g.
   `full_args = list(module_label = TRUE, node_size_range = c(2, 6))`).
   Deprecated pre-0.2.0 names are still accepted with a lifecycle
-  warning. Anything you can pass to
-  [`ggNetView()`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md)
-  can go here, including `module_outline = TRUE` to outline modules
-  (with `module_outline_q`, `module_outline_alpha`,
-  `module_outline_width`, etc.). On the full network this is drawn by
-  `ggNetView` and outlines every module. On the subgraph the outline is
-  drawn by this function (for *any* `sub_layout`, including `"same"`)
-  using the full-network palette, so the outer colour always matches the
-  node / full-network colours; it outlines the selected module(s). For
-  `sub_layout = "same"` the subgraph is drawn directly, so only
-  `edge_color`, `edge_alpha` and the `module_outline` styling keys in
-  `sub_args` take effect there.
+  warning. For example, use `full_layout = "forceatlas2"` with
+  `full_args = list(iterations = 500, module_strength = 0.5, prevent_overlap = TRUE)`.
+  When computing a new subgraph layout, enable `prevent_overlap`
+  separately in `sub_args`. With `sub_layout = "same"` the zoom starts
+  from the full-network coordinates and inherits automatic separation
+  unless overridden in `sub_args`. Each panel uses its own dimensions
+  and point sizes. Other options include `module_outline = TRUE` to
+  outline modules. In each panel, `module_outline_method` defaults to
+  `"spline"` and also accepts `"kde"` and `"mascarade"`. Use
+  `module_outline_expand` to scale each polygon about its centroid. The
+  `"mascarade"` method ignores `module_outline_q` and
+  `module_outline_bandwidth`. `ggNetView` draws the full panel's
+  outlines. The magnified panel outlines the selected modules using the
+  full network's module palette for any `sub_layout`, including
+  `"same"`. For `sub_layout = "same"` the subgraph is drawn directly. It
+  supports `edge_color`, `edge_alpha`, `prevent_overlap`,
+  `overlap_padding` and the `module_outline` styling keys in `sub_args`.
 
 - sub_fill:
 
@@ -150,10 +156,10 @@ own machinery end to end: the full network is rendered by
 identical to the rest of the package), the subgraph is extracted by
 [`get_subgraph`](https://jiawang1209.github.io/ggNetView/reference/get_subgraph.md),
 and the panels are composed with `patchwork`. By default
-(`sub_layout = "same"`) the magnified panel inherits the exact node
-coordinates of the full network, so it is a true zoom of that module
-rather than a re-layout. No non-CRAN dependency (e.g. `ggmagnify`) is
-required.
+(`sub_layout = "same"`) the magnified panel inherits the node
+coordinates of the full network. Optional automatic separation then
+adjusts each panel independently. No non-CRAN dependency (e.g.
+`ggmagnify`) is required.
 
 ## See also
 

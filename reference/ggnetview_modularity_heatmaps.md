@@ -130,14 +130,17 @@ ggnetview_modularity_heatmaps(
   Character (default `"bray"`). Dissimilarity method
   ([`vegan::vegdist`](https://vegandevs.github.io/vegan/reference/vegdist.html))
   used to convert a module's OTU sub-matrix into ONE community distance
-  matrix when `mantel_kind = "block_vs_col"`.
+  matrix when `mantel_kind = "block_vs_col"`. Ignored by the legacy
+  `"col_vs_col"` path, which uses Euclidean distances.
 
 - env_dist_method:
 
   Character (default `"euclidean"`). Distance method
   ([`vegan::vegdist`](https://vegandevs.github.io/vegan/reference/vegdist.html))
   used to convert each env column into its own distance matrix when
-  `relation_method = "mantel"`.
+  `relation_method = "mantel"` and `mantel_kind = "block_vs_col"`.
+  Ignored by the legacy `"col_vs_col"` path, which uses Euclidean
+  distances.
 
 - permutations:
 
@@ -159,7 +162,7 @@ ggnetview_modularity_heatmaps(
 
   Character (default `"gephi"`). Layout passed to the underlying
   [`ggNetView`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md)
-  call (e.g. `"gephi"`, `"square"`, `"WGCNA"`).
+  call (e.g. `"gephi"`, `"forceatlas2"`, `"square"`, `"WGCNA"`).
 
 - layout_module:
 
@@ -177,9 +180,8 @@ ggnetview_modularity_heatmaps(
 - distance:
 
   Numeric (default `3`). Offset between the central network's outer
-  boundary and the env heatmaps. Positive pushes heatmaps outward; `0`
-  places them flush; negative values pull them inward and may overlap
-  the network.
+  boundary and the env heatmaps. Must be non-negative. Positive values
+  push heatmaps outward; `0` places them flush.
 
 - r:
 
@@ -258,14 +260,25 @@ ggnetview_modularity_heatmaps(
 
   Additional arguments forwarded to the underlying
   [`ggNetView`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md)
-  network call. Commonly used: `shrink`, `inner_shrink` (intra-module
-  compactness, only for `layout = "WGCNA"`), `node_jitter`,
-  `module_outline`, `network_outline`, `module_label` (logical or
+  network call. To group and separate nodes in the central network, pass
+  `module_strength = 0.5`, `prevent_overlap = TRUE` and optionally
+  `node_size` or `node_size_range`. Automatic separation uses the
+  central network's share of the panel and updates the links to its
+  centroids. For `layout = "forceatlas2"`, see
+  [forceatlas2](https://jiawang1209.github.io/ggNetView/reference/forceatlas2.md)
+  for force settings. Other common arguments include `shrink`,
+  `inner_shrink` (intra-module compactness, only for
+  `layout = "WGCNA"`), `node_jitter`, `module_outline`,
+  `module_outline_method` (`"spline"` by default, `"kde"` or
+  `"mascarade"`), `network_outline`, `module_label` (logical or
   character – module labels in ggNetView style), `module_label_size`,
   `module_label_segment_width`, `module_label_segment_alpha`,
-  `node_fill_values`, `node_size_range`. Deprecated pre-0.2.0 names
-  (`add_outer`, `label`, `fill`, ...) are still accepted with a
-  lifecycle warning.
+  `node_fill_values`, `node_size_range`. Set `module_outline = TRUE` to
+  draw module polygons and use `module_outline_expand` to scale them
+  about their centroids. The `"mascarade"` method ignores
+  `module_outline_q` and `module_outline_bandwidth`. Deprecated
+  pre-0.2.0 names (`add_outer`, `label`, `fill`, ...) are still accepted
+  with a lifecycle warning.
 
 - layout.module:
 
@@ -361,7 +374,9 @@ summary (sum / mean) of within-module abundances.
 
 Parameters that govern the env-env tile correlations and (when
 `relation_method = "correlation"`) the module-env link correlations: the
-correlation method and missing-value handling.
+correlation method and missing-value handling. Env-env tile significance
+uses raw, unadjusted pairwise p-values consistently across all display
+orientations.
 
 ## Statistics – Mantel
 

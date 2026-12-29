@@ -65,12 +65,14 @@ build_graph_from_consensus(
   Character. Only used by \`"intersection"\` and \`"majority_vote"\`.
   One of \`"none"\` (default; treat any non-zero entry as an edge),
   \`"threshold"\` (apply \`binarize_threshold\`), \`"topk"\` (keep the
-  global top-\`binarize_topk\` strongest edges per matrix).
+  global top-\`binarize_topk\` strongest edges per matrix, excluding
+  zeros and including every tie at the Kth cutoff).
 
 - binarize_threshold:
 
   Numeric (default \`0\`). Per-method \`\|w\| \>= binarize_threshold\`
-  edge cut-off when \`binarize = "threshold"\`.
+  edge cut-off when \`binarize = "threshold"\`. Zero entries always mean
+  absent edges and never vote.
 
 - binarize_topk:
 

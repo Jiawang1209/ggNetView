@@ -1,10 +1,11 @@
 # Plot a network perturbation (attack) curve
 
 Renders the perturbation curve produced by
-\[get_network_perturbation()\] – a chosen topology metric against the
-fraction of nodes removed, coloured by strategy. For the random strategy
-a mean +/- standard-error ribbon is drawn. The styling matches the other
-\`ggnetview\_\*\` plots (\`theme_classic\`, square aspect, black axes).
+[`get_network_perturbation()`](https://jiawang1209.github.io/ggNetView/reference/get_network_perturbation.md)
+– a chosen topology metric against the fraction of nodes removed,
+coloured by strategy. For the random strategy a mean +/- standard-error
+ribbon is drawn. The styling matches the other `ggnetview_*` plots
+(`theme_classic`, square aspect, black axes).
 
 ## Usage
 
@@ -16,15 +17,15 @@ ggnetview_perturbation_curve(curve, metric = "LCC_fraction")
 
 - curve:
 
-  A data frame as returned in the \`curve\` element of
-  \[get_network_perturbation()\], or that element bound from several
-  runs (e.g. \`rbind(random\$curve, targeted\$curve)\`) to overlay
-  strategies.
+  A perturbation result or the data frame in the `curve` element of
+  [`get_network_perturbation()`](https://jiawang1209.github.io/ggNetView/reference/get_network_perturbation.md),
+  or that element bound from several runs (e.g.
+  `rbind(random$curve, targeted$curve)`) to overlay strategies.
 
 - metric:
 
-  Character (default \`"LCC_fraction"\`). Which metric to plot; must be
-  present in \`curve\$metric\`.
+  Character (default `"LCC_fraction"`). Which metric to plot; must be
+  present in `curve$metric`.
 
 ## Value
 
@@ -32,7 +33,7 @@ A ggplot object.
 
 ## See also
 
-\[get_network_perturbation()\].
+[`get_network_perturbation()`](https://jiawang1209.github.io/ggNetView/reference/get_network_perturbation.md).
 
 ## Examples
 

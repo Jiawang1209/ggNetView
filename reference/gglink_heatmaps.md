@@ -136,7 +136,8 @@ gglink_heatmaps(
   [`psych::corr.test`](https://rdrr.io/pkg/psych/man/corr.test.html) for
   env-env (the heatmap tiles) and, when
   `relation_method = "correlation"`, for spec-env links. One of
-  `"pearson"`, `"kendall"`, `"spearman"`.
+  `"pearson"`, `"kendall"`, `"spearman"`. Environmental tiles use raw
+  pairwise p-values in every orientation.
 
 - cor.use:
 
@@ -167,12 +168,15 @@ gglink_heatmaps(
   Character (default `"bray"`). Dissimilarity method (passed to
   [`vegan::vegdist`](https://vegandevs.github.io/vegan/reference/vegdist.html))
   used to convert the spec block into ONE community distance matrix when
-  `mantel_kind = "block_vs_col"`.
+  `mantel_kind = "block_vs_col"`. Ignored in legacy `"col_vs_col"` mode,
+  which uses Euclidean distances.
 
 - env_dist_method:
 
   Character (default `"euclidean"`). Distance method used to convert
-  each env column into its own distance matrix under any `mantel_kind`.
+  each env column into its own distance matrix when
+  `mantel_kind = "block_vs_col"`. Ignored in legacy `"col_vs_col"` mode,
+  which uses Euclidean distances.
 
 - mantel_kind:
 
@@ -534,7 +538,8 @@ Both ggplot objects can be post-processed with the usual ggplot2 idioms
 
 - `"col_vs_col"` (legacy, kept for sensitivity / backwards
   compatibility): each spec column and each env column is reduced to a
-  single-column distance matrix; the resulting "Mantel" is
+  single-column Euclidean distance matrix; both distance-method
+  arguments are ignored in this legacy mode. The resulting "Mantel" is
   mathematically close to a rank correlation. See
   [`mantel_pairwise`](https://jiawang1209.github.io/ggNetView/reference/mantel_utils.md).
 

@@ -31,7 +31,10 @@ press_perturbation(
 
   Optional numeric matrix. A signed correlation / interaction matrix
   with matching row/col names, used directly instead of extracting one
-  from \`graph_obj\`.
+  from \`graph_obj\`. Matrix rows are responding nodes and columns are
+  pressed nodes. Directed graph input is transposed from igraph's
+  source-row convention to this response convention; explicit `cor_mat`
+  is already in this convention.
 
 - self_regulation:
 

@@ -9,11 +9,11 @@ builders return a module-annotated graph ready for
 - [`build_graph_from_mat()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_mat.md)
   : Build a correlation-based network from a matrix
 - [`build_graph_from_double_mat()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_double_mat.md)
-  : Build a graph object from Two numeric matrix
+  : Build a network from two feature matrices
 - [`build_graph_from_double_mat_with_module()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_double_mat_with_module.md)
-  : Build a graph object from Two numeric matrix
+  : Build a two-matrix network with user-supplied modules
 - [`build_graph_from_multi_mat()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_multi_mat.md)
-  : Build a graph object from multiple numeric matrices
+  : Build a network from two or more feature matrices
 - [`build_graph_from_adj_mat()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_adj_mat.md)
   : Build a correlation-based network from a adjacency matrix
 - [`build_graph_from_adj_mat_module()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_adj_mat_module.md)
@@ -43,6 +43,17 @@ Plot networks, heatmaps, and multi-network comparisons.
 
 - [`ggNetView()`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md)
   : Visualize a network with custom layouts
+- [`forceatlas2`](https://jiawang1209.github.io/ggNetView/reference/forceatlas2.md)
+  [`ForceAtlas2`](https://jiawang1209.github.io/ggNetView/reference/forceatlas2.md)
+  [`create_layout_forceatlas2`](https://jiawang1209.github.io/ggNetView/reference/forceatlas2.md)
+  : ForceAtlas2 network layout
+- [`ggnetview_density()`](https://jiawang1209.github.io/ggNetView/reference/ggnetview_density.md)
+  : Draw a weighted density map at network node positions
+- [`ggnetview_stability()`](https://jiawang1209.github.io/ggNetView/reference/ggnetview_stability.md)
+  : Plot a threshold scan or sample resampling analysis
+- [`ggnetview_differential()`](https://jiawang1209.github.io/ggNetView/reference/ggnetview_differential.md)
+  : Plot differences in correlations or network topology between two
+  groups
 - [`ggNetView_multi()`](https://jiawang1209.github.io/ggNetView/reference/ggNetView_multi.md)
   : Visualize network with custom layouts in different samples
 - [`ggNetView_multi_link()`](https://jiawang1209.github.io/ggNetView/reference/ggNetView_multi_link.md)
@@ -65,12 +76,24 @@ Plot networks, heatmaps, and multi-network comparisons.
   coefficient)
 - [`ggnetview_perturbation_curve()`](https://jiawang1209.github.io/ggNetView/reference/ggnetview_perturbation_curve.md)
   : Plot a network perturbation (attack) curve
+- [`ggnetview_perturbation_heatmap()`](https://jiawang1209.github.io/ggNetView/reference/ggnetview_perturbation_heatmap.md)
+  : Compare the effects of node removals across networks
+- [`ggnetview_role_transition()`](https://jiawang1209.github.io/ggNetView/reference/ggnetview_role_transition.md)
+  : Visualize node role transitions between networks
 
 ## Network analysis
 
 Compute topology metrics, extract subgraphs, and perform statistical
 tests.
 
+- [`get_network_sensitivity()`](https://jiawang1209.github.io/ggNetView/reference/get_network_sensitivity.md)
+  : Scan absolute correlation thresholds on a single network
+- [`get_network_stability()`](https://jiawang1209.github.io/ggNetView/reference/get_network_stability.md)
+  : Estimate network stability by resampling independent samples
+- [`get_differential_network()`](https://jiawang1209.github.io/ggNetView/reference/get_differential_network.md)
+  : Compare correlations across groups by permuting sample labels
+- [`get_differential_topology()`](https://jiawang1209.github.io/ggNetView/reference/get_differential_topology.md)
+  : Compare network topology across groups by permuting sample labels
 - [`get_network_topology()`](https://jiawang1209.github.io/ggNetView/reference/get_network_topology.md)
   : Create network topology
 - [`get_network_topology_parallel()`](https://jiawang1209.github.io/ggNetView/reference/get_network_topology_parallel.md)
@@ -83,6 +106,19 @@ tests.
   : Create sample-level subgraph topology in parallel
 - [`get_network_perturbation()`](https://jiawang1209.github.io/ggNetView/reference/get_network_perturbation.md)
   : Structural perturbation ("virtual attack") of a network
+- [`get_node_robustness()`](https://jiawang1209.github.io/ggNetView/reference/get_node_robustness.md)
+  : Leave-one-node-out structural robustness
+- [`get_network_critical_point()`](https://jiawang1209.github.io/ggNetView/reference/get_network_critical_point.md)
+  : Locate a loss threshold or a change in the slope of an attack curve
+- [`get_network_overlap()`](https://jiawang1209.github.io/ggNetView/reference/get_network_overlap.md)
+  : Compare network membership and extract shared and exclusive
+  subnetworks
+- [`get_network_rewiring()`](https://jiawang1209.github.io/ggNetView/reference/get_network_rewiring.md)
+  : Separate edge changes among shared nodes from node turnover
+- [`get_module_preservation()`](https://jiawang1209.github.io/ggNetView/reference/get_module_preservation.md)
+  : Compare module membership, internal density and hubs between graphs
+- [`get_node_role_transition()`](https://jiawang1209.github.io/ggNetView/reference/get_node_role_transition.md)
+  : Track node roles across networks
 - [`get_node_influence()`](https://jiawang1209.github.io/ggNetView/reference/get_node_influence.md)
   : Propagate a virtual perturbation from source node(s) across the
   network

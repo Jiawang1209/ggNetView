@@ -8,18 +8,19 @@ expression tables into a unified, module-annotated graph object that can
 be plotted directly with
 [`ggNetView()`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md).
 
-The three main entry points are:
+Choose a builder according to your input and module labels.
 
 - [`build_graph_from_mat()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_mat.md)
   — single matrix, correlation network across its rows (e.g. OTUs,
   genes, metabolites).
 - [`build_graph_from_double_mat()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_double_mat.md)
-  — two matrices (two feature blocks) measured on the same samples;
-  edges represent cross-block correlations.
+  detects modules across two feature matrices.
+- [`build_graph_from_double_mat_with_module()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_double_mat_with_module.md)
+  uses the module labels you supply.
 - [`build_graph_from_multi_mat()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_multi_mat.md)
-  — generalizes the double-matrix case to three or more feature blocks.
+  accepts two or more matrices.
 
-All three return a `tidygraph` object carrying correlation sign, edge
+All four return a `tidygraph` object carrying correlation sign, edge
 weight, and a deterministic module assignment.
 
 ``` r
@@ -36,9 +37,12 @@ library(ggNetView)
 #>        ░██        ░██
 #>  ░███████   ░███████
 #> 
+#>   Liu, Y., & Wang, C. (2026). ggNetView: An R package for reproducible
+#>   biological network analysis and visualization.
+#>   Methods in Ecology and Evolution, 17, 3405–3417.
+#>   https://doi.org/10.1111/2041-210x.70446
 #> 
-#> ggNetView: Reproducible and Deterministic Network Analysis and Visualization
-#> Version: 0.2.1
+#> Version: 0.5.0
 #> 
 #>   Authors:     Yue Liu, Chao Wang
 #>   Maintainer:  Yue Liu <yueliu@iae.ac.cn>
@@ -47,7 +51,7 @@ library(ggNetView)
 #>   GitHub:      https://github.com/Jiawang1209/ggNetView
 #>   Bug Reports: https://github.com/Jiawang1209/ggNetView/issues
 #> 
-#>   Type citation('ggNetView') for how to cite this package.
+#>   Type citation('ggNetView') for the reference and BibTeX entry.
 ```
 
 ## 1. Single-matrix correlation network
@@ -193,7 +197,9 @@ when you have two feature blocks measured on the same samples and want
 edges that only cross between the two blocks (e.g. bacteria ↔︎ fungi, or
 microbes ↔︎ metabolites).
 
-Both matrices must share the same sample column names.
+Give features distinct IDs across matrices. The two matrices must
+contain the same samples. The builder matches named columns and pairs
+columns by position when either input has no sample names.
 
 ``` r
 
@@ -216,7 +222,7 @@ double_obj
 #> #
 #> # An undirected simple graph with 1 component
 #> #
-#> # Node Data: 100 × 8 (active)
+#> # Node Data: 100 × 9 (active)
 #>    name   modularity modularity2 modularity3 Modularity Degree Segree Strength
 #>    <chr>  <fct>      <fct>       <chr>       <fct>       <dbl>  <dbl>    <dbl>
 #>  1 BASV3  1          1           1           1              50     50    12.5 
@@ -230,20 +236,19 @@ double_obj
 #>  9 BASV27 1          1           1           1              50     50    14.2 
 #> 10 BASV31 1          1           1           1              50     50    14.8 
 #> # ℹ 90 more rows
+#> # ℹ 1 more variable: matrix_source <chr>
 #> #
-#> # Edge Data: 2,500 × 5
-#>    from    to weight correlation corr_direction
-#>   <int> <int>  <dbl>       <dbl> <chr>         
-#> 1    15    57  0.338      -0.338 Negative      
-#> 2    57    90  0.648       0.648 Positive      
-#> 3    16    57  0.162       0.162 Positive      
+#> # Edge Data: 2,500 × 7
+#>    from    to weight correlation corr_direction p_value p_adjusted
+#>   <int> <int>  <dbl>       <dbl> <chr>            <dbl>      <dbl>
+#> 1    15    57  0.338      -0.338 Negative        0.340           1
+#> 2    57    90  0.648       0.648 Positive        0.0428          1
+#> 3    16    57  0.162       0.162 Positive        0.655           1
 #> # ℹ 2,497 more rows
 ```
 
-The returned graph behaves identically to the single-matrix case, so the
-same
-[`ggNetView()`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md)
-call works:
+The default keeps all finite cross-matrix Pearson correlations. Use
+`matrix_source` to see which input each node came from.
 
 ``` r
 
@@ -252,22 +257,74 @@ ggNetView(
   layout    = "fr",
   seed      = 1,
   node_size_range = c(2, 6),
-  node_fill   = "Modularity",
+  node_fill   = "matrix_source",
   module_label     = FALSE
 )
 ```
 
 ![](correlation-networks_files/figure-html/plot-double-1.png)
 
-For a bipartite-style rendering, swap `layout = "fr"` for `"bipartite"`
-and supply the block assignment via `node_annotation`.
+### Filter pairs and inspect their p-values
+
+Each filter is optional. A pair passes the magnitude filter when
+`abs(correlation) >= r.threshold` and the significance filter when
+`p_adjusted < p.threshold`. The adjustment includes all unique pairs in
+the selected scope, including pairs later removed by the magnitude
+filter. With `proc = "none"`, the significance filter uses raw p-values.
+
+``` r
+
+filtered <- build_graph_from_double_mat(
+  mat_b, mat_f,
+  transfrom.method = c("log2", "none"),
+  method = "WGCNA", cor.method = "spearman",
+  proc = "BH", r.threshold = 0.7
+)
+#> The max module in network is 13 we use the 13  modules for next analysis
+edges <- get_info_from_graph(filtered)$edge_info
+head(edges[order(edges$p_adjusted), ], 5)
+#> # A tibble: 5 × 7
+#>   from   to     weight correlation corr_direction  p_value p_adjusted
+#>   <chr>  <chr>   <dbl>       <dbl> <chr>             <dbl>      <dbl>
+#> 1 BASV4  FASV22  0.891       0.891 Positive       0.000542      0.339
+#> 2 FASV12 BASV10  0.915      -0.915 Negative       0.000204      0.339
+#> 3 BASV28 FASV34  0.891      -0.891 Negative       0.000542      0.339
+#> 4 BASV28 FASV39  0.903      -0.903 Negative       0.000344      0.339
+#> 5 BASV3  FASV29  0.855      -0.855 Negative       0.00164       0.585
+sum(edges$p_adjusted < 0.05, na.rm = TRUE)
+#> [1] 0
+```
+
+To enforce both thresholds, add `p.threshold = 0.05` to the call above.
+With only ten samples, this example may return an empty graph. Check
+[`igraph::ecount()`](https://r.igraph.org/reference/gsize.html) before
+plotting a filtered graph.
+
+For precomputed modules, supply a table with feature IDs in the first
+column and labels in `Modularity`. The same filters are available.
+
+``` r
+
+data(double_mat_node_df_with_modularity)
+known <- build_graph_from_double_mat_with_module(
+  mat_b, mat_f, node_annotation = double_mat_node_df_with_modularity,
+  r.threshold = 0.7, edge_scope = "cross"
+)
+#> The max module in network is 2 we use the 2  modules for next analysis
+table(igraph::V(known)$matrix_source, igraph::V(known)$Modularity)
+#>       
+#>        Fungle Bacterial Others
+#>   mat1      0        32      0
+#>   mat2     34         0      0
+```
 
 ## 4. Multi-block networks
 
 [`build_graph_from_multi_mat()`](https://jiawang1209.github.io/ggNetView/reference/build_graph_from_multi_mat.md)
-is the natural extension to three or more blocks. Matrices are passed
-positionally or via `...`; the function intersects sample names and
-stacks features.
+is the natural extension to three or more blocks. It aligns the samples
+shared by every input before transforming each matrix. Extra matrices
+can be named or positional. A named extra matrix keeps its name as the
+node source. Pass options by name.
 
 ``` r
 
@@ -283,44 +340,61 @@ colnames(mat_a) <- colnames(mat_b) <- colnames(mat_c) <-
   paste0("sample", seq_len(nsamp))
 
 multi_obj <- build_graph_from_multi_mat(
-  mat_a, mat_b, mat_c,
+  mat_a, mat_b, soil = mat_c,
+  transfrom.method = c(mat1 = "scale", mat2 = "none", soil = "center"),
+  edge_scope = "all",
   module.method = "Fast_greedy",
   seed          = 1
 )
-#> The max module in network is 5 we use the 5  modules for next analysis
+#> The max module in network is 4 we use the 4  modules for next analysis
 
 multi_obj
-#> # A tbl_graph: 30 nodes and 300 edges
+#> # A tbl_graph: 30 nodes and 435 edges
 #> #
 #> # An undirected simple graph with 1 component
 #> #
-#> # Node Data: 30 × 8 (active)
+#> # Node Data: 30 × 9 (active)
 #>    name  modularity modularity2 modularity3 Modularity Degree Segree Strength
 #>    <chr> <fct>      <fct>       <chr>       <fct>       <dbl>  <dbl>    <dbl>
-#>  1 A1    1          1           1           1              20     20     8.54
-#>  2 A6    1          1           1           1              20     20     8.30
-#>  3 A9    1          1           1           1              20     20     7.06
-#>  4 B2    1          1           1           1              20     20     6.69
-#>  5 B6    1          1           1           1              20     20     8.04
-#>  6 B8    1          1           1           1              20     20     8.36
-#>  7 C3    1          1           1           1              20     20     5.57
-#>  8 C5    1          1           1           1              20     20     5.39
-#>  9 C6    1          1           1           1              20     20     5.98
-#> 10 C10   1          1           1           1              20     20     7.25
+#>  1 A4    1          1           1           1              29     29     5.08
+#>  2 B2    1          1           1           1              29     29     5.24
+#>  3 B4    1          1           1           1              29     29     4.68
+#>  4 B7    1          1           1           1              29     29     5.10
+#>  5 B9    1          1           1           1              29     29     6.35
+#>  6 C2    1          1           1           1              29     29     5.87
+#>  7 C6    1          1           1           1              29     29     5.02
+#>  8 C9    1          1           1           1              29     29     5.70
+#>  9 C10   1          1           1           1              29     29     5.67
+#> 10 A3    2          2           2           2              29     29     5.84
 #> # ℹ 20 more rows
+#> # ℹ 1 more variable: matrix_source <chr>
 #> #
-#> # Edge Data: 300 × 5
-#>    from    to weight correlation corr_direction
-#>   <int> <int>  <dbl>       <dbl> <chr>         
-#> 1     1    18  0.693      -0.693 Negative      
-#> 2     1     4  0.313      -0.313 Negative      
-#> 3     1    29  0.904      -0.904 Negative      
-#> # ℹ 297 more rows
+#> # Edge Data: 435 × 7
+#>    from    to weight correlation corr_direction p_value p_adjusted
+#>   <int> <int>  <dbl>       <dbl> <chr>            <dbl>      <dbl>
+#> 1    18    19  0.343      -0.343 Negative         0.139          1
+#> 2    10    18  0.257       0.257 Positive         0.274          1
+#> 3     1    18  0.120      -0.120 Negative         0.615          1
+#> # ℹ 432 more rows
 ```
+
+The default `edge_scope = "cross"` only tests pairs from different
+inputs. Here `"all"` also includes within-matrix pairs. The edge scope
+determines which tests enter the adjustment, so changing it can change
+adjusted p-values.
+
+The correlation methods are `"cor"`, `"WGCNA"` and `"Hmisc"`. The first
+two support Pearson, Spearman and Kendall. Hmisc supports Pearson and
+Spearman. Use `"SPARCC"` or `"SpiecEasi"` only when the combined rows
+form a meaningful single composition of nonnegative data. Both methods
+fit the stacked inputs jointly before selecting edges by scope. Set
+`sparcc_R` for SparCC resampling. SPIEC-EASI uses StARS selection with
+`SpiecEasi.method = "mb"` or `"glasso"`, ignores the correlation and
+p-value thresholds, and returns missing p-values.
 
 ## 5. Inspecting the result
 
-All three builders return a `tidygraph` object, so node- and edge-level
+All four builders return a `tidygraph` object, so node- and edge-level
 tibbles are directly accessible via
 [`get_graph_nodes()`](https://jiawang1209.github.io/ggNetView/reference/get_graph_nodes.md)
 and
@@ -387,8 +461,8 @@ head(topo$topology)
 #> 1 Node            39             39     
 #> 2 Edge            67             67     
 #> 3 Degree           3.44           3.44  
-#> 4 Distance         1.27           2.95  
-#> 5 Diameter         3.04           6.45  
+#> 4 Distance         1.68           2.95  
+#> 5 Diameter         4              6.45  
 #> 6 Density          0.0904         0.0904
 ```
 
@@ -481,13 +555,13 @@ zipi$plot
 ``` r
 
 sessionInfo()
-#> R version 4.6.1 (2026-06-24)
+#> R version 4.6.2 (2026-10-29)
 #> Platform: x86_64-pc-linux-gnu
-#> Running under: Ubuntu 24.04.4 LTS
+#> Running under: Ubuntu 26.04.1 LTS
 #> 
 #> Matrix products: default
 #> BLAS:   /usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3 
-#> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.26.so;  LAPACK version 3.12.0
+#> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.32.so;  LAPACK version 3.12.0
 #> 
 #> locale:
 #>  [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8       
@@ -502,33 +576,41 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] future_1.75.0   ggNetView_0.2.1
+#> [1] future_1.83.0   ggNetView_0.5.0
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] gtable_0.3.6        xfun_0.60           bslib_0.12.0       
-#>  [4] ggplot2_4.0.3       htmlwidgets_1.6.4   psych_2.6.5        
-#>  [7] ggrepel_0.9.8       lattice_0.22-9      vctrs_0.7.3        
-#> [10] tools_4.6.1         generics_0.1.4      parallel_4.6.1     
-#> [13] tibble_3.3.1        pkgconfig_2.0.3     Matrix_1.7-5       
-#> [16] ggnewscale_0.5.2    RColorBrewer_1.1-3  S7_0.2.2           
-#> [19] desc_1.4.3          lifecycle_1.0.5     compiler_4.6.1     
-#> [22] farver_2.1.2        stringr_1.6.0       textshaping_1.0.5  
-#> [25] mnormt_2.1.2        ggforce_0.5.0       graphlayouts_1.2.5 
-#> [28] codetools_0.2-20    htmltools_0.5.9     sass_0.4.10        
-#> [31] yaml_2.3.12         pillar_1.11.1       pkgdown_2.2.1      
-#> [34] jquerylib_0.1.4     tidyr_1.3.2         MASS_7.3-65        
-#> [37] cachem_1.1.0        viridis_0.6.5       parallelly_1.48.0  
-#> [40] nlme_3.1-169        tidyselect_1.2.1    digest_0.6.39      
-#> [43] stringi_1.8.9       dplyr_1.2.1         purrr_1.2.2        
-#> [46] listenv_1.0.0       labeling_0.4.3      polyclip_1.10-7    
-#> [49] fastmap_1.2.0       grid_4.6.1          cli_3.6.6          
-#> [52] magrittr_2.0.5      ggraph_2.2.2        tidygraph_1.3.1    
-#> [55] utf8_1.2.6          future.apply_1.20.2 withr_3.0.3        
-#> [58] scales_1.4.0        rmarkdown_2.32      globals_0.19.1     
-#> [61] igraph_2.3.3        otel_0.2.0          gridExtra_2.3.1    
-#> [64] ragg_1.5.2          memoise_2.0.1       evaluate_1.0.5     
-#> [67] knitr_1.52          viridisLite_0.4.3   rlang_1.3.0        
-#> [70] Rcpp_1.1.2          glue_1.8.1          tweenr_2.0.3       
-#> [73] jsonlite_2.0.0      R6_2.6.1            systemfonts_1.3.2  
-#> [76] fs_2.1.0
+#>   [1] tidyselect_1.2.1      psych_2.6.9           WGCNA_1.74           
+#>   [4] viridisLite_0.4.3     dplyr_1.2.1           farver_2.1.2         
+#>   [7] viridis_0.6.5         S7_1.0.1              ggraph_2.2.2         
+#>  [10] fastmap_1.2.0         tweenr_2.0.3          digest_0.6.39        
+#>  [13] rpart_4.1.27          lifecycle_1.0.5       cluster_2.1.8.3      
+#>  [16] survival_3.8-12       magrittr_2.0.5        compiler_4.6.2       
+#>  [19] rlang_1.3.0           Hmisc_5.3-2           sass_0.5.0           
+#>  [22] tools_4.6.2           igraph_2.3.4          utf8_1.2.6           
+#>  [25] yaml_2.3.12           data.table_1.18.6.1   knitr_1.53           
+#>  [28] labeling_0.4.3        graphlayouts_1.3.1    htmlwidgets_1.6.4    
+#>  [31] mnormt_2.1.2          RColorBrewer_1.1-3    withr_3.0.3          
+#>  [34] foreign_0.8-92        purrr_1.3.0           desc_1.4.3           
+#>  [37] nnet_7.3-21           dynamicTreeCut_1.63-1 grid_4.6.2           
+#>  [40] polyclip_1.10-7       preprocessCore_1.74.0 colorspace_2.1-4     
+#>  [43] fastcluster_1.3.0     ggplot2_4.0.5         globals_0.21.0       
+#>  [46] scales_1.4.0          iterators_1.0.14      MASS_7.3-66          
+#>  [49] cli_3.6.6             rmarkdown_2.33        ragg_1.6.0           
+#>  [52] generics_0.1.4        otel_0.3.0            future.apply_1.21.0  
+#>  [55] rstudioapi_0.19.0     cachem_1.1.0          ggforce_0.6.0        
+#>  [58] stringr_1.6.0         splines_4.6.2         parallel_4.6.2       
+#>  [61] impute_1.86.0         matrixStats_1.6.0     base64enc_0.1-6      
+#>  [64] vctrs_0.7.4           Matrix_1.7-6          jsonlite_2.1.0       
+#>  [67] ggrepel_0.9.8         htmlTable_2.5.0       Formula_1.2-6        
+#>  [70] listenv_1.2.0         systemfonts_1.3.6     foreach_1.5.2        
+#>  [73] ggnewscale_0.5.2      tidyr_1.3.2           jquerylib_0.1.4      
+#>  [76] parallelly_1.50.0     glue_1.8.1            pkgdown_2.2.1        
+#>  [79] codetools_0.2-20      stringi_1.8.9         gtable_0.3.6         
+#>  [82] tibble_3.3.1          pillar_1.11.1         htmltools_0.5.9      
+#>  [85] R6_2.6.1              textshaping_1.1.0     doParallel_1.0.17    
+#>  [88] tidygraph_1.3.1       evaluate_1.0.5        lattice_0.23-1       
+#>  [91] backports_1.5.1       memoise_2.0.1         bslib_0.12.0         
+#>  [94] Rcpp_1.1.2            checkmate_2.3.4       gridExtra_2.3.1      
+#>  [97] nlme_3.1-171          xfun_0.64             fs_2.1.0             
+#> [100] pkgconfig_2.0.3
 ```

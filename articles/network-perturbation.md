@@ -10,20 +10,18 @@ from any `build_graph_from_*()` constructor:
 
 | Function | Perturbation type | Question it answers |
 |----|----|----|
-| [`get_network_perturbation()`](https://jiawang1209.github.io/ggNetView/reference/get_network_perturbation.md) | Structural (node/edge removal) | How fast does the network fall apart as nodes are lost? |
+| [`get_network_perturbation()`](https://jiawang1209.github.io/ggNetView/reference/get_network_perturbation.md) | Structural (node removal) | How fast does the network fall apart as nodes are lost? |
 | [`get_node_influence()`](https://jiawang1209.github.io/ggNetView/reference/get_node_influence.md) | Abundance-influence propagation | If I nudge one species, how far does the ripple reach? |
 | [`press_perturbation()`](https://jiawang1209.github.io/ggNetView/reference/press_perturbation.md) | Press (sustained-disturbance) approximation | If I keep suppressing/boosting a species, how does the community re-arrange? |
 
 [`ggnetview_perturbation_curve()`](https://jiawang1209.github.io/ggNetView/reference/ggnetview_perturbation_curve.md)
 draws the attack curve produced by the first function.
 
-> **Interpretation caveat.** Correlation / co-occurrence networks encode
-> *association, not causation*, and have no edge direction. The
-> structural analysis (type 1) depends only on topology and is robust.
-> The influence (type 2) and press (type 3) analyses borrow ideas from
-> dynamical ecology but use correlations as proxies for interaction
-> strengths – read their output as **qualitative scenarios**, not
-> quantitative predictions.
+> **Interpretation caveat.** The undirected correlations in this example
+> describe associations. Removing nodes measures changes in the fitted
+> graph. The influence and press analyses use correlations as proxies
+> for interaction strengths. Treat their results as qualitative
+> scenarios.
 
 ``` r
 
@@ -39,9 +37,12 @@ library(ggNetView)
 #>        ░██        ░██
 #>  ░███████   ░███████
 #> 
+#>   Liu, Y., & Wang, C. (2026). ggNetView: An R package for reproducible
+#>   biological network analysis and visualization.
+#>   Methods in Ecology and Evolution, 17, 3405–3417.
+#>   https://doi.org/10.1111/2041-210x.70446
 #> 
-#> ggNetView: Reproducible and Deterministic Network Analysis and Visualization
-#> Version: 0.2.1
+#> Version: 0.5.0
 #> 
 #>   Authors:     Yue Liu, Chao Wang
 #>   Maintainer:  Yue Liu <yueliu@iae.ac.cn>
@@ -50,7 +51,7 @@ library(ggNetView)
 #>   GitHub:      https://github.com/Jiawang1209/ggNetView
 #>   Bug Reports: https://github.com/Jiawang1209/ggNetView/issues
 #> 
-#>   Type citation('ggNetView') for how to cite this package.
+#>   Type citation('ggNetView') for the reference and BibTeX entry.
 ```
 
 ## 1. Build a demo network
@@ -115,10 +116,10 @@ g
 
 [`get_network_perturbation()`](https://jiawang1209.github.io/ggNetView/reference/get_network_perturbation.md)
 removes nodes step by step and recomputes a panel of connectivity
-metrics after each removal. The headline metric is `LCC_fraction` – the
-size of the largest connected component relative to the original network
-– and the single-number summary is the Schneider **R-index** (area under
-the LCC curve; higher = more robust).
+metrics after each removal. `LCC_fraction` divides the size of the
+largest connected component by the original number of nodes. `R_index`
+is the trapezoidal area under this curve from zero to the last sampled
+removal fraction. Compare strategies on the same fraction grid.
 
 The most informative comparison is *random failure* against *targeted
 attack* (removing the most-connected nodes first):
@@ -135,13 +136,14 @@ tgt <- get_network_perturbation(
 
 rbind(rnd$robustness_index, tgt$robustness_index)
 #>   strategy   R_index
-#> 1   random 0.2347257
-#> 2 targeted 0.1453634
+#> 1   random 0.2333041
+#> 2 targeted 0.1394737
 ```
 
-A lower R-index under targeted attack is the classic signature of a
-scale-free-like network: it tolerates random loss but is fragile to the
-deliberate removal of hubs.
+A lower `R_index` under targeted removal means that, over this range,
+the largest component shrank more on average when high-degree nodes were
+removed first. This comparison alone cannot establish a scale-free
+degree distribution.
 
 Overlay both curves with the companion plotting helper:
 
@@ -284,6 +286,9 @@ means the opposite.
 
 ## Where to go next
 
+- [`vignette("network-turnover", package = "ggNetView")`](https://jiawang1209.github.io/ggNetView/articles/network-turnover.md)
+  shows how to remove one family at a time across networks, match random
+  controls and update node rankings after each deletion.
 - [`vignette("network-topology")`](https://jiawang1209.github.io/ggNetView/articles/network-topology.md)
   – static topology and Zi-Pi keystone roles, the natural companion to
   the perturbation analyses here.

@@ -18,15 +18,24 @@ build_graph_from_wgcna(
 
 - wgcna_tom:
 
-  WGCNA TOM matrix.
+  Long-format TOM edge data frame with `from`, `to`, and numeric
+  `weight`, as returned by \[trans_TOM_in_WGCNA()\]. Numeric-coercible
+  text weights from legacy edge matrices are retained; factor weights
+  use their displayed numeric values.
 
 - module:
 
-  Module data frame
+  Required precomputed module data frame with unique `ID` and `Module`
+  columns. The legacy `NULL` default produces an informative error;
+  modules are not inferred. Listed genes without incident edges are
+  retained.
 
 - node_annotation:
 
   Data Frame The annotation file of nodes in network
+
+  Conflicting generated node-column names are retained with an
+  `_annotation` suffix (uniquified when necessary).
 
 - directed:
 

@@ -42,9 +42,12 @@ library(ggNetView)
 #>        ░██        ░██
 #>  ░███████   ░███████
 #> 
+#>   Liu, Y., & Wang, C. (2026). ggNetView: An R package for reproducible
+#>   biological network analysis and visualization.
+#>   Methods in Ecology and Evolution, 17, 3405–3417.
+#>   https://doi.org/10.1111/2041-210x.70446
 #> 
-#> ggNetView: Reproducible and Deterministic Network Analysis and Visualization
-#> Version: 0.2.1
+#> Version: 0.5.0
 #> 
 #>   Authors:     Yue Liu, Chao Wang
 #>   Maintainer:  Yue Liu <yueliu@iae.ac.cn>
@@ -53,7 +56,7 @@ library(ggNetView)
 #>   GitHub:      https://github.com/Jiawang1209/ggNetView
 #>   Bug Reports: https://github.com/Jiawang1209/ggNetView/issues
 #> 
-#>   Type citation('ggNetView') for how to cite this package.
+#>   Type citation('ggNetView') for the reference and BibTeX entry.
 library(igraph)
 #> 
 #> Attaching package: 'igraph'
@@ -105,12 +108,12 @@ graph_obj
 #> 10 D40   D     13         13          13          13              1     45.2
 #> # ℹ 90 more rows
 #> #
-#> # Edge Data: 50 × 3
-#>    from    to weight
-#>   <int> <int>  <dbl>
-#> 1     9    10   45.2
-#> 2    15    16   50.6
-#> 3     5     6   37.8
+#> # Edge Data: 50 × 5
+#>    from    to weight correlation corr_direction
+#>   <int> <int>  <dbl>       <dbl> <chr>         
+#> 1     9    10   45.2        45.2 Positive      
+#> 2    15    16   50.6        50.6 Positive      
+#> 3     5     6   37.8        37.8 Positive      
 #> # ℹ 47 more rows
 ```
 
@@ -150,12 +153,12 @@ lapply(info, head, 3)
 #> 3 C2    C     10              1     37.4
 #> 
 #> $edge_info
-#> # A tibble: 3 × 3
-#>   from  to    weight
-#>   <chr> <chr>  <dbl>
-#> 1 A1    D40     45.2
-#> 2 A2    D39     50.6
-#> 3 A3    D38     37.8
+#> # A tibble: 3 × 5
+#>   from  to    weight correlation corr_direction
+#>   <chr> <chr>  <dbl>       <dbl> <chr>         
+#> 1 A1    D40     45.2        45.2 Positive      
+#> 2 A2    D39     50.6        50.6 Positive      
+#> 3 A3    D38     37.8        37.8 Positive
 ```
 
 ## 3. Visualize with `ggNetView()`
@@ -197,8 +200,34 @@ ggNetView(
 
 ![](ggNetView-intro_files/figure-html/plot-circle-1.png)
 
-Every layout in `ggNetView` uses a controllable `seed` so figures are
-bit-for-bit reproducible across runs.
+### Use ForceAtlas2 and export at different sizes
+
+Use `layout = "forceatlas2"` when edges should influence node positions.
+The `"gephi"` layout places nodes on concentric rings and `"pack"` fills
+a disk. Keep the same `seed` to compare settings on the same graph.
+
+``` r
+
+p <- ggNetView(
+  graph_obj, layout = "forceatlas2", seed = 1,
+  module_strength = 0.5, shrink = 0.9,
+  node_size_range = c(1, 4), prevent_overlap = TRUE
+)
+
+for (side in c(12, 18)) {
+  path <- file.path(tempdir(), paste0("ppi-", side, "cm.pdf"))
+  ggplot2::ggsave(path, plot = p, width = side, height = side, units = "cm")
+}
+```
+
+This example uses the existing module labels to bring group members
+closer. Use `module_strength = 0` and `shrink = 1` to remove that
+influence. With `prevent_overlap = TRUE`, the plot adjusts spacing for
+each panel size without running the simulation again. See
+[`?forceatlas2`](https://jiawang1209.github.io/ggNetView/reference/forceatlas2.md)
+and
+[`vignette("layout-gallery", package = "ggNetView")`](https://jiawang1209.github.io/ggNetView/articles/layout-gallery.md)
+for more examples.
 
 ## 4. Next steps
 
@@ -219,13 +248,13 @@ and
 ``` r
 
 sessionInfo()
-#> R version 4.6.1 (2026-06-24)
+#> R version 4.6.2 (2026-10-29)
 #> Platform: x86_64-pc-linux-gnu
-#> Running under: Ubuntu 24.04.4 LTS
+#> Running under: Ubuntu 26.04.1 LTS
 #> 
 #> Matrix products: default
 #> BLAS:   /usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3 
-#> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.26.so;  LAPACK version 3.12.0
+#> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.32.so;  LAPACK version 3.12.0
 #> 
 #> locale:
 #>  [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8       
@@ -240,23 +269,23 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] igraph_2.3.3    ggNetView_0.2.1
+#> [1] igraph_2.3.4    ggNetView_0.5.0
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] viridis_0.6.5      sass_0.4.10        utf8_1.2.6         generics_0.1.4    
+#>  [1] viridis_0.6.5      sass_0.5.0         utf8_1.2.6         generics_0.1.4    
 #>  [5] tidyr_1.3.2        stringi_1.8.9      digest_0.6.39      magrittr_2.0.5    
-#>  [9] evaluate_1.0.5     grid_4.6.1         RColorBrewer_1.1-3 fastmap_1.2.0     
-#> [13] jsonlite_2.0.0     ggrepel_0.9.8      ggnewscale_0.5.2   gridExtra_2.3.1   
-#> [17] purrr_1.2.2        viridisLite_0.4.3  scales_1.4.0       tweenr_2.0.3      
-#> [21] textshaping_1.0.5  jquerylib_0.1.4    cli_3.6.6          graphlayouts_1.2.5
+#>  [9] evaluate_1.0.5     grid_4.6.2         RColorBrewer_1.1-3 fastmap_1.2.0     
+#> [13] jsonlite_2.1.0     ggrepel_0.9.8      ggnewscale_0.5.2   gridExtra_2.3.1   
+#> [17] purrr_1.3.0        viridisLite_0.4.3  scales_1.4.0       tweenr_2.0.3      
+#> [21] textshaping_1.1.0  jquerylib_0.1.4    cli_3.6.6          graphlayouts_1.3.1
 #> [25] rlang_1.3.0        polyclip_1.10-7    tidygraph_1.3.1    withr_3.0.3       
-#> [29] cachem_1.1.0       yaml_2.3.12        otel_0.2.0         tools_4.6.1       
-#> [33] memoise_2.0.1      dplyr_1.2.1        ggplot2_4.0.3      vctrs_0.7.3       
+#> [29] cachem_1.1.0       yaml_2.3.12        otel_0.3.0         tools_4.6.2       
+#> [33] memoise_2.0.1      dplyr_1.2.1        ggplot2_4.0.5      vctrs_0.7.4       
 #> [37] R6_2.6.1           lifecycle_1.0.5    stringr_1.6.0      fs_2.1.0          
-#> [41] htmlwidgets_1.6.4  MASS_7.3-65        ragg_1.5.2         ggraph_2.2.2      
+#> [41] htmlwidgets_1.6.4  MASS_7.3-66        ragg_1.6.0         ggraph_2.2.2      
 #> [45] pkgconfig_2.0.3    desc_1.4.3         pkgdown_2.2.1      pillar_1.11.1     
 #> [49] bslib_0.12.0       gtable_0.3.6       glue_1.8.1         Rcpp_1.1.2        
-#> [53] ggforce_0.5.0      systemfonts_1.3.2  xfun_0.60          tibble_3.3.1      
-#> [57] tidyselect_1.2.1   knitr_1.52         farver_2.1.2       htmltools_0.5.9   
-#> [61] labeling_0.4.3     rmarkdown_2.32     compiler_4.6.1     S7_0.2.2
+#> [53] ggforce_0.6.0      systemfonts_1.3.6  xfun_0.64          tibble_3.3.1      
+#> [57] tidyselect_1.2.1   knitr_1.53         farver_2.1.2       htmltools_0.5.9   
+#> [61] labeling_0.4.3     rmarkdown_2.33     compiler_4.6.2     S7_1.0.1
 ```

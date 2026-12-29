@@ -34,7 +34,7 @@ ggNetView_multi(
 
 - mat:
 
-  Numeric matrix. A numeric matrix with samples in rows and variables in
+  Numeric matrix. A numeric matrix with variables in rows and samples in
   columns.
 
 - group_info:
@@ -107,16 +107,23 @@ ggNetView_multi(
 
   Character string naming the layout passed to
   [`ggNetView()`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md)
-  (e.g. "gephi", "fr", "circle", "square").
+  for every panel. Use `"forceatlas2"` for
+  [forceatlas2](https://jiawang1209.github.io/ggNetView/reference/forceatlas2.md),
+  or choose a layout such as `"gephi"` or `"pack"`. For fixed
+  coordinates omit `layout` and pass `layout_reference` through `...`.
+  The reference must cover all node names present in any group.
 
 - ...:
 
   Additional arguments passed to
   [`ggNetView()`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md)
   (node\_\*, edge\_\*, module_label\_\*, module_outline\_\*,
-  network_outline\_\*, layout geometry, ...). Deprecated pre-0.2.0 names
-  (e.g. `fill.by`, `pointsize`) are still accepted with a lifecycle
-  warning.
+  network_outline\_\*, layout geometry, ...). For example,
+  `module_strength = 0.5` and `prevent_overlap = TRUE` apply within each
+  panel. Each panel adapts to its own drawing area. With
+  `"forceatlas2"`, pass `iterations`, `gravity`, `scaling_ratio`,
+  `linlog` and `strong_gravity` here. Deprecated pre-0.2.0 names (e.g.
+  `fill.by`, `pointsize`) are still accepted with a lifecycle warning.
 
 - layout_nrow:
 

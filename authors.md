@@ -12,14 +12,16 @@
 Source:
 [`inst/CITATION`](https://github.com/Jiawang1209/ggNetView/blob/main/inst/CITATION)
 
-Liu Y, Wang C (2026). *ggNetView: Reproducible and Deterministic Network
-Analysis and Visualization*. R package version 0.2.1,
-<https://github.com/Jiawang1209/ggNetView>.
+Liu, Y., & Wang, C. (2026). ggNetView: An R package for reproducible
+biological network analysis and visualization. Methods in Ecology and
+Evolution, 17, 3405–3417. https://doi.org/10.1111/2041-210x.70446
 
-    @Manual{,
-      title = {ggNetView: Reproducible and Deterministic Network Analysis and Visualization},
+    @Article{,
+      title = {{ggNetView}: An R package for reproducible biological network analysis and visualization},
       author = {Yue Liu and Chao Wang},
       year = {2026},
-      note = {R package version 0.2.1},
-      url = {https://github.com/Jiawang1209/ggNetView},
+      journal = {Methods in Ecology and Evolution},
+      volume = {17},
+      pages = {3405--3417},
+      doi = {10.1111/2041-210x.70446},
     }

@@ -22,7 +22,8 @@ sparcc_pvalue_rcpp(
 
 - data:
 
-  Numeric matrix. Rows = samples, columns = taxa (ASVs/OTUs).
+  Numeric matrix of finite, nonnegative values. Rows = samples, columns
+  = taxa (ASVs/OTUs); at least two rows and two columns are required.
 
 - iter:
 

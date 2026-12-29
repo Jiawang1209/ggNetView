@@ -113,6 +113,21 @@ A list containing topology output and robustness output for a single
 network. When `graph_obj_list` is provided, returns a named list of such
 results.
 
+## Details
+
+Shortest-path summaries (distance, diameter, betweenness, closeness,
+efficiency and efficiency-derived vulnerability/information centrality)
+use unweighted paths for both target and random networks. Association
+strengths are not treated as path lengths. Spectral and community
+summaries retain their existing strength-weight conventions. For
+directed input, modularity alone uses an undirected projection with
+reciprocal strengths summed; other summaries retain their stated path
+conventions. Random comparison graphs retain the target's directedness.
+With `bootstrap = 0`, no robustness or random-network simulations are
+performed and their unavailable estimates are returned as missing. If
+correlation thresholds retain no associations, static graph topology
+remains available while correlation-derived estimates are missing.
+
 ## Examples
 
 ``` r
@@ -130,8 +145,8 @@ head(topo$topology)
 #> 1 Node           100            100     
 #> 2 Edge            50             50     
 #> 3 Degree           1              1     
-#> 4 Distance        59.8            3.77  
-#> 5 Diameter       109.             9.6   
+#> 4 Distance         1              3.77  
+#> 5 Diameter         1              9.6   
 #> 6 Density          0.0101         0.0101
 # }
 ```

@@ -81,11 +81,11 @@ obj
 #> # ℹ 90 more rows
 #> # ℹ 1 more variable: Strength <dbl>
 #> #
-#> # Edge Data: 50 × 4
-#>    from    to weight correlation
-#>   <int> <int>  <dbl>       <dbl>
-#> 1     9    10   45.2        45.2
-#> 2    11   100   50.6        50.6
-#> 3     5     6   37.8        37.8
+#> # Edge Data: 50 × 5
+#>    from    to weight correlation corr_direction
+#>   <int> <int>  <dbl>       <dbl> <chr>         
+#> 1     9    10   45.2        45.2 Positive      
+#> 2    11   100   50.6        50.6 Positive      
+#> 3     5     6   37.8        37.8 Positive      
 #> # ℹ 47 more rows
 ```

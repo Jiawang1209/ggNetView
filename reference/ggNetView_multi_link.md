@@ -52,6 +52,7 @@ ggNetView_multi_link(
   module_outline_q = 0.88,
   module_outline_expand = 1.02,
   module_outline_bandwidth = 1,
+  module_outline_method = c("spline", "kde", "mascarade"),
   module_outline_width = 1.25,
   module_outline_linetype = 2,
   module_outline_alpha = 0.5,
@@ -131,7 +132,20 @@ ggNetView_multi_link(
   add_group_outer_fill = deprecated(),
   add_group_outer_fill_alpha = deprecated(),
   add_group_outer_linetype = deprecated(),
-  add_group_outer_linewidth = deprecated()
+  add_group_outer_linewidth = deprecated(),
+  module_strength = 0,
+  prevent_overlap = FALSE,
+  overlap_padding = 0.1,
+  overlap_span_mm = NULL,
+  iterations = NULL,
+  gravity = 1,
+  scaling_ratio = 2,
+  linlog = FALSE,
+  strong_gravity = FALSE,
+  node_order = NULL,
+  center_module = NULL,
+  core_by = NULL,
+  layout_reference = NULL
 )
 ```
 
@@ -234,9 +248,14 @@ ggNetView_multi_link(
 
 - layout:
 
-  Character string. Custom layouts; one of "gephi", "square", "square2",
-  "petal", "petal2", "heart_centered","diamond", "star",
-  "star_concentric","rectangle, "rightiso_layers" etc.
+  Layout name for each network without a reference. Use `"forceatlas2"`
+  for
+  [forceatlas2](https://jiawang1209.github.io/ggNetView/reference/forceatlas2.md)
+  edge attraction and repulsion, `"gephi"` for concentric rings or
+  `"pack"` for packed positions. See
+  [`ggNetView`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md)
+  for other choices, including `"multipartite_linear"`,
+  `"circular_modules_centered"` and `"core_periphery"`.
 
 - node_add:
 
@@ -259,40 +278,48 @@ ggNetView_multi_link(
 
 - shrink:
 
-  Numeric (default = 1). Shrinkage factor applied to the center points.
+  Non-negative multiplier for within-group spread, default `1`. With
+  ForceAtlas2 or positive `module_strength`, `0.9` contracts offsets by
+  ten percent after attraction and before jitter. This leaves the
+  network anchors unchanged.
 
 - inner_shrink:
 
-  Numeric (default = 1). Intra-module compactness factor for
-  `layout = "WGCNA"` only. See
+  Numeric (default = 1). Intra-module compactness for `"WGCNA"` and
+  `"circular_modules_centered"`. See
   [`ggNetView`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md)
   for details. Ignored by other layouts.
 
 - k_nn:
 
-  Numeric (default = 8). Number of nearest neighbors used to build the
+  Numeric (default = 12). Number of nearest neighbors used to build the
   local adjacency graph.
 
 - push_others_delta:
 
   Numeric (default = 0). Radial offset applied to the "Others" module to
-  slightly
+  move it outwards.
 
 - layout_module:
 
-  Character (default = "random") - random : modules are distributed more
-  randomly and independently. - adjacent : modules are positioned close
-  to each other, minimizing inter-module gaps. - order : modules are
-  distributed by order, applicable to \`Bipartite, Tripartite,
-  Quadripartite, Multipartite, Pentapartite Layout\`
+  Character, default `"random"`. Use `"adjacent"` for neighbouring
+  positions or `"order"` for ordered blocks and rings. For columns,
+  centred modules and radial scores, `"order"` prioritises high-degree
+  nodes within each column, disc or radial band, as in
+  [`ggNetView`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md).
+  ForceAtlas2 keeps its computed vertex positions.
 
 - group_by:
 
-  Character (default = "Modularity"). Change group for nodes
+  Character (default = "Modularity"). Node column used for visual module
+  outlines and optional module attraction. It must be present in every
+  network.
 
 - node_fill:
 
-  Character (default = "Modularity"). Change fill for nodes
+  Character (default = "Modularity"). Node fill: a node column name, or
+  a single fixed colour. Numeric columns use a gradient; discrete
+  columns use node_fill_values or the default palette.
 
 - node_fill_values:
 
@@ -316,12 +343,14 @@ ggNetView_multi_link(
 
 - node_jitter:
 
-  Logical (default = FALSE). Whether to apply node_jitter to points.
+  Logical, default `FALSE`. Add random offsets during layout and again
+  when placing networks. See the section on layout controls for multiple
+  networks.
 
 - node_jitter_sd:
 
-  Integer (default = 0.1). The standard deviation of the node_jitter
-  applied when \`node_jitter = TRUE\`.
+  Non-negative standard deviation of the random offsets in the
+  coordinate units of each step, default `0.01`.
 
 - edge_color:
 
@@ -376,10 +405,9 @@ ggNetView_multi_link(
 
 - module_outline_q:
 
-  Numeric (default = 0.88). HDR coverage of the outer boundary when
-  `module_outline = "manual"`: the contour is drawn at the density level
-  whose iso-density region contains a fraction `module_outline_q` of the
-  module's empirical probability mass.
+  Numeric (default = 0.88). Coverage of the outer boundary when
+  `module_outline = "manual"`: the per-angle radius quantile for
+  `"spline"`, or the HDR coverage for `"kde"`. Ignored by `"mascarade"`.
 
 - module_outline_expand:
 
@@ -388,9 +416,19 @@ ggNetView_multi_link(
 
 - module_outline_bandwidth:
 
-  Numeric (default = 1.0). Multiplier on the robust normal-reference 2D
-  KDE bandwidth used to build the outer boundary when
-  `module_outline = "manual"`.
+  Numeric (default = 1.0). (`module_outline_method = "kde"` only.)
+  Multiplier on the robust normal-reference 2D KDE bandwidth used to
+  build the outer boundary when `module_outline = "manual"`.
+
+- module_outline_method:
+
+  Character (default = "spline"). When `module_outline = "manual"`,
+  `"spline"` draws rounded boundaries using smoothed polar quantiles.
+  Choose `"kde"` for 2D KDE with HDR contours or `"mascarade"` to
+  compute boundaries jointly using
+  [`mascarade::generateMask()`](https://alserglab.github.io/mascarade/reference/generateMask.html).
+  See
+  [`ggNetView`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md).
 
 - module_outline_width:
 
@@ -497,13 +535,15 @@ ggNetView_multi_link(
 - drop_others:
 
   Logical (default = FALSE). If TRUE, remove nodes in the `"Others"`
-  module from each group's `graph_obj` before layout and plotting. This
-  is a display-only switch: the module-overlap comparison always runs on
-  the complete network (including `"Others"` nodes), so the set of
-  cross-group module links is identical for `drop_others = TRUE` and
-  `FALSE`; only the plotted nodes differ. Note that `"Others"` is a
-  display bucket for every module ranked below `top_modules`, not a
-  community, and never takes part in module links.
+  module from each group's `graph_obj` before layout and plotting. The
+  three grouped layouts use `group_by` for this decision and require at
+  least one visible node per network. This is a display-only switch: the
+  module-overlap comparison always runs on the complete network
+  (including `"Others"` nodes), so the set of cross-group module links
+  is identical for `drop_others = TRUE` and `FALSE`; only the plotted
+  nodes differ. Note that `"Others"` is a display bucket for every
+  module ranked below `top_modules`, not a community, and never takes
+  part in module links.
 
 - calculate_topology:
 
@@ -587,8 +627,10 @@ ggNetView_multi_link(
 - layout_anchor_dist:
 
   Numeric (default = NULL). Anchor distance passed to the single-group
-  layout function (module spacing within each group). If `NULL`, it
-  falls back to `anchor_dist` for backward compatibility.
+  layout function (module spacing within each group). With ForceAtlas2
+  and `scale_groups = TRUE`, this positive value sets half the initial
+  span before group normalization. If `NULL`, it falls back to
+  `anchor_dist`.
 
 - nrow:
 
@@ -681,14 +723,142 @@ ggNetView_multi_link(
   `label_offset`/`label_size` -\> `group_label_offset`/
   `group_label_size`).
 
+- module_strength:
+
+  Non-negative number, default `0` (off). Try `0.5` to bring members of
+  each `group_by` category together within a network. Missing labels and
+  `"Others"` receive no group pull. ForceAtlas2 applies attraction
+  during the simulation. Other layouts adjust positions after assignment
+  as in
+  [`ggNetView`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md).
+
+- prevent_overlap:
+
+  Logical, default `FALSE`. Estimate circular diameters from the plotted
+  node sizes and strokes, then separate colliding nodes within each
+  network at draw time. Labels, links and collisions between networks
+  are excluded.
+
+- overlap_padding:
+
+  Non-negative extra gap between point boundaries in millimetres,
+  default `0.1`. With `prevent_overlap = TRUE`, set this to `0` to allow
+  points to touch.
+
+- overlap_span_mm:
+
+  Leave at `NULL` (default) to adapt to window redraws and
+  [`ggplot2::ggsave()`](https://ggplot2.tidyverse.org/reference/ggsave.html)
+  sizes. A positive number fixes the estimated longer axis of one
+  network in millimetres. This selects the original calculation before
+  network placement, so subsequent scaling or jitter can change the gap.
+
+- iterations:
+
+  Positive integer iteration limit. The default `NULL` uses 1000 steps
+  for `"forceatlas2"` and preserves each other engine's default.
+  Supported by `"forceatlas2"`, `"fr"`, `"fr1"`, `"fr2"`, `"kk"`,
+  `"stress"` and the local Fruchterman-Reingold runs in `"WGCNA"` and
+  `"circular_modules_centered"`. Leave `NULL` for other layouts.
+
+- gravity:
+
+  Non-negative number, default `1`. Controls the ForceAtlas2 pull
+  towards the origin. Use `0` to disable gravity.
+
+- scaling_ratio:
+
+  Positive number, default `2`. Larger values increase ForceAtlas2
+  repulsion between nodes. Final plot size is set separately.
+
+- linlog:
+
+  Logical, default `FALSE`. Use `TRUE` for logarithmic ForceAtlas2 edge
+  attraction, reducing the pull of long edges compared with the default
+  linear model.
+
+- strong_gravity:
+
+  Logical, default `FALSE`. With `TRUE`, ForceAtlas2 gravity grows with
+  distance from the origin. Try `gravity = 0.025` in this mode. Only
+  `"forceatlas2"` accepts non-default values of `gravity`,
+  `scaling_ratio`, `linlog` and `strong_gravity`.
+
+- node_order:
+
+  Optional node column for `"multipartite_linear"`. Values increase from
+  top to bottom. Ties follow vertex order. An explicit column takes
+  precedence over `layout_module = "order"`.
+
+- center_module:
+
+  Group name for `"circular_modules_centered"`. Numeric IDs are matched
+  as names. The default `NULL` selects the largest group excluding
+  `"Others"` when possible. Ties follow group order.
+
+- core_by:
+
+  Numeric node column for `"core_periphery"`. The default `NULL` uses
+  `"Degree"`. Use `"Strength"` or another finite numeric column such as
+  a centrality score or a keyword frequency.
+
+- layout_reference:
+
+  Optional coordinates shared by all groups, supplied as a
+  `ggNetView(..., return_layout = TRUE)` result, its `layout_data` or a
+  data frame with unique `name` IDs and numeric `x` and `y`. Omit
+  `layout` in this case. Each group retains its own nodes and edges. The
+  same scaling and centring are applied before moving networks to their
+  group anchors. With `scale_groups = FALSE` only the anchor translation
+  is applied. Use a named `node_fill_values` palette for consistent
+  classes.
+
 ## Value
 
 A list containing plot, module-overlap info, link info, group graphs,
-and optional topology results.
+and optional topology results. With automatic separation the coordinates
+in `link_info` describe the layout before device-specific adjustments.
+
+## Layout controls for multiple networks
+
+`layout` places nodes within each network. `group_layout` positions the
+networks relative to one another. Each network uses the same settings
+for module attraction, shrink, jitter and node separation. These
+settings change the drawing only. Module overlap statistics and
+cross-network module links still use the original `Modularity` field.
+
+With `prevent_overlap = TRUE`, each network uses its own share of the
+final panel after placement and jitter. Network edges and links follow
+the adjusted coordinates. Increase `anchor_dist` if separate networks
+overlap, or enlarge the plot if individual networks have too little
+space.
+
+## See also
+
+[`ggNetView`](https://jiawang1209.github.io/ggNetView/reference/ggNetView.md),
+[forceatlas2](https://jiawang1209.github.io/ggNetView/reference/forceatlas2.md).
 
 ## Examples
 
 ``` r
+ig <- igraph::make_graph("Zachary")
+igraph::V(ig)$name <- paste0("v", seq_len(igraph::vcount(ig)))
+g1 <- build_graph_from_igraph(ig)
+#> The max module in network is 3 we use the 3  modules for next analysis
+g2 <- build_graph_from_igraph(igraph::delete_edges(ig, 1:3))
+#> The max module in network is 3 we use the 3  modules for next analysis
+out <- ggNetView_multi_link(
+  graph_obj_list = list(A = g1, B = g2), layout = "forceatlas2",
+  iterations = 300, module_strength = 0.5, shrink = 0.9,
+  node_size_range = c(1, 3), node_jitter = FALSE,
+  prevent_overlap = TRUE, overlap_padding = 0.1,
+  comparisons = FALSE, anchor_dist = 1.5
+)
+#> Scale for size is already present.
+#> Adding another scale for size, which will replace the existing scale.
+out$p
+
+
 if (FALSE) { # \dontrun{
 # Provide either `mat` + `group_info` or a pre-built `graph_obj_list`.
 p <- ggNetView_multi_link(

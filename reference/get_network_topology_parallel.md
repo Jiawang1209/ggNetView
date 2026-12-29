@@ -99,7 +99,11 @@ get_network_topology_parallel(
 - bootstrap:
 
   Numeric (default = 100). Number of bootstrap iterations for stability
-  analysis
+  analysis Zero disables robustness and random-network simulations;
+  unavailable estimates are returned as missing. Random graphs retain
+  the target's directedness. Directed modularity uses an undirected
+  projection with reciprocal strengths summed; other metrics retain
+  their stated conventions.
 
 - parallel:
 
@@ -119,6 +123,14 @@ get_network_topology_parallel(
 A list containing topology output and robustness output for a single
 network. When `graph_obj_list` is provided, returns a named list of such
 results.
+
+## Details
+
+Shortest-path summaries (distance, diameter, betweenness, closeness,
+efficiency and efficiency-derived vulnerability/information centrality)
+use unweighted paths for both target and random networks. Association
+strengths are not treated as path lengths. Spectral and community
+summaries retain their existing strength-weight conventions.
 
 ## Reproducibility note
 

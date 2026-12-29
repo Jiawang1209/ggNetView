@@ -44,9 +44,12 @@ library(ggNetView)
 #>        ░██        ░██
 #>  ░███████   ░███████
 #> 
+#>   Liu, Y., & Wang, C. (2026). ggNetView: An R package for reproducible
+#>   biological network analysis and visualization.
+#>   Methods in Ecology and Evolution, 17, 3405–3417.
+#>   https://doi.org/10.1111/2041-210x.70446
 #> 
-#> ggNetView: Reproducible and Deterministic Network Analysis and Visualization
-#> Version: 0.2.1
+#> Version: 0.5.0
 #> 
 #>   Authors:     Yue Liu, Chao Wang
 #>   Maintainer:  Yue Liu <yueliu@iae.ac.cn>
@@ -55,7 +58,7 @@ library(ggNetView)
 #>   GitHub:      https://github.com/Jiawang1209/ggNetView
 #>   Bug Reports: https://github.com/Jiawang1209/ggNetView/issues
 #> 
-#>   Type citation('ggNetView') for how to cite this package.
+#>   Type citation('ggNetView') for the reference and BibTeX entry.
 ```
 
 ## Step 1: Build per-method networks on the same data
@@ -204,7 +207,7 @@ g_rrf <- build_graph_from_consensus(
   top_modules = 5,
   seed = 1
 )
-#> The max module in network is 3 we use the 3  modules for next analysis
+#> The max module in network is 4 we use the 4  modules for next analysis
 
 g_rra <- build_graph_from_consensus(
   adj_list = adj_list,
@@ -243,9 +246,9 @@ do.call(rbind, list(
 #> 1        intersection       9       5
 #> 2    weighted_average       9       9
 #> 3       majority_vote       9       9
-#> 4 rank_fusion / borda       9       9
-#> 5   rank_fusion / rrf       9       9
-#> 6   rank_fusion / rra       9       5
+#> 4 rank_fusion / borda       9       7
+#> 5   rank_fusion / rrf       9       5
+#> 6   rank_fusion / rra       8       4
 ```
 
 The strict strategies (`intersection`, `majority_vote`) tend to produce

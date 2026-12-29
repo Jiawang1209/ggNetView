@@ -75,6 +75,9 @@ source node(s), and \`alpha\` is the decay. This always converges
 (\`alpha\` is capped below the inverse spectral radius) and is
 well-defined even on disconnected graphs.
 
+Directed graph arcs propagate influence from their source to their
+target. The response matrix uses responding rows and source columns.
+
 ## Important interpretation note
 
 Correlation / co-occurrence networks encode \*\*association, not

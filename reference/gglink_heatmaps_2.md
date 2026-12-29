@@ -80,11 +80,9 @@ gglink_heatmaps_2(
 
 - spec_select:
 
-  Named list (required). Each element gives the column indices or names
-  of `spec` that form one species block. Each block is rendered as one
-  central network (or one collapsed point if `spec_collapse = TRUE`).
-  Block names come from `names(spec_select)`, e.g.
-  `list(Spec01 = 1:15, Spec02 = 16:30)`.
+  Named list (required). Column indices or names for each species block;
+  each block is drawn as a central network with one node per selected
+  species column.
 
 - spec_layout:
 
@@ -102,15 +100,13 @@ gglink_heatmaps_2(
 
 - spec_relation:
 
-  Logical (default `TRUE`). Whether to compute within-block
-  species-species correlations to drive the per-block layout (e.g.
-  modularity of `"circle_outline"`). Set `FALSE` for a geometry-only
-  layout. Ignored when `spec_collapse = TRUE`.
+  Logical (default `TRUE`). Whether within-block species correlations
+  drive the central network layouts.
 
 - relation_method:
 
-  Character (default `"correlation"`). One of `"correlation"` or
-  `"mantel"`.
+  Character (default `"correlation"`). One of `"correlation"` or legacy
+  column-to-column `"mantel"`; see Details.
 
 - cor.method:
 
@@ -118,7 +114,8 @@ gglink_heatmaps_2(
   [`psych::corr.test`](https://rdrr.io/pkg/psych/man/corr.test.html) for
   env-env (the heatmap tiles) and, when
   `relation_method = "correlation"`, for spec-env links. One of
-  `"pearson"`, `"kendall"`, `"spearman"`.
+  `"pearson"`, `"kendall"`, `"spearman"`. Environmental tiles use raw
+  pairwise p-values in every orientation.
 
 - cor.use:
 
@@ -152,9 +149,8 @@ gglink_heatmaps_2(
 
 - drop_nonsig:
 
-  Logical (default `FALSE`). If `TRUE`, non-significant links
-  (`Pvalue > sig_threshold`) are removed from the plot but kept in the
-  returned stats data frame.
+  Logical (default `FALSE`). If `TRUE`, links with `Pvalue > 0.05` are
+  removed from the plots but retained in the returned statistics table.
 
 - comparisons:
 
@@ -177,15 +173,8 @@ gglink_heatmaps_2(
 
 - distance:
 
-  Numeric (default `3`). Offset added between the central node group and
-  the env heatmaps. Positive pushes heatmaps outward; `0` places them
-  flush against the central group; **negative values are allowed** and
-  will pull heatmaps inward (may visually overlap the central points). A
-  [`message()`](https://rdrr.io/r/base/message.html) is emitted on
-  negative values, and a
-  [`warning()`](https://rdrr.io/r/base/warning.html) is emitted if the
-  value is so negative that an anchor coordinate becomes \\\le 0\\ (the
-  heatmap will then flip to the opposite side).
+  Numeric (default `3`). A single non-negative offset between the
+  central network and environmental heatmaps.
 
 - HeatmapLabelSize:
 
@@ -219,16 +208,13 @@ gglink_heatmaps_2(
 
 - SigLineWidth:
 
-  Numeric vector of length 2 (default `c(0.5, 2)`). Min and max line
-  width for the significant spec-env link segments (mapped through
-  `link_width_by`). The minimum is also used as the fixed width for
-  non-significant background lines.
+  Numeric vector of length 2 (default `c(0.5, 2)`). Width range mapping
+  `-log10(Pvalue)` for all retained links.
 
 - SigLineColor:
 
   Character vector of length 2 (default `c("#fdbb84", "#d7301f")`).
-  Colour gradient endpoints (low, high) for the significant spec-env
-  link segments (mapped through `link_color_by`).
+  Low/high correlation colour endpoints for all retained links.
 
 - HeatmapPointSize:
 
@@ -242,27 +228,13 @@ gglink_heatmaps_2(
 
 - HeatmapPointFill:
 
-  Character vector (default `"#de77ae"`). Fill colour(s) for the heatmap
-  diagonal points.
-
-  - Length 1: same colour for all quadrants.
-
-  - Length `length(orientation)`: one colour per quadrant, in the order
-    given by `orientation`.
-
-  - Other lengths: recycled (modulo) over quadrants.
+  Character (default `"#de77ae"`). A single non-empty fill colour used
+  for every environmental diagonal point.
 
 - CorePointFill:
 
-  Character vector (default `"#41b6c4"`). Fill colour(s) for the central
-  species nodes.
-
-  - Length 1: same colour for everyone.
-
-  - Length `length(spec_select)`: one colour per spec block, in the
-    order of `names(spec_select)`.
-
-  - Other lengths: recycled (modulo) over spec blocks.
+  Character (default `"#41b6c4"`). A single non-empty fill colour used
+  for every central species node.
 
 - HeatmapTileColor:
 
@@ -280,8 +252,8 @@ gglink_heatmaps_2(
 
 - SigLineAlpha:
 
-  Numeric in `[0, 1]` (default `0.5`). Transparency of spec-env link
-  segments (applied to both the significant and non-significant layers).
+  Numeric (default `0.5`). Transparency of all retained
+  species-environment links.
 
 - fontsize:
 
@@ -297,19 +269,13 @@ gglink_heatmaps_2(
 
 - r:
 
-  Numeric (default 6). Effective radius of a single central network (in
-  plot units). When `spec_collapse = TRUE` this only affects how compact
-  a single block looks before being collapsed and is essentially
-  cosmetic.
+  Numeric (default `6`). Radius of the central species networks.
 
 - group_layout:
 
-  Character (default `"circle"`). Arrangement of the per-block anchors
-  when `spec_select` has multiple elements. One of `"circle"`, `"row"`,
+  Character (default `"circle"`). One of `"circle"`, `"row"`,
   `"column"`, `"square"`, `"diamond"`, `"triangle"`, `"triangle_down"`,
-  `"snake"`, `"arc"`. `"arc"` places anchors on a circular arc whose
-  chord has the same row-like footprint; curvature is controlled by
-  `group_arc_angle`.
+  or `"snake"`.
 
 - anchor_dist:
 
@@ -321,10 +287,8 @@ gglink_heatmaps_2(
 
 - scale_networks:
 
-  Logical (default `TRUE`). If `TRUE`, normalise each per-block network
-  to the same visual radius (`r`); if `FALSE`, `r` is the minimum
-  network radius and larger networks scale proportionally to node count.
-  Ignored when `spec_collapse = TRUE`.
+  Logical (default `TRUE`). Whether to normalize every central network
+  to the radius `r`.
 
 - nrow, ncol:
 
@@ -340,6 +304,16 @@ segments. - \[\[2\]\]: ggplot object with curved link segments. -
 (unfiltered, not affected by `drop_nonsig`), with columns `ID`, `Type`,
 `Correlation`, `Pvalue`, `spec_block`, `env_block`, and `method` (e.g.
 `"correlation"` or `"mantel"`).
+
+## Details
+
+This adaptive variant retains its legacy column-to-column Mantel
+calculation: each species and environmental column uses Euclidean
+distances with 999 permutations. It does not expose `mantel_kind`,
+distance-method, or permutation-count arguments. Link colour maps
+correlation and link width maps `-log10(Pvalue)` for all retained links;
+non-significant links are dashed. Environmental tile p-values are raw in
+every orientation.
 
 ## Examples
 

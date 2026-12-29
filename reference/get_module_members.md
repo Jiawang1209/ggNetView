@@ -23,7 +23,8 @@ get_module_members(graph_obj, module_col = "Modularity", exclude_others = TRUE)
 
 - exclude_others:
 
-  If `TRUE`, drop nodes labelled `"Others"`.
+  If `TRUE`, drop nodes labelled `"Others"`. Missing module labels are
+  always omitted because they define no module.
 
 ## Value
 

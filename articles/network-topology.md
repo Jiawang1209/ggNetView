@@ -30,9 +30,12 @@ library(ggNetView)
 #>        ░██        ░██
 #>  ░███████   ░███████
 #> 
+#>   Liu, Y., & Wang, C. (2026). ggNetView: An R package for reproducible
+#>   biological network analysis and visualization.
+#>   Methods in Ecology and Evolution, 17, 3405–3417.
+#>   https://doi.org/10.1111/2041-210x.70446
 #> 
-#> ggNetView: Reproducible and Deterministic Network Analysis and Visualization
-#> Version: 0.2.1
+#> Version: 0.5.0
 #> 
 #>   Authors:     Yue Liu, Chao Wang
 #>   Maintainer:  Yue Liu <yueliu@iae.ac.cn>
@@ -41,7 +44,7 @@ library(ggNetView)
 #>   GitHub:      https://github.com/Jiawang1209/ggNetView
 #>   Bug Reports: https://github.com/Jiawang1209/ggNetView/issues
 #> 
-#>   Type citation('ggNetView') for how to cite this package.
+#>   Type citation('ggNetView') for the reference and BibTeX entry.
 ```
 
 ## 1. Build a demo network
@@ -121,11 +124,11 @@ topo <- get_network_topology(graph_obj = g, bootstrap = 30)
 t(topo$topology)
 #>                [,1]           [,2]           [,3]           [,4]          
 #> Topology       "Node"         "Edge"         "Degree"       "Distance"    
-#> Target_network " 57.0000000"  "152.0000000"  "  5.3333333"  "  1.5837358" 
+#> Target_network " 57.0000000"  "152.0000000"  "  5.3333333"  "  2.1604938" 
 #> Random_nerwork "5.700000e+01" "1.520000e+02" "5.333333e+00" "2.556268e+00"
 #>                [,5]           [,6]           [,7]                 
 #> Topology       "Diameter"     "Density"      "Transitivity_global"
-#> Target_network "  3.8059117"  "  0.0952381"  "  0.6993865"        
+#> Target_network "  5.0000000"  "  0.0952381"  "  0.6993865"        
 #> Random_nerwork "5.100000e+00" "9.523810e-02" "9.198871e-02"       
 #>                [,8]                 [,9]           [,10]             
 #> Topology       "Transitivity_local" "Betweenness"  "Betweenness_edge"
@@ -133,15 +136,15 @@ t(topo$topology)
 #> Random_nerwork "8.808481e-02"       "4.327427e+01" "2.665417e+01"    
 #>                [,11]          [,12]              [,13]          [,14]         
 #> Topology       "Closeness"    "Eigen_centrality" "Modularity"   "K_core_mean" 
-#> Target_network "  0.3199701"  "  0.2450005"      "  0.3655235"  "  3.9649123" 
+#> Target_network "  0.2331925"  "  0.2450005"      "  0.3655235"  "  3.9649123" 
 #> Random_nerwork "7.096269e-03" "4.477036e-01"     "3.439888e-01" "3.483626e+00"
 #>                [,15]          [,16]          [,17]               
 #> Topology       "K_core_max"   "K_core_min"   "Network_efficiency"
-#> Target_network " 10.0000000"  "  1.0000000"  "  0.2397394"       
+#> Target_network " 10.0000000"  "  1.0000000"  "  0.1791353"       
 #> Random_nerwork "3.966667e+00" "9.666667e-01" "4.452778e-01"      
 #>                [,18]                     [,19]               
 #> Topology       "Network_info.centrality" "Cohension_Positive"
-#> Target_network "  0.3569606"             NA                  
+#> Target_network "  0.3389901"             NA                  
 #> Random_nerwork "2.146519e-01"            NA                  
 #>                [,20]                [,21]               [,22]                
 #> Topology       "Cohension_Negative" "Robustness_weight" "Robustness_unweight"
@@ -149,7 +152,7 @@ t(topo$topology)
 #> Random_nerwork NA                   NA                  NA                   
 #>                [,23]           [,24]      
 #> Topology       "Vulenrability" "Stability"
-#> Target_network "  0.1311951"   NA         
+#> Target_network "  0.1324971"   NA         
 #> Random_nerwork "3.151864e-02"  NA
 ```
 
@@ -218,70 +221,70 @@ topo_compare <- do.call(rbind, lapply(names(topo_list), function(nm) {
   cbind(Group = nm, topo_list[[nm]]$topology)
 }))
 t(topo_compare)
-#>                [,1]           [,2]           [,3]           [,4]          
-#> Group          "GroupA"       "GroupA"       "GroupA"       "GroupA"      
-#> Topology       "Node"         "Edge"         "Degree"       "Distance"    
-#> Target_network "3.100000e+01" "5.100000e+01" "3.290323e+00" "2.798892e+00"
-#> Random_nerwork "31.00000000"  "51.00000000"  " 3.29032258"  " 2.78264506" 
-#>                [,5]           [,6]           [,7]                 
-#> Group          "GroupA"       "GroupA"       "GroupA"             
-#> Topology       "Diameter"     "Density"      "Transitivity_global"
-#> Target_network "7.365250e+00" "1.096774e-01" "5.663265e-01"       
-#> Random_nerwork " 6.10000000"  " 0.10967742"  " 0.09645785"        
-#>                [,8]                 [,9]           [,10]             
-#> Group          "GroupA"             "GroupA"       "GroupA"          
-#> Topology       "Transitivity_local" "Betweenness"  "Betweenness_edge"
-#> Target_network "6.601010e-01"       "1.429032e+01" "1.298039e+01"    
-#> Random_nerwork " 0.09944506"        "25.14354839"  "23.82450980"     
-#>                [,11]          [,12]              [,13]          [,14]         
-#> Group          "GroupA"       "GroupA"           "GroupA"       "GroupA"      
-#> Topology       "Closeness"    "Eigen_centrality" "Modularity"   "K_core_mean" 
-#> Target_network "2.556011e-01" "2.491714e-01"     "5.191189e-01" "2.225806e+00"
-#> Random_nerwork " 0.01274970"  " 0.40615457"      " 0.40235486"  " 2.06290323" 
-#>                [,15]          [,16]          [,17]               
-#> Group          "GroupA"       "GroupA"       "GroupA"            
-#> Topology       "K_core_max"   "K_core_min"   "Network_efficiency"
-#> Target_network "4.000000e+00" "1.000000e+00" "2.439817e-01"      
-#> Random_nerwork " 2.60000000"  " 0.45000000"  " 0.40792140"       
+#>                [,1]          [,2]          [,3]          [,4]         
+#> Group          "GroupA"      "GroupA"      "GroupA"      "GroupA"     
+#> Topology       "Node"        "Edge"        "Degree"      "Distance"   
+#> Target_network "31.0000000"  "51.0000000"  " 3.2903226"  " 3.0228311" 
+#> Random_nerwork "31.00000000" "51.00000000" " 3.29032258" " 2.78264506"
+#>                [,5]          [,6]          [,7]                 
+#> Group          "GroupA"      "GroupA"      "GroupA"             
+#> Topology       "Diameter"    "Density"     "Transitivity_global"
+#> Target_network " 8.0000000"  " 0.1096774"  " 0.5663265"         
+#> Random_nerwork " 6.10000000" " 0.10967742" " 0.09645785"        
+#>                [,8]                 [,9]          [,10]             
+#> Group          "GroupA"             "GroupA"      "GroupA"          
+#> Topology       "Transitivity_local" "Betweenness" "Betweenness_edge"
+#> Target_network " 0.6601010"         "14.2903226"  "12.9803922"      
+#> Random_nerwork " 0.09944506"        "25.14354839" "23.82450980"     
+#>                [,11]         [,12]              [,13]         [,14]        
+#> Group          "GroupA"      "GroupA"           "GroupA"      "GroupA"     
+#> Topology       "Closeness"   "Eigen_centrality" "Modularity"  "K_core_mean"
+#> Target_network " 0.2383476"  " 0.2491714"       " 0.5191189"  " 2.2258065" 
+#> Random_nerwork " 0.01274970" " 0.40615457"      " 0.40235486" " 2.06290323"
+#>                [,15]         [,16]         [,17]               
+#> Group          "GroupA"      "GroupA"      "GroupA"            
+#> Topology       "K_core_max"  "K_core_min"  "Network_efficiency"
+#> Target_network " 4.0000000"  " 1.0000000"  " 0.2277957"        
+#> Random_nerwork " 2.60000000" " 0.45000000" " 0.40792140"       
 #>                [,18]                     [,19]               
 #> Group          "GroupA"                  "GroupA"            
 #> Topology       "Network_info.centrality" "Cohension_Positive"
-#> Target_network "5.294546e-01"            NA                  
+#> Target_network " 0.5184942"              NA                  
 #> Random_nerwork " 0.41003159"             NA                  
 #>                [,20]                [,21]               [,22]                
 #> Group          "GroupA"             "GroupA"            "GroupA"             
 #> Topology       "Cohension_Negative" "Robustness_weight" "Robustness_unweight"
 #> Target_network NA                   NA                  NA                   
 #> Random_nerwork NA                   NA                  NA                   
-#>                [,23]           [,24]       [,25]          [,26]         
-#> Group          "GroupA"        "GroupA"    "GroupB"       "GroupB"      
-#> Topology       "Vulenrability" "Stability" "Node"         "Edge"        
-#> Target_network "2.538087e-01"  NA          "4.000000e+00" "2.000000e+00"
-#> Random_nerwork " 0.09513315"   NA          " 4.00000000"  " 2.00000000" 
-#>                [,27]          [,28]          [,29]          [,30]         
-#> Group          "GroupB"       "GroupB"       "GroupB"       "GroupB"      
-#> Topology       "Degree"       "Distance"     "Diameter"     "Density"     
-#> Target_network "1.000000e+00" "9.665437e-01" "9.666667e-01" "3.333333e-01"
-#> Random_nerwork " 1.00000000"  " 1.25000000"  " 1.75000000"  " 0.33333333" 
-#>                [,31]                 [,32]                [,33]         
-#> Group          "GroupB"              "GroupB"             "GroupB"      
-#> Topology       "Transitivity_global" "Transitivity_local" "Betweenness" 
-#> Target_network NA                    NA                   "0.000000e+00"
-#> Random_nerwork NA                    NA                   " 0.18750000" 
-#>                [,34]              [,35]          [,36]             
-#> Group          "GroupB"           "GroupB"       "GroupB"          
-#> Topology       "Betweenness_edge" "Closeness"    "Eigen_centrality"
-#> Target_network "1.000000e+00"     "1.034614e+00" "5.000000e-01"    
-#> Random_nerwork " 1.75000000"      " 0.54166667"  " 0.66263154"     
-#>                [,37]          [,38]          [,39]          [,40]         
-#> Group          "GroupB"       "GroupB"       "GroupB"       "GroupB"      
-#> Topology       "Modularity"   "K_core_mean"  "K_core_max"   "K_core_min"  
-#> Target_network "5.000000e-01" "1.000000e+00" "1.000000e+00" "1.000000e+00"
-#> Random_nerwork " 0.12500000"  " 0.81250000"  " 1.00000000"  " 0.25000000" 
+#>                [,23]           [,24]       [,25]         [,26]        
+#> Group          "GroupA"        "GroupA"    "GroupB"      "GroupB"     
+#> Topology       "Vulenrability" "Stability" "Node"        "Edge"       
+#> Target_network " 0.2515307"    NA          " 4.0000000"  " 2.0000000" 
+#> Random_nerwork " 0.09513315"   NA          " 4.00000000" " 2.00000000"
+#>                [,27]         [,28]         [,29]         [,30]        
+#> Group          "GroupB"      "GroupB"      "GroupB"      "GroupB"     
+#> Topology       "Degree"      "Distance"    "Diameter"    "Density"    
+#> Target_network " 1.0000000"  " 1.0000000"  " 1.0000000"  " 0.3333333" 
+#> Random_nerwork " 1.00000000" " 1.25000000" " 1.75000000" " 0.33333333"
+#>                [,31]                 [,32]                [,33]        
+#> Group          "GroupB"              "GroupB"             "GroupB"     
+#> Topology       "Transitivity_global" "Transitivity_local" "Betweenness"
+#> Target_network NA                    NA                   " 0.0000000" 
+#> Random_nerwork NA                    NA                   " 0.18750000"
+#>                [,34]              [,35]         [,36]             
+#> Group          "GroupB"           "GroupB"      "GroupB"          
+#> Topology       "Betweenness_edge" "Closeness"   "Eigen_centrality"
+#> Target_network " 1.0000000"       " 1.0000000"  " 0.5000000"      
+#> Random_nerwork " 1.75000000"      " 0.54166667" " 0.66263154"     
+#>                [,37]         [,38]         [,39]         [,40]        
+#> Group          "GroupB"      "GroupB"      "GroupB"      "GroupB"     
+#> Topology       "Modularity"  "K_core_mean" "K_core_max"  "K_core_min" 
+#> Target_network " 0.5000000"  " 1.0000000"  " 1.0000000"  " 1.0000000" 
+#> Random_nerwork " 0.12500000" " 0.81250000" " 1.00000000" " 0.25000000"
 #>                [,41]                [,42]                    
 #> Group          "GroupB"             "GroupB"                 
 #> Topology       "Network_efficiency" "Network_info.centrality"
-#> Target_network "3.448715e-01"       "3.218996e-16"           
+#> Target_network " 0.3333333"         " 0.0000000"             
 #> Random_nerwork " 0.39583333"        " 0.30000000"            
 #>                [,43]                [,44]                [,45]              
 #> Group          "GroupB"             "GroupB"             "GroupB"           
@@ -291,7 +294,7 @@ t(topo_compare)
 #>                [,46]                 [,47]           [,48]      
 #> Group          "GroupB"              "GroupB"        "GroupB"   
 #> Topology       "Robustness_unweight" "Vulenrability" "Stability"
-#> Target_network NA                    "1.272518e-04"  NA         
+#> Target_network NA                    " 0.0000000"    NA         
 #> Random_nerwork NA                    " 0.75000000"   NA
 ```
 
@@ -342,8 +345,8 @@ head(sample_topo$topology)
 #> 1 KO1    Node            57             57     
 #> 2 KO1    Edge           152            152     
 #> 3 KO1    Degree           5.33           5.33  
-#> 4 KO1    Distance         1.58           2.53  
-#> 5 KO1    Diameter         3.81           4.8   
+#> 4 KO1    Distance         2.16           2.53  
+#> 5 KO1    Diameter         5              4.8   
 #> 6 KO1    Density          0.0952         0.0952
 ```
 
@@ -536,13 +539,13 @@ input.
 ``` r
 
 sessionInfo()
-#> R version 4.6.1 (2026-06-24)
+#> R version 4.6.2 (2026-10-29)
 #> Platform: x86_64-pc-linux-gnu
-#> Running under: Ubuntu 24.04.4 LTS
+#> Running under: Ubuntu 26.04.1 LTS
 #> 
 #> Matrix products: default
 #> BLAS:   /usr/lib/x86_64-linux-gnu/openblas-pthread/libblas.so.3 
-#> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.26.so;  LAPACK version 3.12.0
+#> LAPACK: /usr/lib/x86_64-linux-gnu/openblas-pthread/libopenblasp-r0.3.32.so;  LAPACK version 3.12.0
 #> 
 #> locale:
 #>  [1] LC_CTYPE=C.UTF-8       LC_NUMERIC=C           LC_TIME=C.UTF-8       
@@ -557,37 +560,37 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] future_1.75.0   ggNetView_0.2.1
+#> [1] future_1.83.0   ggNetView_0.5.0
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] tidyselect_1.2.1      psych_2.6.5           WGCNA_1.74           
-#>  [4] dplyr_1.2.1           farver_2.1.2          S7_0.2.2             
+#>  [1] tidyselect_1.2.1      psych_2.6.9           WGCNA_1.74           
+#>  [4] dplyr_1.2.1           farver_2.1.2          S7_1.0.1             
 #>  [7] fastmap_1.2.0         digest_0.6.39         rpart_4.1.27         
-#> [10] lifecycle_1.0.5       cluster_2.1.8.2       survival_3.8-6       
-#> [13] magrittr_2.0.5        compiler_4.6.1        rlang_1.3.0          
-#> [16] Hmisc_5.3-0           sass_0.4.10           tools_4.6.1          
-#> [19] igraph_2.3.3          utf8_1.2.6            yaml_2.3.12          
-#> [22] data.table_1.18.6.1   knitr_1.52            labeling_0.4.3       
+#> [10] lifecycle_1.0.5       cluster_2.1.8.3       survival_3.8-12      
+#> [13] magrittr_2.0.5        compiler_4.6.2        rlang_1.3.0          
+#> [16] Hmisc_5.3-2           sass_0.5.0            tools_4.6.2          
+#> [19] igraph_2.3.4          utf8_1.2.6            yaml_2.3.12          
+#> [22] data.table_1.18.6.1   knitr_1.53            labeling_0.4.3       
 #> [25] htmlwidgets_1.6.4     mnormt_2.1.2          RColorBrewer_1.1-3   
-#> [28] withr_3.0.3           foreign_0.8-91        purrr_1.2.2          
-#> [31] desc_1.4.3            nnet_7.3-20           dynamicTreeCut_1.63-1
-#> [34] grid_4.6.1            preprocessCore_1.74.0 colorspace_2.1-3     
-#> [37] fastcluster_1.3.0     ggplot2_4.0.3         globals_0.19.1       
+#> [28] withr_3.0.3           foreign_0.8-92        purrr_1.3.0          
+#> [31] desc_1.4.3            nnet_7.3-21           dynamicTreeCut_1.63-1
+#> [34] grid_4.6.2            preprocessCore_1.74.0 colorspace_2.1-4     
+#> [37] fastcluster_1.3.0     ggplot2_4.0.5         globals_0.21.0       
 #> [40] scales_1.4.0          iterators_1.0.14      cli_3.6.6            
-#> [43] rmarkdown_2.32        ragg_1.5.2            generics_0.1.4       
-#> [46] otel_0.2.0            rstudioapi_0.19.0     future.apply_1.20.2  
-#> [49] cachem_1.1.0          stringr_1.6.0         splines_4.6.1        
-#> [52] parallel_4.6.1        impute_1.86.0         matrixStats_1.5.0    
-#> [55] base64enc_0.1-6       vctrs_0.7.3           Matrix_1.7-5         
-#> [58] jsonlite_2.0.0        Formula_1.2-6         htmlTable_2.5.0      
-#> [61] listenv_1.0.0         systemfonts_1.3.2     foreach_1.5.2        
+#> [43] rmarkdown_2.33        ragg_1.6.0            generics_0.1.4       
+#> [46] otel_0.3.0            rstudioapi_0.19.0     future.apply_1.21.0  
+#> [49] cachem_1.1.0          stringr_1.6.0         splines_4.6.2        
+#> [52] parallel_4.6.2        impute_1.86.0         matrixStats_1.6.0    
+#> [55] base64enc_0.1-6       vctrs_0.7.4           Matrix_1.7-6         
+#> [58] jsonlite_2.1.0        Formula_1.2-6         htmlTable_2.5.0      
+#> [61] listenv_1.2.0         systemfonts_1.3.6     foreach_1.5.2        
 #> [64] ggnewscale_0.5.2      tidyr_1.3.2           jquerylib_0.1.4      
-#> [67] glue_1.8.1            parallelly_1.48.0     pkgdown_2.2.1        
+#> [67] glue_1.8.1            parallelly_1.50.0     pkgdown_2.2.1        
 #> [70] codetools_0.2-20      stringi_1.8.9         gtable_0.3.6         
 #> [73] tibble_3.3.1          pillar_1.11.1         htmltools_0.5.9      
-#> [76] R6_2.6.1              textshaping_1.0.5     doParallel_1.0.17    
-#> [79] tidygraph_1.3.1       evaluate_1.0.5        lattice_0.22-9       
+#> [76] R6_2.6.1              textshaping_1.1.0     doParallel_1.0.17    
+#> [79] tidygraph_1.3.1       evaluate_1.0.5        lattice_0.23-1       
 #> [82] backports_1.5.1       bslib_0.12.0          Rcpp_1.1.2           
-#> [85] gridExtra_2.3.1       nlme_3.1-169          checkmate_2.3.4      
-#> [88] xfun_0.60             fs_2.1.0              pkgconfig_2.0.3
+#> [85] gridExtra_2.3.1       nlme_3.1-171          checkmate_2.3.4      
+#> [88] xfun_0.64             fs_2.1.0              pkgconfig_2.0.3
 ```

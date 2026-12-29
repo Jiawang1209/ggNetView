@@ -12,7 +12,7 @@ export_ggnetview(p, filename, height, width, limitsize = FALSE, dpi = 300)
 
 - p:
 
-  Plot to save, defaults to last plot displayed.
+  Plot to save. Required.
 
 - filename:
 
@@ -20,19 +20,16 @@ export_ggnetview(p, filename, height, width, limitsize = FALSE, dpi = 300)
 
 - height:
 
-  Plot size in units expressed by the units argument. If not supplied,
-  uses the size of the current graphics device.
+  Required plot height in inches.
 
 - width:
 
-  Plot size in units expressed by the units argument. If not supplied,
-  uses the size of the current graphics device.
+  Required plot width in inches.
 
 - limitsize:
 
-  When TRUE (the default), export_ggnetview() will not save images
-  larger than 50x50 inches, to prevent the common error of specifying
-  dimensions in pixels.
+  Logical, default FALSE. When TRUE, images larger than 50 by 50 inches
+  are rejected to prevent accidental pixel dimensions.
 
 - dpi:
 

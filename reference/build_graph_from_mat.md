@@ -19,7 +19,8 @@ build_graph_from_mat(
   sparcc_R = 20,
   node_annotation = NULL,
   top_modules = 15,
-  seed = 1115
+  seed = 1115,
+  keep_stats = FALSE
 )
 ```
 
@@ -85,7 +86,9 @@ build_graph_from_mat(
 - node_annotation:
 
   Data frame. Optional node annotation table, containing metadata such
-  as taxonomy or functional categories.
+  as taxonomy or functional categories. Conflicting generated
+  node-column names are retained with an `_annotation` suffix
+  (uniquified when necessary).
 
 - top_modules:
 
@@ -96,11 +99,26 @@ build_graph_from_mat(
 
   Integer (default = 1115). Random seed for reproducibility.
 
+- keep_stats:
+
+  Set to `TRUE` to keep `p_value`, `p_adjusted` and `n_obs` on retained
+  edges and return the original build settings through
+  [`get_info_from_graph`](https://jiawang1209.github.io/ggNetView/reference/get_info_from_graph.md).
+  The default preserves the original graph and column order.
+
 ## Value
 
 A graph object representing the correlation-based microbial network.
 Node/edge attributes include correlation statistics and (optionally)
 module labels.
+
+## Details
+
+P-values are adjusted across unique off-diagonal pairs before applying
+either threshold. SPIEC-EASI returns nonzero fitted estimates and has no
+pairwise p-values. Its two p-value columns contain `NA`. For all methods
+`n_obs` counts input samples per pair, not the number of resamples. This
+builder requires finite input.
 
 ## Examples
 
@@ -147,5 +165,15 @@ obj
 #> 2    11    13  0.459      -0.459 Negative      
 #> 3     3     9  0.449      -0.449 Negative      
 #> # ℹ 43 more rows
+detailed <- build_graph_from_mat(mat, r.threshold = 0.3, proc = "BH",
+                                 keep_stats = TRUE)
+#> The max module in network is 0 we use the 0  modules for next analysis
+info <- get_info_from_graph(detailed)
+head(info$edge_info)
+#> # A tibble: 0 × 8
+#> # ℹ 8 variables: from <chr>, to <chr>, weight <dbl>, correlation <dbl>,
+#> #   corr_direction <chr>, p_value <dbl>, p_adjusted <dbl>, n_obs <int>
+info$settings$tested_pairs
+#> [1] 780
 # }
 ```

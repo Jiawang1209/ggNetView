@@ -49,7 +49,9 @@ gglink_heatmap_triple(
 
 - sample_col:
 
-  Character (default = "Sample") Column name used as sample ID when
+  Character (default = "Sample"). IDs must be unique and non-missing in
+  both tables, with identical sets. Experiment rows are aligned to
+  Environment IDs before correlation. Column name used as sample ID when
   input is a data frame or file.
 
 - delim:
