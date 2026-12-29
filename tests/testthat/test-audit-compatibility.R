@@ -9,16 +9,20 @@
 
 test_that("released signatures keep their order and defaults with documented additions", {
   released <- readRDS(testthat::test_path("fixtures", "released-formals.rds"))
-  expect_setequal(getNamespaceExports("ggNetView"), names(released))
+  expect_setequal(getNamespaceExports("ggNetView"), c(names(released), "ggnetview_density"))
   for (nm in c("ggNetView", "ggNetView_multi_link")) {
     expect_identical(released[[nm]]$module_outline_method, quote(c("spline", "kde")))
     released[[nm]]$module_outline_method <- quote(c("spline", "kde", "mascarade"))
     released[[nm]] <- as.pairlist(c(released[[nm]], alist(
       module_strength = 0, prevent_overlap = FALSE, overlap_padding = 0.1,
       overlap_span_mm = NULL, iterations = NULL, gravity = 1, scaling_ratio = 2,
-      linlog = FALSE, strong_gravity = FALSE
+      linlog = FALSE, strong_gravity = FALSE,
+      node_order = NULL, center_module = NULL, core_by = NULL
     )))
   }
+  released$ggNetView <- as.pairlist(c(released$ggNetView, alist(
+    node_label_size_range = c(2.5, 6), node_label_family = "", node_label_check_overlap = FALSE
+  )))
   # All original arguments (including ... and the positional seed) stay put.
   matrix_options <- alist(transfrom.method = "none", r.threshold = NULL,
                           p.threshold = NULL, method = "cor", cor.method = "pearson",

@@ -21,7 +21,9 @@
 #' @noRd
 .ggnv_layout_controls <- function(layout, group_by, module_strength, prevent_overlap,
                                   overlap_padding, overlap_span_mm, iterations, gravity,
-                                  scaling_ratio, linlog, strong_gravity) {
+                                  scaling_ratio, linlog, strong_gravity,
+                                  node_order = NULL, center_module = NULL, core_by = NULL,
+                                  center = TRUE) {
   .ggnv_layout_number(module_strength, "module_strength")
   .ggnv_layout_flag(prevent_overlap, "prevent_overlap")
   .ggnv_layout_number(overlap_padding, "overlap_padding")
@@ -29,13 +31,27 @@
     .ggnv_layout_number(overlap_span_mm, "overlap_span_mm", positive = TRUE)
   }
   if (identical(group_by, "pie") &&
-      (layout == "forceatlas2" || prevent_overlap || module_strength > 0 ||
+      (layout %in% c("forceatlas2", .ggnv_position_layouts) || prevent_overlap || module_strength > 0 ||
        !is.null(iterations))) {
     stop("ForceAtlas2 and node layout controls do not apply to pie plots.", call. = FALSE)
   }
   extra <- list()
+  selectors <- list(node_order = node_order, center_module = center_module, core_by = core_by)
+  for (arg in names(selectors)) {
+    value <- selectors[[arg]]
+    if (!is.null(value)) {
+      target <- .ggnv_position_selectors[[arg]]
+      if (layout != target) {
+        stop("`", arg, "` is specific to layout '", target, "'.", call. = FALSE)
+      }
+      extra[[arg]] <- value
+    }
+  }
+  if (layout %in% .ggnv_position_layouts) extra$group_by <- group_by
+  if (layout == "core_periphery") extra$center <- center
   if (!is.null(iterations)) {
-    if (!layout %in% c("forceatlas2", "fr", "fr1", "fr2", "kk", "stress", "WGCNA")) {
+    if (!layout %in% c("forceatlas2", "fr", "fr1", "fr2", "kk", "stress", "WGCNA",
+                       "circular_modules_centered")) {
       stop("`iterations` is not supported by layout '", layout, "'.", call. = FALSE)
     }
     .ggnv_layout_number(iterations, "iterations", positive = TRUE)
@@ -251,12 +267,13 @@
 #' @param stroke Border width added to the estimated diameter.
 #' @param padding,span_mm Requested gap and longer network span in millimetres.
 #'   If the span is NULL, validate inputs and defer separation to grid.
+#' @param columns Optional group vector for preserving linear column order.
 #' @param reserve_groups Optional integer group indices for reserving space
 #'   around crowded force-layout groups before separating individual points.
 #' @returns The node table in the original order and layout units.
 #' @noRd
 .ggnv_separate_nodes <- function(d, node_size, size_range, stroke, padding, span_mm,
-                                 reserve_groups = NULL) {
+                                 reserve_groups = NULL, columns = NULL) {
   if (nrow(d) < 2L) return(d)
   .ggnv_layout_number(stroke, "node_stroke")
   if (is.character(node_size)) {
@@ -290,7 +307,8 @@
   start <- if (is.null(reserve_groups)) unit_xy else {
     .ggnv_reserve_groups(unit_xy, reserve_groups, radius)
   }
-  adjusted <- ggnv_separate_cpp(start, radius)
+  adjusted <- if (!is.null(columns)) .ggnv_separate_columns(start, radius, columns)
+  if (is.null(adjusted)) adjusted <- ggnv_separate_cpp(start, radius)
   if (!identical(unit_xy, adjusted)) {
     d$x <- centre[1] + adjusted[, 1] * span
     d$y <- centre[2] + adjusted[, 2] * span
@@ -313,7 +331,7 @@
                                 size_range, stroke, padding, span_mm) {
   d <- placed$graph_ly_final
   reserve_groups <- NULL
-  if (layout == "forceatlas2" || module_strength > 0) {
+  if (layout %in% c("forceatlas2", .ggnv_position_layouts) || module_strength > 0) {
     .ggnv_layout_number(shrink, "shrink")
     xy <- as.matrix(d[, c("x", "y")])
     if (module_strength > 0 || shrink != 1) {
@@ -323,7 +341,7 @@
         # The solver already applied the module springs.
         if (module_strength > 0) reserve_groups <- groups
         strength <- 0
-      } else if (layout == "multirings") {
+      } else if (layout %in% c("multirings", "core_periphery")) {
         xy <- .ggnv_contract_arcs(xy, groups, module_strength, shrink)
         strength <- 0
         shrink <- 1
@@ -331,6 +349,9 @@
         xy <- .ggnv_relax_modules(xy, groups, placed, module_strength)
         reserve_groups <- groups
         strength <- 0
+      } else if (layout %in% .ggnv_position_layouts) {
+        # Each column or disc is already defined by group_by.
+        strength <- module_strength
       } else if (layout %in% c("WGCNA", "circlepack") ||
                  grepl("partite|^circular_modules_|^consensus_module_", layout)) {
         # A custom grouping may span several fixed discs. Contract only
@@ -352,7 +373,7 @@
   }
   if (prevent_overlap) {
     d <- .ggnv_separate_nodes(d, node_size, size_range, stroke, padding, span_mm,
-                              reserve_groups)
+                              reserve_groups, if (layout == "multipartite_linear") d[[group_by]])
   }
   placed$graph_ly_final <- d
   placed$layout <- d[, c("x", "y")]

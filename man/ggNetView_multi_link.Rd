@@ -139,7 +139,10 @@ ggNetView_multi_link(
   gravity = 1,
   scaling_ratio = 2,
   linlog = FALSE,
-  strong_gravity = FALSE
+  strong_gravity = FALSE,
+  node_order = NULL,
+  center_module = NULL,
+  core_by = NULL
 )
 }
 \arguments{
@@ -216,7 +219,9 @@ Number of top-ranked modules to retain for downstream visualization or analysis.
 \item{layout}{Required layout name for each network. Use
 \code{"forceatlas2"} for \link{forceatlas2} edge attraction and
 repulsion, \code{"gephi"} for concentric rings or \code{"pack"}
-for packed positions. See \code{\link{ggNetView}} for other choices.}
+for packed positions. See \code{\link{ggNetView}} for other choices,
+including \code{"multipartite_linear"}, \code{"circular_modules_centered"}
+and \code{"core_periphery"}.}
 
 \item{node_add}{Integer (default = 7).
 Number of nodes to add in each layer of the layout.}
@@ -236,7 +241,7 @@ Index of nodes to be emphasized or centered in the layout}
 before jitter. This leaves the network anchors unchanged.}
 
 \item{inner_shrink}{Numeric (default = 1).
-Intra-module compactness factor for \code{layout = "WGCNA"} only.
+Intra-module compactness for \code{"WGCNA"} and \code{"circular_modules_centered"}.
 See \code{\link{ggNetView}} for details.  Ignored by other layouts.}
 
 \item{k_nn}{Numeric (default = 12).
@@ -247,8 +252,9 @@ Radial offset applied to the "Others" module to move it outwards.}
 
 \item{layout_module}{Character, default \code{"random"}. Use
 \code{"adjacent"} for neighbouring positions or \code{"order"} for
-ordered blocks and rings. ForceAtlas2 keeps the computed vertex
-coordinates and skips this assignment step.}
+ordered blocks and rings. ForceAtlas2, linear columns, centred modules
+and radial score layouts keep the computed vertex
+coordinates and skip this assignment step.}
 
 \item{group_by}{Character (default = "Modularity").
 Node column used for visual module outlines and optional module
@@ -557,7 +563,7 @@ scaling or jitter can change the gap.}
 uses 1000 steps for \code{"forceatlas2"} and preserves each other engine's
 default. Supported by \code{"forceatlas2"}, \code{"fr"}, \code{"fr1"}, \code{"fr2"},
 \code{"kk"}, \code{"stress"} and the local Fruchterman-Reingold runs in
-\code{"WGCNA"}. Leave \code{NULL} for all other layouts.}
+\code{"WGCNA"} and \code{"circular_modules_centered"}. Leave \code{NULL} for other layouts.}
 
 \item{gravity}{Non-negative number, default \code{1}. Controls the ForceAtlas2
 pull towards the origin. Use \code{0} to disable gravity.}
@@ -573,6 +579,17 @@ with the default linear model.}
 gravity grows with distance from the origin. Try \code{gravity = 0.025}
 in this mode. Only \code{"forceatlas2"} accepts non-default values of
 \code{gravity}, \code{scaling_ratio}, \code{linlog} and \code{strong_gravity}.}
+
+\item{node_order}{Optional node column for \code{"multipartite_linear"}. Values
+increase from top to bottom. Ties and the default \code{NULL} follow vertex order.}
+
+\item{center_module}{Group name for \code{"circular_modules_centered"}. Numeric
+IDs are matched as names. The default \code{NULL} selects the largest group
+excluding \code{"Others"} when possible. Ties follow group order.}
+
+\item{core_by}{Numeric node column for \code{"core_periphery"}. The default
+\code{NULL} uses \code{"Degree"}. Use \code{"Strength"} or another finite numeric column
+such as a centrality score or a keyword frequency.}
 }
 \value{
 A list containing plot, module-overlap info, link info, group graphs,

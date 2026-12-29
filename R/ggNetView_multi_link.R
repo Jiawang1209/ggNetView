@@ -74,7 +74,9 @@
 #' @param layout Required layout name for each network. Use
 #'   \code{"forceatlas2"} for \link{forceatlas2} edge attraction and
 #'   repulsion, \code{"gephi"} for concentric rings or \code{"pack"}
-#'   for packed positions. See \code{\link{ggNetView}} for other choices.
+#'   for packed positions. See \code{\link{ggNetView}} for other choices,
+#'   including \code{"multipartite_linear"}, \code{"circular_modules_centered"}
+#'   and \code{"core_periphery"}.
 #' @param node_add Integer (default = 7).
 #' Number of nodes to add in each layer of the layout.
 #' @param r Numeric (default = 1).
@@ -102,7 +104,7 @@
 #'   the original calculation before network placement, so subsequent
 #'   scaling or jitter can change the gap.
 #' @param inner_shrink Numeric (default = 1).
-#' Intra-module compactness factor for \code{layout = "WGCNA"} only.
+#' Intra-module compactness for \code{"WGCNA"} and \code{"circular_modules_centered"}.
 #' See \code{\link{ggNetView}} for details.  Ignored by other layouts.
 #' @param k_nn Numeric (default = 12).
 #' Number of nearest neighbors used to build the local adjacency graph.
@@ -110,8 +112,9 @@
 #' Radial offset applied to the "Others" module to move it outwards.
 #' @param layout_module Character, default \code{"random"}. Use
 #'   \code{"adjacent"} for neighbouring positions or \code{"order"} for
-#'   ordered blocks and rings. ForceAtlas2 keeps the computed vertex
-#'   coordinates and skips this assignment step.
+#'   ordered blocks and rings. ForceAtlas2, linear columns, centred modules
+#'   and radial score layouts keep the computed vertex
+#'   coordinates and skip this assignment step.
 #' @param group_by Character (default = "Modularity").
 #' Node column used for visual module outlines and optional module
 #' attraction. It must be present in every network.
@@ -496,7 +499,10 @@ ggNetView_multi_link <- function(mat = NULL,
                                  gravity = 1,
                                  scaling_ratio = 2,
                                  linlog = FALSE,
-                                 strong_gravity = FALSE
+                                 strong_gravity = FALSE,
+                                 node_order = NULL,
+                                 center_module = NULL,
+                                 core_by = NULL
 ){
   # ---- lifecycle: translate deprecated (< 0.2.0) argument names ----------
   .fn_env <- environment()
@@ -747,13 +753,14 @@ ggNetView_multi_link <- function(mat = NULL,
 
   layout_extra <- .ggnv_layout_controls(
     layout, group_by, module_strength, prevent_overlap, overlap_padding,
-    overlap_span_mm, iterations, gravity, scaling_ratio, linlog, strong_gravity
+    overlap_span_mm, iterations, gravity, scaling_ratio, linlog, strong_gravity,
+    node_order, center_module, core_by, center
   )
   auto_overlap <- prevent_overlap && is.null(overlap_span_mm)
   # When optimization is enabled, shrink and jitter must wait for the final
   # assignment. The original paths retain their historical order otherwise.
-  refine <- layout == "forceatlas2" || module_strength > 0
-  keep_coordinates <- layout == "forceatlas2"
+  keep_coordinates <- layout %in% c("forceatlas2", .ggnv_position_layouts)
+  refine <- keep_coordinates || module_strength > 0
   arrange_shrink <- if (refine) 1 else shrink
   arrange_jitter <- if (refine) FALSE else node_jitter
 
@@ -850,8 +857,7 @@ ggNetView_multi_link <- function(mat = NULL,
     lay_func <- utils::getFromNamespace(func_name, "ggNetView")
 
     # get ly1 (auto-pass only arguments supported by the chosen layout function)
-    # `inner_shrink` is currently consumed only by create_layout_WGCNA; the
-    # auto-filter below silently drops it for any other layout.
+    # Only disc layouts that declare inner_shrink receive it.
     lay_args <- list(
       graph_obj = graph,
       node_add = node_add,
@@ -1982,7 +1988,7 @@ ggNetView_multi_link <- function(mat = NULL,
         q = module_outline_q,
         expand = module_outline_expand,
         bandwidth_scale = module_outline_bandwidth,
-        method = match.arg(module_outline_method)
+        method = match.arg(module_outline_method), layout = layout
       ) %>%
         dplyr::mutate(cluster = as.character(cluster))
       p <- p +

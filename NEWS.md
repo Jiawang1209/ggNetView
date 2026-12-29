@@ -1,3 +1,16 @@
+# ggNetView (development version)
+
+* Use `layout = "multipartite_linear"` to align groups in columns,
+  `"circular_modules_centered"` to surround a chosen module with its peers,
+  and `"core_periphery"` to place high-ranking nodes near the centre.
+  Both `ggNetView()` and `ggNetView_multi_link()` accept these layouts.
+* Use `ggnetview_density()` to draw a weighted Gaussian density map from
+  saved positions or a graph. With `return_layout = TRUE`, the result
+  includes the plotted grid and the original layout data.
+* In `ggNetView()`, use `module_label_layout = "above"` for local titles.
+  Both network and density plots accept a numeric column name for
+  `node_label_size` and can suppress overlapping text at draw time.
+
 # ggNetView 0.4.0
 
 ## ForceAtlas2 and node spacing

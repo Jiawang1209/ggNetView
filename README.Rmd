@@ -387,6 +387,29 @@ ggsave(
 
 Leave `overlap_span_mm` unset for automatic spacing. If the panel is too small, reduce `node_size_range` or enlarge the output. See `?ggNetView` for fixed coordinates and `return_layout`.
 
+### Grouped layouts and density maps
+
+Use `multipartite_linear` for one column per group and
+`circular_modules_centered` to keep one group in the middle. With
+`core_periphery`, high-scoring nodes appear near the centre and ties
+share a radius. Keep the returned layout to draw a density map at the
+same coordinates.
+
+```r
+ggNetView(obj, layout = "multipartite_linear", node_order = "name",
+          edge_curve = TRUE, node_size_range = c(1, 3))
+ggNetView(obj, layout = "circular_modules_centered", inner_shrink = 0.75,
+          module_label = "M", module_label_layout = "above", module_label_size = 3)
+net <- ggNetView(obj, layout = "core_periphery", core_by = "Strength",
+                 node_size = "Strength", return_layout = TRUE)
+net$plot
+ggnetview_density(net, weight = "Strength", node_label = "top1",
+                  node_label_size = "Strength")
+```
+
+The [layout gallery](vignettes/layout-gallery.Rmd) shows how to choose
+the central group, change column spacing and adjust the density map.
+
 ### WGCNA with ordered modules
 
 Use `layout = "WGCNA"` to lay out each module independently and pack the modules into disks. Each disk has an area proportional to its node count. With `layout_module = "order"`, ggNetView places the largest modules first and `Others` last. The gray-blue edges show connections between disks, but they do not determine how close the disks are.

@@ -15,6 +15,7 @@
 #' - `"mascarade"` uses `mascarade::generateMask()` to compute
 #'   the boundaries of all eligible modules on a common density grid.
 #'
+#' @param layout Optional layout name for collinear module boundaries.
 #' @param method `"spline"` (default), `"kde"` or `"mascarade"`.
 #' @param dims data.frame / tibble with numeric columns `x` and `y`
 #'        (node coordinates).
@@ -44,7 +45,8 @@ generateMask_ggnetview <- function(dims,
                                    bandwidth_scale = 1.0,
                                    n_grid = 100L,
                                    min_polygon_points = 4L,
-                                   method = c("spline", "kde", "mascarade")) {
+                                   method = c("spline", "kde", "mascarade"),
+                                   layout = NULL) {
 
   method <- match.arg(method)
 
@@ -64,6 +66,8 @@ generateMask_ggnetview <- function(dims,
 
   df <- dims
   df$cluster <- clusters
+
+  if (identical(layout, "multipartite_linear")) return(.ggnv_linear_mask(df, expand))
 
   if (method == "mascarade") {
     return(.mask_mascarade(df, expand))

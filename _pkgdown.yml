@@ -74,6 +74,7 @@ reference:
     contents:
       - ggNetView
       - forceatlas2
+      - ggnetview_density
       - ggNetView_multi
       - ggNetView_multi_link
       - gglink_heatmaps

@@ -125,7 +125,13 @@ ggNetView(
   gravity = 1,
   scaling_ratio = 2,
   linlog = FALSE,
-  strong_gravity = FALSE
+  strong_gravity = FALSE,
+  node_order = NULL,
+  center_module = NULL,
+  core_by = NULL,
+  node_label_size_range = c(2.5, 6),
+  node_label_family = "",
+  node_label_check_overlap = FALSE
 )
 }
 \arguments{
@@ -135,6 +141,8 @@ ggNetView(
 \item{layout}{Required layout name. Use \code{"forceatlas2"} for the
 \link[=forceatlas2]{ForceAtlas2} simulation, \code{"gephi"} for concentric
 rings or \code{"pack"} for a packed disc of equal-sized positions.
+Use \code{"multipartite_linear"} for columns, \code{"circular_modules_centered"}
+for a central group and \code{"core_periphery"} for score ranks.
 Other choices include \code{"fr"}, \code{"kk"}, \code{"stress"}, \code{"circle"}, \code{"square"}, \code{"square2"},
 \code{"petal"}, \code{"petal2"}, \code{"heart_centered"}, \code{"diamond"}, \code{"star"},
 \code{"star_concentric"}, \code{"rectangle"}, \code{"rightiso_layers"}, \code{"WGCNA"},
@@ -161,7 +169,7 @@ a value above \code{1} to expand. With ForceAtlas2 or positive
 the existing layout's module placement rules apply.}
 
 \item{inner_shrink}{Numeric (default = 1).
-Intra-module compactness factor for \code{layout = "WGCNA"} only.
+Compactness of the discs in \code{"WGCNA"} and \code{"circular_modules_centered"}.
 Controls how tightly nodes fill each module's allocated disc during
 the WGCNA bubble-pack layout: at \code{1} (default) nodes spread to
 fill 95 percent of the disc (original behaviour); smaller values
@@ -185,9 +193,10 @@ arranged relative to each other:
 \item \code{"random"}: modules are distributed more randomly and independently.
 \item \code{"adjacent"}: modules are positioned close to each other, minimizing inter-module gaps.
 \item \code{"order"}: modules are distributed by order; required by the
-\verb{*partite*} and \code{multirings} layouts.
+geometric multipartite and \code{multirings} layouts.
 }
 
+\code{"multipartite_linear"}, \code{"circular_modules_centered"}, \code{"core_periphery"},
 \code{"forceatlas2"} and \code{"circlepack"} keep each vertex at its computed
 position and bypass this assignment step.}
 
@@ -243,7 +252,8 @@ in layout units, default \code{0.1}. Only used when \code{node_jitter = TRUE}.}
 Text labels for the top-degree nodes within each module:
 \code{"topN"} (e.g. \code{"top1"}, \code{"top7"}) or \code{"ALL"}.}
 
-\item{node_label_size}{Numeric (default = 5). Node label size.}
+\item{node_label_size}{Fixed text size in mm (default 5) or the name of
+a numeric node column to scale over the full visible network.}
 
 \item{show_edges}{Logical (default = TRUE). Whether to draw edges.}
 
@@ -293,6 +303,10 @@ module label leader segment.}
 Strategy used to place module text labels when \code{module_label} is not
 \code{FALSE}. One of:
 \itemize{
+\item \code{"above"} draws a boxed title above each group except
+\code{"Others"}. \code{module_label_pad} controls the gap as a fraction of
+the group height, with a minimum reference height of one eighth
+of the network span.
 \item \code{"two_column"} (default): modules whose centroid \code{x} is left of
 the network median go to a fixed left column, the rest to a fixed
 right column, with labels evenly distributed along \code{y}. Best for
@@ -330,7 +344,9 @@ Draw a smooth outer boundary around each module; the shape is chosen by
 \code{module_outline_method}.}
 
 \item{module_outline_method}{Character (default = \code{"spline"}).
-Modules with fewer than five nodes are skipped.
+Linear columns use narrow rounded borders for all three methods,
+since a line of nodes has no two-dimensional interior.
+Outside linear columns, modules with fewer than five nodes are skipped.
 \itemize{
 \item \code{"spline"} draws a polar-quantile outline using \code{smooth.spline()}.
 Nodes are binned by angle around the module centroid, the
@@ -489,7 +505,7 @@ estimate. This option never sets the size of the output file.}
 uses 1000 steps for \code{"forceatlas2"} and preserves each other engine's
 default. Supported by \code{"forceatlas2"}, \code{"fr"}, \code{"fr1"}, \code{"fr2"},
 \code{"kk"}, \code{"stress"} and the local Fruchterman-Reingold runs in
-\code{"WGCNA"}. Leave \code{NULL} for all other layouts.}
+\code{"WGCNA"} and \code{"circular_modules_centered"}. Leave \code{NULL} for other layouts.}
 
 \item{gravity}{Non-negative number, default \code{1}. Controls the ForceAtlas2
 pull towards the origin. Use \code{0} to disable gravity.}
@@ -505,6 +521,24 @@ with the default linear model.}
 gravity grows with distance from the origin. Try \code{gravity = 0.025}
 in this mode. Only \code{"forceatlas2"} accepts non-default values of
 \code{gravity}, \code{scaling_ratio}, \code{linlog} and \code{strong_gravity}.}
+
+\item{node_order}{Optional node column for \code{"multipartite_linear"}. Values
+increase from top to bottom. Ties and the default \code{NULL} follow vertex order.}
+
+\item{center_module}{Group name for \code{"circular_modules_centered"}. Numeric
+IDs are matched as names. The default \code{NULL} selects the largest group
+excluding \code{"Others"} when possible. Ties follow group order.}
+
+\item{core_by}{Numeric node column for \code{"core_periphery"}. The default
+\code{NULL} uses \code{"Degree"}. Use \code{"Strength"} or another finite numeric column
+such as a centrality score or a keyword frequency.}
+
+\item{node_label_size_range}{Two text sizes in mm for mapped labels.}
+
+\item{node_label_family}{Font family for node labels and local group titles.}
+
+\item{node_label_check_overlap}{If \code{TRUE}, suppress overlapping text at draw
+time. Mapped labels are drawn largest first. Defaults to \code{FALSE}.}
 }
 \value{
 A ggplot object, or when \code{return_layout = TRUE}, a list with
@@ -521,6 +555,40 @@ boundary and \verb{network_outline_*} for the whole-network circle. Every old
 argument name is still accepted with a deprecation warning
 (see \emph{Deprecated arguments} below).
 }
+\section{Columns, centred modules and radial scores}{
+
+These three layouts assign positions directly to vertices. They respect
+the levels of a factor supplied in \code{group_by} (including the module order
+set by \code{\link[=order_graph]{order_graph()}}). Other columns follow first appearance. Unused
+levels are dropped and \code{"Others"} comes last. Colours and sizes remain
+independent of the layout, and original module assignments are retained.
+\itemize{
+\item \code{"multipartite_linear"} places each group in a vertical column, separated
+by \code{anchor_dist}. The longest column has step \code{r}. With \code{scale = TRUE},
+shorter columns span the same height. With \code{FALSE}, all columns use
+step \code{r}. Singletons sit at mid-height. With \code{prevent_overlap = TRUE},
+collision adjustment follows the column axis when columns are separated
+and unjittered. Allow enough panel height to fit the largest group.
+\item \code{"circular_modules_centered"} places the chosen group in the middle
+and the remaining groups clockwise from the top. Within each group,
+local Fruchterman-Reingold positions or a seeded disc fill use a
+radius of \code{sqrt(n) * r}, where \code{n} is the group size. With \code{scale = FALSE}
+all groups use the largest radius. The outer ring expands beyond
+\code{anchor_dist} when needed to leave space between discs.
+\item \code{"core_periphery"} uses descending score ranks. Let \code{p} be the
+fractional rank from zero to one. Radius is proportional to
+\code{sqrt(p * (2 - p))}, giving more space near the centre. Ties share
+their average rank. \code{center = FALSE} leaves the origin unoccupied.
+Members of each group are adjacent within radial bands. The nominal
+outer radius is \code{ceiling(sqrt(2 * n / node_add)) * r} for \code{n} nodes.
+This visual ranking does not estimate a statistical core-periphery model.
+}
+
+For a matching density map, pass the result of \code{return_layout = TRUE}
+to \code{\link[=ggnetview_density]{ggnetview_density()}}. For exact correspondence use the default
+\code{prevent_overlap = FALSE} or choose a fixed \code{overlap_span_mm}.
+}
+
 \section{Layout adjustments}{
 
 For the edge-based layout use \link[=forceatlas2]{ForceAtlas2}. To adjust an

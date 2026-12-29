@@ -1295,7 +1295,7 @@ ggnetview_modularity_heatmaps <- function(
         q = q_outer,
         expand = expand_outer,
         bandwidth_scale = bandwidth_scale,
-        method = outline_method
+        method = outline_method, layout = layout
       )
       if (nrow(maskTable) > 0L) {
         maskTable <- maskTable %>%

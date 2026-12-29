@@ -83,7 +83,10 @@ makeContent.ggnv_layer <- function(x) {
         groups <- match(groups, unique(groups[groups > 0L]), nomatch = 0L)
         start <- .ggnv_reserve_groups(start, groups, radius)
       }
-      adjusted <- ggnv_separate_cpp(start, radius, limit[1], limit[2])
+      adjusted <- if (!is.null(spec$columns)) {
+        .ggnv_separate_columns(start, radius, spec$columns[ok], limit)
+      }
+      if (is.null(adjusted)) adjusted <- ggnv_separate_cpp(start, radius, limit[1], limit[2])
       xy[ok, ] <- xy[ok, , drop = FALSE] + sweep((adjusted - unit_xy) * span, 2, scale, "/")
     }
   }
@@ -133,6 +136,11 @@ makeContent.ggnv_layer <- function(x) {
     data[cols] <- fresh[cols]
     return(data)
   }
+  if (spec$kind == "above") {
+    data$x <- vapply(spec$rows, function(i) mean(net$xy[i, 1]), numeric(1))
+    data$y <- vapply(spec$rows, function(i) max(net$xy[i, 2]), numeric(1)) + spec$pad
+    return(data)
+  }
   xy <- switch(spec$kind,
     points = net$xy,
     centres = .ggnv_centres(net, spec$by, spec$ids),
@@ -180,10 +188,14 @@ makeContent.ggnv_layer <- function(x) {
       list(kind = "edge", rows = match(raw$from_id, nodes$name), to = match(raw$to_id, nodes$name))
     } else if (inherits(layer$geom, "GeomPolygon") && "cluster" %in% names(raw)) {
       src <- if (is.null(mask_nodes)) nodes else mask_nodes
+      if (identical(layout, "multipartite_linear")) mask$layout <- layout
       list(kind = "mask", mask = mask, style = as.character(raw$cluster),
            rows = match(src$name, nodes$name), clusters = src[[mask_by]])
     } else if (all(c("x_to", "y_to", "ID") %in% names(raw))) {
       list(kind = "centres", by = "Modularity", ids = raw$ID)
+    } else if (all(c(".ggnv_pad", ".label_text") %in% names(raw))) {
+      rows <- split(seq_len(nrow(nodes)), nodes[[by]], drop = TRUE)
+      list(kind = "above", rows = rows[as.character(raw[[by]])], pad = raw$.ggnv_pad)
     } else if ("mx" %in% names(raw) && ".label_text" %in% names(raw)) {
       repel <- inherits(layer$geom, "GeomTextRepel")
       if (repel && "elbow_x" %in% names(raw)) next
@@ -194,6 +206,7 @@ makeContent.ggnv_layer <- function(x) {
       list(kind = "node", rows = match(raw$name, nodes$name),
            nudge = inherits(layer$geom, "GeomTextRepel"))
     } else next
+    if (i == point && layout == "multipartite_linear") spec$columns <- nodes[[by]]
     spec$network <- network
     p$layers[[i]] <- .ggnv_defer_layer(layer, spec)
   }

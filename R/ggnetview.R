@@ -11,6 +11,37 @@
 #' argument name is still accepted with a deprecation warning
 #' (see *Deprecated arguments* below).
 #'
+#' @section Columns, centred modules and radial scores:
+#' These three layouts assign positions directly to vertices. They respect
+#' the levels of a factor supplied in `group_by` (including the module order
+#' set by [order_graph()]). Other columns follow first appearance. Unused
+#' levels are dropped and `"Others"` comes last. Colours and sizes remain
+#' independent of the layout, and original module assignments are retained.
+#'
+#' * `"multipartite_linear"` places each group in a vertical column, separated
+#'   by `anchor_dist`. The longest column has step `r`. With `scale = TRUE`,
+#'   shorter columns span the same height. With `FALSE`, all columns use
+#'   step `r`. Singletons sit at mid-height. With `prevent_overlap = TRUE`,
+#'   collision adjustment follows the column axis when columns are separated
+#'   and unjittered. Allow enough panel height to fit the largest group.
+#' * `"circular_modules_centered"` places the chosen group in the middle
+#'   and the remaining groups clockwise from the top. Within each group,
+#'   local Fruchterman-Reingold positions or a seeded disc fill use a
+#'   radius of `sqrt(n) * r`, where `n` is the group size. With `scale = FALSE`
+#'   all groups use the largest radius. The outer ring expands beyond
+#'   `anchor_dist` when needed to leave space between discs.
+#' * `"core_periphery"` uses descending score ranks. Let `p` be the
+#'   fractional rank from zero to one. Radius is proportional to
+#'   `sqrt(p * (2 - p))`, giving more space near the centre. Ties share
+#'   their average rank. `center = FALSE` leaves the origin unoccupied.
+#'   Members of each group are adjacent within radial bands. The nominal
+#'   outer radius is `ceiling(sqrt(2 * n / node_add)) * r` for `n` nodes.
+#'   This visual ranking does not estimate a statistical core-periphery model.
+#'
+#' For a matching density map, pass the result of `return_layout = TRUE`
+#' to [ggnetview_density()]. For exact correspondence use the default
+#' `prevent_overlap = FALSE` or choose a fixed `overlap_span_mm`.
+#'
 #' @section Layout adjustments:
 #' For the edge-based layout use [ForceAtlas2][forceatlas2]. To adjust an
 #' existing layout, keep its name and enable the controls you need.
@@ -87,12 +118,22 @@
 #' @param layout Required layout name. Use `"forceatlas2"` for the
 #'   [ForceAtlas2][forceatlas2] simulation, `"gephi"` for concentric
 #'   rings or `"pack"` for a packed disc of equal-sized positions.
+#'   Use `"multipartite_linear"` for columns, `"circular_modules_centered"`
+#'   for a central group and `"core_periphery"` for score ranks.
 #'   Other choices include `"fr"`, `"kk"`, `"stress"`, `"circle"`, `"square"`, `"square2"`,
 #'   `"petal"`, `"petal2"`, `"heart_centered"`, `"diamond"`, `"star"`,
 #'   `"star_concentric"`, `"rectangle"`, `"rightiso_layers"`, `"WGCNA"`,
 #'   `"circlepack"`, `"bipartite_gephi_layout"`, `"tripartite_gephi_layout"`,
 #'   `"circular_modules_*"`. An unknown name errors with the full list of
 #'   available layouts.
+#' @param node_order Optional node column for `"multipartite_linear"`. Values
+#'   increase from top to bottom. Ties and the default `NULL` follow vertex order.
+#' @param center_module Group name for `"circular_modules_centered"`. Numeric
+#'   IDs are matched as names. The default `NULL` selects the largest group
+#'   excluding `"Others"` when possible. Ties follow group order.
+#' @param core_by Numeric node column for `"core_periphery"`. The default
+#'   `NULL` uses `"Degree"`. Use `"Strength"` or another finite numeric column
+#'   such as a centrality score or a keyword frequency.
 #' @param node_add Integer (default = 7).
 #'   Number of nodes to add in each layer of the layout.
 #' @param r Numeric (default = 1).
@@ -143,7 +184,7 @@
 #'   uses 1000 steps for `"forceatlas2"` and preserves each other engine's
 #'   default. Supported by `"forceatlas2"`, `"fr"`, `"fr1"`, `"fr2"`,
 #'   `"kk"`, `"stress"` and the local Fruchterman-Reingold runs in
-#'   `"WGCNA"`. Leave `NULL` for all other layouts.
+#'   `"WGCNA"` and `"circular_modules_centered"`. Leave `NULL` for other layouts.
 #' @param gravity Non-negative number, default `1`. Controls the ForceAtlas2
 #'   pull towards the origin. Use `0` to disable gravity.
 #' @param scaling_ratio Positive number, default `2`. Larger values increase
@@ -156,7 +197,7 @@
 #'   in this mode. Only `"forceatlas2"` accepts non-default values of
 #'   `gravity`, `scaling_ratio`, `linlog` and `strong_gravity`.
 #' @param inner_shrink Numeric (default = 1).
-#'   Intra-module compactness factor for `layout = "WGCNA"` only.
+#'   Compactness of the discs in `"WGCNA"` and `"circular_modules_centered"`.
 #'   Controls how tightly nodes fill each module's allocated disc during
 #'   the WGCNA bubble-pack layout: at `1` (default) nodes spread to
 #'   fill 95 percent of the disc (original behaviour); smaller values
@@ -176,8 +217,9 @@
 #'   - `"random"`: modules are distributed more randomly and independently.
 #'   - `"adjacent"`: modules are positioned close to each other, minimizing inter-module gaps.
 #'   - `"order"`: modules are distributed by order; required by the
-#'     `*partite*` and `multirings` layouts.
+#'     geometric multipartite and `multirings` layouts.
 #'
+#'   `"multipartite_linear"`, `"circular_modules_centered"`, `"core_periphery"`,
 #'   `"forceatlas2"` and `"circlepack"` keep each vertex at its computed
 #'   position and bypass this assignment step.
 #' @param group_by Character (default = `"Modularity"`).
@@ -220,7 +262,12 @@
 #' @param node_label Character or NULL (default = NULL).
 #'   Text labels for the top-degree nodes within each module:
 #'   `"topN"` (e.g. `"top1"`, `"top7"`) or `"ALL"`.
-#' @param node_label_size Numeric (default = 5). Node label size.
+#' @param node_label_size Fixed text size in mm (default 5) or the name of
+#'   a numeric node column to scale over the full visible network.
+#' @param node_label_size_range Two text sizes in mm for mapped labels.
+#' @param node_label_family Font family for node labels and local group titles.
+#' @param node_label_check_overlap If `TRUE`, suppress overlapping text at draw
+#'   time. Mapped labels are drawn largest first. Defaults to `FALSE`.
 #'
 #' @param show_edges Logical (default = TRUE). Whether to draw edges.
 #' @param edge_color Character (default = `"grey70"`).
@@ -258,6 +305,10 @@
 #'   Strategy used to place module text labels when `module_label` is not
 #'   `FALSE`. One of:
 #'   \itemize{
+#'     \item `"above"` draws a boxed title above each group except
+#'       `"Others"`. `module_label_pad` controls the gap as a fraction of
+#'       the group height, with a minimum reference height of one eighth
+#'       of the network span.
 #'     \item `"two_column"` (default): modules whose centroid `x` is left of
 #'       the network median go to a fixed left column, the rest to a fixed
 #'       right column, with labels evenly distributed along `y`. Best for
@@ -292,7 +343,9 @@
 #'   Draw a smooth outer boundary around each module; the shape is chosen by
 #'   `module_outline_method`.
 #' @param module_outline_method Character (default = `"spline"`).
-#'   Modules with fewer than five nodes are skipped.
+#'   Linear columns use narrow rounded borders for all three methods,
+#'   since a line of nodes has no two-dimensional interior.
+#'   Outside linear columns, modules with fewer than five nodes are skipped.
 #'   - `"spline"` draws a polar-quantile outline using `smooth.spline()`.
 #'     Nodes are binned by angle around the module centroid, the
 #'     `module_outline_q` quantile of their radius is taken per bin, and the
@@ -568,7 +621,13 @@ ggNetView <- function(graph_obj,
                       gravity = 1,
                       scaling_ratio = 2,
                       linlog = FALSE,
-                      strong_gravity = FALSE
+                      strong_gravity = FALSE,
+                      node_order = NULL,
+                      center_module = NULL,
+                      core_by = NULL,
+                      node_label_size_range = c(2.5, 6),
+                      node_label_family = "",
+                      node_label_check_overlap = FALSE
                       ){
 
   # ---- lifecycle: translate deprecated (< 0.2.0) argument names ----------
@@ -587,7 +646,12 @@ ggNetView <- function(graph_obj,
 
   layout_module <- match.arg(layout_module)
   module_outline_method <- match.arg(module_outline_method)
-  module_label_layout <- match.arg(module_label_layout)
+  if (isTRUE(module_label_layout == "above")) {
+    module_label_layout <- "above"
+  } else {
+    module_label_layout <- match.arg(module_label_layout)
+  }
+  .ggnv_layout_flag(node_label_check_overlap, "node_label_check_overlap")
 
   if (!is.null(module_label_wrap)) {
     if (!is.numeric(module_label_wrap) || length(module_label_wrap) != 1 ||
@@ -664,6 +728,9 @@ ggNetView <- function(graph_obj,
     stop("`module_label` must be a single logical or character string.")
   }
 
+  above_label <- show_module_label && identical(module_label_layout, "above")
+  if (above_label) show_module_label <- FALSE
+
   module_label_fun <- function(x) {
     x_chr <- as.character(x)
     ifelse(x_chr == "Others", "Others", paste0(module_label_prefix, x_chr))
@@ -719,12 +786,13 @@ ggNetView <- function(graph_obj,
 
   layout_extra <- .ggnv_layout_controls(
     layout, group_by, module_strength, prevent_overlap, overlap_padding,
-    overlap_span_mm, iterations, gravity, scaling_ratio, linlog, strong_gravity
+    overlap_span_mm, iterations, gravity, scaling_ratio, linlog, strong_gravity,
+    node_order, center_module, core_by, center
   )
   # When optimization is enabled, shrink and jitter must wait for the final
   # assignment. The original paths retain their historical order otherwise.
-  refine <- layout == "forceatlas2" || module_strength > 0
-  keep_coordinates <- layout == "forceatlas2"
+  keep_coordinates <- layout %in% c("forceatlas2", .ggnv_position_layouts)
+  refine <- keep_coordinates || module_strength > 0
   arrange_shrink <- if (refine) 1 else shrink
   arrange_jitter <- if (refine) FALSE else node_jitter
 
@@ -763,7 +831,7 @@ ggNetView <- function(graph_obj,
     lay_args <- list(graph_obj = graph_obj, node_add = node_add, r = r,
                      scale = scale, anchor_dist = anchor_dist,
                      orientation = orientation, angle = angle)
-    if (layout == "WGCNA") lay_args$inner_shrink <- inner_shrink
+    if (layout %in% c("WGCNA", "circular_modules_centered")) lay_args$inner_shrink <- inner_shrink
     ly1 <- do.call(lay_func, c(lay_args, layout_extra))
   } else if (layout == "consensus_module_equal_gephi" | layout == "consensus_module_gephi") {
     ly1 = lay_func(graph_obj = graph_obj,
@@ -914,6 +982,12 @@ ggNetView <- function(graph_obj,
       scale_net <- max(diff(xr_net), diff(yr_net), 1e-8)
       cx <- mean(xr_net)
       cy <- mean(yr_net)
+      # These two layouts assign meaning to the origin. A bounding-box
+      # translation would displace the hub and change radial ordering.
+      if (layout %in% c("core_periphery", "circular_modules_centered")) {
+        cx <- cy <- 0
+        scale_net <- max(2 * abs(c(xr_net, yr_net)), 1e-8)
+      }
       ly1_1[["graph_ly_final"]] <- ly1_1[["graph_ly_final"]] %>%
         dplyr::mutate(
           x = (x - cx) / scale_net * scale_radius,
@@ -981,10 +1055,18 @@ ggNetView <- function(graph_obj,
     # visible disconnect at the elbow).
     label_point_padding        <- 0.15
 
+    # Reserve the original column span when the drawing device will need
+    # room to separate compressed markers. Keep the actual layout unchanged.
+    column_frame <- layout == "multipartite_linear" && prevent_overlap &&
+      is.null(overlap_span_mm) && is.null(scale_radius) && (shrink < 1 || module_strength > 0)
     .build_label_location <- function(){
       # ---- basic geometry shared by both strategies ----
       xr <<- range(ly1_1[["layout"]]$x)
       yr <<- range(ly1_1[["layout"]]$y)
+      if (column_frame) {
+        xr <<- range(xr, ly1$x)
+        yr <<- range(yr, ly1$y)
+      }
       x_mid <<- stats::median(ly1_1[["layout"]]$x)
       dx <<- diff(xr) * module_label_pad
       pad <<- dx * 1.2
@@ -1262,18 +1344,24 @@ ggNetView <- function(graph_obj,
 
 
 
-    # outlier df location
+    # Only the new positioned layouts take their regions from group_by.
+    custom_regions <- layout %in% .ggnv_position_layouts && group_by != "Modularity"
+    mask_by <- if (custom_regions) group_by else "modularity3"
+    mask_levels <- if (custom_regions) {
+      .ggnv_class_order(ly1_1$graph_ly_final[[group_by]])
+    } else levels(ly1_1$graph_ly_final$Modularity)
+
     .build_mask_table <- function(){
       maskTable <- generateMask_ggnetview(
         dims = ly1_1[["layout"]],
         clusters = ly1_1[["graph_obj"]] %>%
           tidygraph::activate(nodes) %>%
           tidygraph::as_tibble() %>%
-          dplyr::pull(modularity3),
+          dplyr::pull(dplyr::all_of(mask_by)),
         q = module_outline_q,
         expand = module_outline_expand,
         bandwidth_scale = module_outline_bandwidth,
-        method = module_outline_method
+        method = module_outline_method, layout = layout
       )
 
       return(maskTable)
@@ -1436,51 +1524,6 @@ ggNetView <- function(graph_obj,
       }
     }
 
-    point_label_df <- NULL
-    point_label_col <- NULL
-    if (!is.null(node_label)) {
-      if (!is.character(node_label) || length(node_label) != 1) {
-        stop("`node_label` must be NULL, 'ALL', or 'topN' (N is a positive integer, e.g. 'top7').")
-      }
-      node_label_clean <- toupper(trimws(node_label))
-      is_all <- identical(node_label_clean, "ALL")
-      is_top_n <- grepl("^TOP[1-9][0-9]*$", node_label_clean)
-      if (!is_all && !is_top_n) {
-        stop("`node_label` must be NULL, 'ALL', or 'topN' (N is a positive integer, e.g. 'top7').")
-      }
-
-      if (!"Degree" %in% colnames(node_df)) {
-        stop("`Degree` column is required in the node table for `node_label`.")
-      }
-
-      group_col <- if (group_by %in% colnames(node_df)) {
-        group_by
-      } else if ("Modularity" %in% colnames(node_df)) {
-        "Modularity"
-      } else {
-        stop("No valid module column found for `node_label` grouping.")
-      }
-
-      point_label_col <- if ("ID" %in% colnames(node_df)) {
-        "ID"
-      } else if ("name" %in% colnames(node_df)) {
-        "name"
-      } else {
-        stop("`node_label` requires an `ID` or `name` column in the node table.")
-      }
-
-      if (is_all) {
-        point_label_df <- node_df
-      } else {
-        top_n <- as.integer(sub("^TOP", "", node_label_clean))
-
-        point_label_df <- node_df %>%
-          dplyr::group_by(.data[[group_col]]) %>%
-          dplyr::slice_max(order_by = Degree, n = top_n, with_ties = FALSE) %>%
-          dplyr::ungroup()
-      }
-    }
-
     merge_point_legends <- node_shape_mapped && node_fill_mapped &&
       identical(node_shape, node_fill)
     same_fill_color_mapping <- node_color_mapped && node_fill_mapped &&
@@ -1639,12 +1682,18 @@ ggNetView <- function(graph_obj,
       size_guide_points +
       fill_guide_points
 
+    if (column_frame && !show_module_label) {
+      p1_1 <- p1_1 + ggplot2::expand_limits(x = range(ly1$x), y = range(ly1$y))
+    }
+
     # Module labels / outlines are coloured by module with the node-fill
     # palette when `node_fill` is a module field; otherwise the default palette.
     module_palette <- if (node_fill_mapped && is_module_field(node_fill)) node_fill_values else NULL
     label_palette <- if (node_fill_mapped &&
       (isTRUE(node_fill == group_by) ||
        (is_module_field(node_fill) && is_module_field(group_by)))) node_fill_values else NULL
+
+    if (custom_regions) module_palette <- label_palette
 
     # label = FALSE module_outline = FALSE
     if (isFALSE(show_module_label) & isFALSE(module_outline)) {
@@ -1719,7 +1768,7 @@ ggNetView <- function(graph_obj,
 
       maskTable <- .build_mask_table()
 
-      maskTable <- maskTable %>% dplyr::mutate(cluster = factor(cluster, levels = levels(ly1_1[["graph_ly_final"]]$Modularity), ordered = TRUE))
+      maskTable <- maskTable %>% dplyr::mutate(cluster = factor(cluster, levels = mask_levels, ordered = TRUE))
 
       mask_classes <- .ggnv_class_order(maskTable$cluster)
       fill_scale_mask <- if (is.null(module_palette)) scale_fill_ggnetview(mask_classes, labels = module_label_fun) else ggplot2::scale_fill_manual(values = module_palette, labels = module_label_fun)
@@ -1747,7 +1796,7 @@ ggNetView <- function(graph_obj,
       .build_label_location()
       maskTable <- .build_mask_table()
 
-      maskTable <- maskTable %>% dplyr::mutate(cluster = factor(cluster, levels = levels(ly1_1[["graph_ly_final"]]$Modularity), ordered = TRUE))
+      maskTable <- maskTable %>% dplyr::mutate(cluster = factor(cluster, levels = mask_levels, ordered = TRUE))
 
       lab_classes_outer <- .ggnv_class_order(lab_df[[group_by]])
       mask_classes_outer <- .ggnv_class_order(maskTable$cluster)
@@ -1819,17 +1868,27 @@ ggNetView <- function(graph_obj,
         theme_ggnetview()
     }
 
-    # add point labels after module boundary/text layers
-    if (!is.null(point_label_df) && nrow(point_label_df) > 0) {
-      p1_1 <- p1_1 +
-        ggplot2::geom_text(
-          data = point_label_df,
-          mapping = ggplot2::aes(x = x, y = y, label = .data[[point_label_col]]),
-          size = node_label_size,
-          show.legend = FALSE
-        )
+    if (above_label) {
+      titles <- .ggnv_above_labels(node_df, group_by, module_label_pad,
+                                   module_label_fun, module_label_wrap)
+      if (nrow(titles)) {
+        label_scale <- if (is.null(label_palette)) {
+          scale_color_ggnetview(.ggnv_class_order(node_df[[group_by]]))
+        } else ggplot2::scale_color_manual(values = label_palette)
+        p1_1 <- p1_1 + ggnewscale::new_scale_color() +
+          ggplot2::geom_label(data = titles,
+            mapping = ggplot2::aes(x = x, y = y, label = .label_text, colour = .data[[group_by]]),
+            size = module_label_size, family = node_label_family, fontface = "bold",
+            fill = "white", linewidth = 0.2, show.legend = FALSE) + label_scale
+      }
     }
 
+    # add point labels after module boundary/text layers
+    if (!is.null(node_label)) {
+      p1_1 <- p1_1 + .ggnv_node_label_layer(
+        node_df, node_label, group_by, node_label_size, node_label_size_range,
+        node_label_family, node_label_check_overlap)
+    }
 
     if (isTRUE(show_sign_stats)) {
       gglabel = paste0("Node = ", stat_graph$node, "\n",
@@ -1855,7 +1914,7 @@ ggNetView <- function(graph_obj,
       p1_1, overlap_padding, layout, module_strength, group_by,
       mask = list(q = module_outline_q, expand = module_outline_expand,
                   bandwidth_scale = module_outline_bandwidth, method = module_outline_method),
-      mask_by = "modularity3"
+      mask_by = mask_by
     )
   }
   if (isTRUE(return_layout) && exists("ly1_1", inherits = FALSE) &&
