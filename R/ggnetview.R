@@ -122,12 +122,18 @@
 #' | `ring_n`, `nodelabsize` | removed (they had no effect) |
 #'
 #' @param graph_obj A `tbl_graph` from `build_graph_from_mat()` or any other
-#'   `build_graph_from_*()` builder. The network object to be visualized.
+#'   `build_graph_from_*()` builder. For a dendrogram, you can also create
+#'   a directed tree from a parent–child table with [tidygraph::as_tbl_graph()].
 #' @param layout Required layout name. Use `"forceatlas2"` for the
 #'   [ForceAtlas2][forceatlas2] simulation, `"gephi"` for concentric
 #'   rings or `"pack"` for a packed disc of equal-sized positions.
 #'   Use `"multipartite_linear"` for columns, `"circular_modules_centered"`
 #'   for a central group and `"core_periphery"` for score ranks.
+#'   For `"dendrogram"`, supply a directed tree with edges pointing from
+#'   parents to children. To show module membership, create a separate
+#'   tree from [get_graph_nodes()] with one root, a branch for each
+#'   module and one leaf per member. The original association edges stay
+#'   in the source network. See also [build_graph_from_enrichGO()].
 #'   Other choices include `"fr"`, `"kk"`, `"stress"`, `"circle"`, `"square"`, `"square2"`,
 #'   `"petal"`, `"petal2"`, `"heart_centered"`, `"diamond"`, `"star"`,
 #'   `"star_concentric"`, `"rectangle"`, `"rightiso_layers"`, `"WGCNA"`,
@@ -473,6 +479,16 @@
 #' @export
 #'
 #' @examples
+#' # Draw a circular tree from a parent-child table.
+#' branches <- data.frame(
+#'   from = c("All", "All", "M1", "M1", "M2", "M2"),
+#'   to = c("M1", "M2", "ASV1", "ASV2", "ASV3", "ASV4")
+#' )
+#' tree <- tidygraph::as_tbl_graph(branches, directed = TRUE)
+#' stopifnot(igraph::is_tree(tree, mode = "out"))
+#' ggNetView(tree, layout = "dendrogram", node_alpha = 0.2) +
+#'   ggplot2::theme(legend.position = "none")
+#'
 #' # Apply the four adjustments to an existing geometric layout.
 #' ig <- igraph::make_graph("Zachary")
 #' igraph::V(ig)$name <- paste0("v", seq_len(igraph::vcount(ig)))

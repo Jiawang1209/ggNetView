@@ -20,7 +20,8 @@ Run `citation("ggNetView")` in R for the reference and BibTeX entry.
 | Task | Examples |
 |----|----|
 | Build and inspect a network | [1. Plot a network](#example-1-building-and-plotting-a-network) · [Module outlines](#module-outlines) · [2. Extract a subgraph](#example-2-extracting-a-subgraph) |
-| Choose a layout and control spacing | [Rings and packed disks](#plot-the-network) · [ForceAtlas2 and automatic node spacing](#forceatlas2-and-automatic-node-spacing) · [WGCNA + order](#wgcna-with-ordered-modules) · [Layout gallery](vignettes/layout-gallery.Rmd) |
+| Choose a layout and control spacing | [Rings and packed disks](#plot-the-network) · [ForceAtlas2 and automatic node spacing](#forceatlas2-and-automatic-node-spacing) · [WGCNA + order](#wgcna-with-ordered-modules) · [Layout gallery](https://jiawang1209.github.io/ggNetView/articles/layout-gallery.html) |
+| Show which proteins belong to each module | [Circular dendrogram](#circular-dendrogram) |
 | Explore environmental associations | [3. Pearson correlations](#example-3-species-and-environmental-variables) · [4. Filter links](#example-4-filtering-links-and-changing-colors) · [5. Module correlations and Mantel tests](#example-5-modules-and-the-environment) |
 | Compare and analyze networks | [6. Compare groups](#example-6-comparing-networks-across-groups) · [7. Network topology](#example-7-network-topology-and-robustness) · [8. Zi-Pi roles](#example-8-zi-pi-node-roles) · [9. RMT threshold](#example-9-selecting-a-correlation-threshold) |
 
@@ -117,7 +118,7 @@ Arrange **features in rows** and **samples in columns**. Give each feature a uni
 
 The two-matrix and multi-matrix builders default to Pearson correlations between matrices with both filters off. Set `edge_scope = "all"` to include within-matrix pairs. Set `r.threshold` for absolute correlation and `p.threshold` for adjusted p-values. The adjustment specified by `proc` applies to all unique pairs in scope before filtering.
 
-These four builders support `"cor"`, `"WGCNA"`, `"Hmisc"`, `"SPARCC"` and `"SpiecEasi"`. SPIEC-EASI keeps nonzero model estimates and ignores `r.threshold`, `p.threshold` and `proc`. It returns no pairwise p-values. For multiple inputs, use `transfrom.method` to specify one transformation per matrix. Inspect `matrix_source` on nodes and `p_value` and `p_adjusted` on edges. See [Example 1](#example-1-building-and-plotting-a-network) for a single matrix and the [network construction guide](vignettes/correlation-networks.Rmd) for multiple matrices.
+These four builders support `"cor"`, `"WGCNA"`, `"Hmisc"`, `"SPARCC"` and `"SpiecEasi"`. SPIEC-EASI keeps nonzero model estimates and ignores `r.threshold`, `p.threshold` and `proc`. It returns no pairwise p-values. For multiple inputs, use `transfrom.method` to specify one transformation per matrix. Inspect `matrix_source` on nodes and `p_value` and `p_adjusted` on edges. See [Example 1](#example-1-building-and-plotting-a-network) for a single matrix and the [network construction guide](https://jiawang1209.github.io/ggNetView/articles/correlation-networks.html) for multiple matrices.
 
 ### Adjacency matrices and existing networks
 
@@ -312,7 +313,7 @@ p1
 
 <img src="man/figures/README-unnamed-chunk-8-1.png" alt="Network with nodes colored by module and gray edges" width="100%" style="display: block; margin: auto;" />
 
-Change only `layout` to `"pack"` to arrange the same nodes in a compact disk. The colors still identify the same modules. See the [layout gallery](vignettes/layout-gallery.Rmd) for more options.
+Change only `layout` to `"pack"` to arrange the same nodes in a compact disk. The colors still identify the same modules. See the [layout gallery](https://jiawang1209.github.io/ggNetView/articles/layout-gallery.html) for more options.
 
 ``` r
 p1_pack <- ggNetView(
@@ -457,13 +458,9 @@ Leave `overlap_span_mm` unset for automatic spacing. If the panel is too small, 
 
 ### Grouped layouts and density maps
 
-Use `multipartite_linear` for one column per group and
-`circular_modules_centered` to keep one group in the middle. With
-`core_periphery`, high-scoring nodes appear near the centre and ties
-share a radius. Keep the returned layout to draw a density map at the
-same coordinates.
+Use `multipartite_linear` for one column per group and `circular_modules_centered` to keep one group in the middle. With `core_periphery`, high-scoring nodes appear near the centre and ties share a radius. Keep the returned layout to draw a density map at the same coordinates.
 
-```r
+``` r
 ggNetView(obj, layout = "multipartite_linear", node_order = "name",
           edge_curve = TRUE, node_size_range = c(1, 3))
 ggNetView(obj, layout = "circular_modules_centered", inner_shrink = 0.75,
@@ -476,14 +473,9 @@ net$plot
 ggnetview_density(net, weight = "Strength")
 ```
 
-The density map reuses the grouping, labels and positions in `net`.
-Use `node_label = NULL` to hide the labels or add a network layer with
-`ggnetview_density(net, weight = "Strength", edge_alpha = 0.15)`.
-When using automatic node separation, draw `net$plot` first or set a
-fixed `overlap_span_mm` in `ggNetView()`.
+The density map reuses the grouping, labels and positions in `net`. Use `node_label = NULL` to hide the labels or add a network layer with `ggnetview_density(net, weight = "Strength", edge_alpha = 0.15)`. When using automatic node separation, draw `net$plot` first or set a fixed `overlap_span_mm` in `ggNetView()`.
 
-The [layout gallery](vignettes/layout-gallery.Rmd) shows how to choose
-the central group, change column spacing and adjust the density map.
+The [layout gallery](https://jiawang1209.github.io/ggNetView/articles/layout-gallery.html) shows how to choose the central group, change column spacing and adjust the density map.
 
 ### WGCNA with ordered modules
 
@@ -694,6 +686,42 @@ ggsave(
   width = 15                   # Page width in inches
 )
 ```
+
+### Circular dendrogram
+
+Use `layout = "dendrogram"` to show a hierarchy. In this example, follow a branch from **Proteins** through module **A** to protein **A1**. The 104 branches record membership. The 200 protein interactions in `ppi_module$ppi` stay in the original dataset.
+
+``` r
+library(ggNetView)
+data("ppi_module")
+members <- ppi_module$annotation
+groups <- unique(members$Modularity)
+
+# Each row points from a parent to a child.
+branches <- rbind(
+  data.frame(from = "Proteins", to = groups),             # Root to modules
+  data.frame(from = members$Modularity, to = members$node) # Modules to proteins
+)
+vertices <- data.frame(
+  name = c("Proteins", groups, members$node),       # Unique node IDs
+  type = c("Proteins", groups, members$Modularity)  # Color proteins by module
+)
+tree <- tidygraph::tbl_graph(
+  nodes = vertices, edges = branches, directed = TRUE, node_key = "name"
+)
+stopifnot(igraph::is_tree(tree, mode = "out"))  # Check that edges point away from one root
+
+ggNetView(
+  tree, layout = "dendrogram",
+  node_color_values = c(Proteins = "#304358", A = "#10669E", B = "#B85814",
+                        C = "#007D66", D = "#BD3455"),
+  node_alpha = 0.28, edge_alpha = 0.34
+) + ggplot2::theme(legend.position = "none")
+```
+
+<img src="man/figures/README-dendrogram-1.png" alt="Circular tree with four modules A to D containing 10, 20, 30 and 40 proteins respectively" width="100%" style="display: block; margin: auto;" />
+
+If you already have a parent–child table, you can skip `vertices` and use `tidygraph::as_tbl_graph(branches, directed = TRUE)`. For an undirected network, build the tree from its module assignments as shown in the [layout gallery](https://jiawang1209.github.io/ggNetView/articles/layout-gallery.html#circular-dendrogram). To display the original interactions, use a network layout such as `"gephi"`.
 
 ## Example 2. Extracting a subgraph
 

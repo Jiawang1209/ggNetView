@@ -136,13 +136,19 @@ ggNetView(
 }
 \arguments{
 \item{graph_obj}{A \code{tbl_graph} from \code{build_graph_from_mat()} or any other
-\verb{build_graph_from_*()} builder. The network object to be visualized.}
+\verb{build_graph_from_*()} builder. For a dendrogram, you can also create
+a directed tree from a parent–child table with \code{\link[tidygraph:as_tbl_graph]{tidygraph::as_tbl_graph()}}.}
 
 \item{layout}{Required layout name. Use \code{"forceatlas2"} for the
 \link[=forceatlas2]{ForceAtlas2} simulation, \code{"gephi"} for concentric
 rings or \code{"pack"} for a packed disc of equal-sized positions.
 Use \code{"multipartite_linear"} for columns, \code{"circular_modules_centered"}
 for a central group and \code{"core_periphery"} for score ranks.
+For \code{"dendrogram"}, supply a directed tree with edges pointing from
+parents to children. To show module membership, create a separate
+tree from \code{\link[=get_graph_nodes]{get_graph_nodes()}} with one root, a branch for each
+module and one leaf per member. The original association edges stay
+in the source network. See also \code{\link[=build_graph_from_enrichGO]{build_graph_from_enrichGO()}}.
 Other choices include \code{"fr"}, \code{"kk"}, \code{"stress"}, \code{"circle"}, \code{"square"}, \code{"square2"},
 \code{"petal"}, \code{"petal2"}, \code{"heart_centered"}, \code{"diamond"}, \code{"star"},
 \code{"star_concentric"}, \code{"rectangle"}, \code{"rightiso_layers"}, \code{"WGCNA"},
@@ -694,6 +700,16 @@ will be removed in a future release. Old names keep working but emit a
 }
 
 \examples{
+# Draw a circular tree from a parent-child table.
+branches <- data.frame(
+  from = c("All", "All", "M1", "M1", "M2", "M2"),
+  to = c("M1", "M2", "ASV1", "ASV2", "ASV3", "ASV4")
+)
+tree <- tidygraph::as_tbl_graph(branches, directed = TRUE)
+stopifnot(igraph::is_tree(tree, mode = "out"))
+ggNetView(tree, layout = "dendrogram", node_alpha = 0.2) +
+  ggplot2::theme(legend.position = "none")
+
 # Apply the four adjustments to an existing geometric layout.
 ig <- igraph::make_graph("Zachary")
 igraph::V(ig)$name <- paste0("v", seq_len(igraph::vcount(ig)))

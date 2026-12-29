@@ -24,8 +24,8 @@ Keep the `seed` fixed when comparing settings. If you enable automatic
 node spacing, also keep the output dimensions and point sizes fixed
 to reproduce the final positions.
 
-This vignette is a visual catalogue organised by family. All examples
-use the same graph object so differences come purely from the layout.
+Most examples use the same network. The [circular dendrogram](#circular-dendrogram)
+uses a directed tree built from that network's module assignments.
 
 ```{r setup}
 library(ggNetView)
@@ -213,9 +213,80 @@ show_layout("randomly")
 
 ## 3. Hierarchical layouts
 
+### Right-isometric layers
+
 ```{r hier-rightiso, fig.cap = "Right-isometric layers (rightiso_layers)"}
 show_layout("rightiso_layers")
 ```
+
+### Circular dendrogram
+
+Use `layout = "dendrogram"` when you want to follow a path from a root to
+a leaf. Choose the example that matches your input.
+
+#### Start with a parent–child table
+
+Put the parent in `from` and the child in `to`. For a single tree, all paths
+start at one root, each other node has exactly one parent and there are no
+cycles. Give distinct nodes unique IDs, including nodes at different levels.
+
+```{r hier-parent-child, fig.width=5, fig.height=5, dpi=120, fig.cap="A directed tree. Follow All to M1 to find ASV1 and ASV2."}
+branches <- data.frame(
+  from = c("All", "All", "M1",   "M1",   "M2",   "M2"),
+  to   = c("M1",  "M2",  "ASV1", "ASV2", "ASV3", "ASV4")
+)
+tree <- tidygraph::as_tbl_graph(branches, directed = TRUE)
+stopifnot(igraph::is_tree(tree, mode = "out"))
+
+ggNetView(
+  tree, layout = "dendrogram", node_alpha = 0.2, edge_alpha = 0.55,
+  node_color_values = c(Network = "#304358", All = "#304358",
+                        M1 = "#10669E", M2 = "#B85814")
+) + ggplot2::theme(legend.position = "none")
+```
+
+For GO enrichment results with `ONTOLOGY`, `ID` and `Count` columns, use
+`tree <- build_graph_from_enrichGO(results)` to construct the hierarchy,
+then call `ggNetView(tree, layout = "dendrogram")`.
+
+#### Start with an undirected network
+
+Passing the correlation network `g` directly to the tree layout can give
+the error “`graph` must be directed”. To see which ASVs belong to each
+module, read `name` and `Modularity` from `g` and build a separate tree.
+Adding arrows to correlations would give them a different meaning.
+
+```{r hier-module-tree, fig.width=7.5, fig.height=7.5, dpi=120, fig.cap="ASVs grouped by module. Each outer label is an ASV from the demo network."}
+members <- get_graph_nodes(g)
+stopifnot(!anyNA(members$Modularity), !anyDuplicated(members$name))
+parent <- paste0("M", members$Modularity)
+modules <- unique(parent)
+branches <- rbind(
+  data.frame(from = "All", to = modules),
+  data.frame(from = parent, to = members$name)
+)
+vertices <- data.frame(
+  name = c("All", modules, members$name),
+  type = c("All", modules, parent)
+)
+module_tree <- tidygraph::tbl_graph(
+  nodes = vertices, edges = branches, directed = TRUE, node_key = "name"
+)
+stopifnot(igraph::is_tree(module_tree, mode = "out"))
+
+module_colors <- setNames(grDevices::hcl.colors(length(modules), "Dark 3"), modules)
+ggNetView(
+  module_tree, layout = "dendrogram",
+  node_color_values = c(All = "#304358", module_colors),
+  node_alpha = 0.22, edge_alpha = 0.46
+) + ggplot2::theme(legend.position = "none")
+```
+
+The outer leaves are the original ASVs. Each inner branch joins a module
+to its members. The optional `type` column assigns colours to nodes. The
+tree uses node degree for point size here, so modules with more members
+have larger points. The original correlations remain in `g`. Use
+`ggNetView(g, layout = "gephi")` to display those edges.
 
 ## 4. Circular module layouts
 
@@ -471,7 +542,7 @@ surface$plot + no_key
 | | `petal`, `petal2` | Petal / flower |
 | | `heart_centered` | Heart shape |
 | | `randomly` | Random placement |
-| **Hierarchical** | `dendrogram` | Circular dendrogram (directed graphs) |
+| **Hierarchical** | [`dendrogram`](#circular-dendrogram) | Circular tree with edges from parents to children |
 | | `multirings` | Concentric rings |
 | | `rightiso_layers` | Right-isometric layers |
 | **Circular modules** | `circular_modules_*_layout` | Module per petal/shape |
@@ -491,7 +562,7 @@ surface$plot + no_key
    clearly separated.
 3. **Use multipartite layouts** when nodes have a meaningful block
    assignment (bacteria/fungi, treatment/control).
-4. **Use `"dendrogram"`** for directed / hierarchical graphs.
+4. **Use [`"dendrogram"`](#circular-dendrogram)** for a directed parent–child tree.
 5. **Use `layout_module = "adjacent"`** to keep nodes of the same
    module close together.
 6. **All layouts are deterministic** when `seed` is set -- figures are
