@@ -10,7 +10,7 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/Jiawang1209/ggNetView/blob/main/inst/CITATION)
+[`inst/CITATION`](https://github.com/Jiawang1209/ggNetView/blob/v0.5.0/inst/CITATION)
 
 Liu, Y., & Wang, C. (2026). ggNetView: An R package for reproducible
 biological network analysis and visualization. Methods in Ecology and
