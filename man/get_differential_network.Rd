@@ -2,7 +2,7 @@
 % Please edit documentation in R/get_differential_network.R
 \name{get_differential_network}
 \alias{get_differential_network}
-\title{Compare correlations between two independent groups}
+\title{Compare correlations across groups by permuting sample labels}
 \usage{
 get_differential_network(
   mat,
@@ -16,7 +16,10 @@ get_differential_network(
   permutations = 999,
   bootstrap = 0,
   conf.level = 0.95,
-  seed = 1115
+  seed = 1115,
+  comparisons = NULL,
+  block = NULL,
+  paired = FALSE
 )
 }
 \arguments{
@@ -24,12 +27,13 @@ get_differential_network(
 and sample IDs in columns. Selected observations must be finite.}
 
 \item{group_info}{Data frame with unique \code{Sample} IDs and a \code{Group} column
-as in \code{\link[=ggNetView_multi]{ggNetView_multi()}}. Only samples listed in the two selected
+as in \code{\link[=ggNetView_multi]{ggNetView_multi()}}. Only samples listed in the selected
 groups are used. They are matched to \code{mat} by ID.}
 
-\item{groups}{Two group labels in contrast order. The reported \code{delta}
-is the second correlation minus the first. By default use the order
-of appearance in \code{group_info} when exactly two groups are present.}
+\item{groups}{At least two group labels in contrast order. The reported
+\code{delta} is the second correlation minus the first. If omitted, use the
+order of appearance in \code{group_info}. When more than two groups are
+present, explicitly supply either \code{groups} or \code{comparisons}.}
 
 \item{transfrom.method}{Transformation as in \code{\link[=build_graph_from_mat]{build_graph_from_mat()}}.
 Applied once to the selected samples before resampling.}
@@ -57,28 +61,63 @@ For large tables select a smaller set of features in advance, or set
 \item{conf.level}{Confidence level for the bootstrap intervals.}
 
 \item{seed}{Integer seed for reproducible draws.}
+
+\item{comparisons}{With three or more selected groups, test the overall
+range and either all pairs (\code{"all"}, the default), just the pairs in
+a list such as \code{list(c("WT", "KO"), c("WT", "OE"))}, or no pairs
+(\code{"overall"}). In a list the order within each pair sets the direction.}
+
+\item{block}{Optional name of a column of \code{group_info} identifying
+exchangeability blocks. Permutations preserve every block's group
+counts. Include this column explicitly for a restricted design.}
+
+\item{paired}{If \code{TRUE}, require exactly one sample per selected group
+per block. Supply the subject ID column name to \code{block}. The test
+permutes condition labels within each subject.}
 }
 \value{
-A list with \code{edge_info} (all pairs, correlations \code{r1} and \code{r2},
+For two groups, a list with \code{edge_info} (all pairs, correlations \code{r1} and \code{r2},
 \code{delta}, \code{p_value}, \code{p_adjusted}, \code{significant}, valid resampling counts
 and interval endpoints \code{ci_low}, \code{ci_high}), \code{graph} (a \code{tbl_graph} with
 all input features and only significant edges, \code{weight = abs(delta)}
 and \code{change} recording the direction of the difference), \code{groups},
 \code{sample_counts}, matched \code{group_info} and analysis \code{settings}. An
 empty edge set is a valid result.
+
+For three or more groups the list contains \code{overall} (one row per
+edge, including \code{statistic}, P values and valid permutation counts),
+\code{estimates} (one \code{value} per \code{Group} and edge), \code{comparisons} (ordered
+group pairs), \code{pairwise} (the corresponding two-group results, suitable
+for \code{\link[=ggnetview_differential]{ggnetview_differential()}}), \code{groups}, \code{sample_counts}, \code{group_info}
+and \code{settings}. Overall settings describe the global permutation test.
+Each pair records its own test budget and type.
 }
 \description{
-Calculate both group correlations for every unordered pair of features.
+Calculate group correlations for every unordered pair of features.
 Test the absolute difference by permuting whole sample labels, keeping
 group sizes fixed. Choose the features before inspecting the group
 differences. The input must be sample measurements, not filtered graphs.
 }
 \details{
-Use at least three independent samples per group. The permutation null
+Use at least three samples per group. The permutation null
 requires exchangeability of the sample labels for each pair. Equal
 correlations alone do not ensure exchangeability if distributions
-differ. Paired, blocked and repeated measurements require a different
-design. No group-specific correlation or significance filters are applied.
+differ. Independent designs shuffle labels freely. For blocked or
+repeated measurements, only use within-block permutations if labels are
+exchangeable within blocks under the null. Serial trends, nested designs
+or technical replicates can violate this assumption. The block structure
+must connect all selected groups. Each requested pair must share a block.
+With complete pairs, bootstrap intervals resample whole subjects.
+For other blocked designs use \code{bootstrap = 0}. No group-specific
+correlation or significance filters are applied.
+
+With three or more groups, the overall test statistic is the difference
+between the largest and smallest correlation for each edge. Every group
+must have a finite estimate. All samples undergo a single pooled
+transformation. Each planned contrast then permutes only its two groups.
+Adjust the overall tests as one family and all requested pairwise tests
+as a second family spanning all contrasts and edges. Intervals, when
+requested, apply only to pairwise effects.
 
 A constant feature in either group makes a correlation undefined.
 Such observed pairs have \code{NA} for the difference and P values. For each
@@ -97,6 +136,23 @@ d <- get_differential_network(
 )
 head(d$edge_info)
 ggnetview_differential(d)
+
+multi <- get_differential_network(
+  otu_rare_relative[1:8, ], otu_sample, comparisons = "all",
+  cor.method = "spearman", permutations = 19
+)
+head(multi$overall)
+ggnetview_differential(multi$pairwise[[1]])
+
+# Six paired subjects measured once in each condition.
+x <- matrix(sin(1:36), nrow = 3,
+            dimnames = list(letters[1:3], paste0("s", 1:12)))
+meta <- data.frame(Sample = colnames(x), Group = rep(c("A", "B"), 6),
+                   Subject = rep(1:6, each = 2))
+paired_fit <- get_differential_network(
+  x, meta, paired = TRUE, block = "Subject", permutations = 64
+)
+paired_fit$settings$permutations
 }
 \references{
 Phipson B, Smyth GK (2010). Permutation P-values should

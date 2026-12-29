@@ -23,6 +23,8 @@
 #'     attack -- usually far more damaging than random failure.}
 #'   \item{`"module"`}{Knock out every node whose `module_col` label is
 #'     in `target`; reported as a before/after comparison.}
+#'   \item{`"group"`}{Remove each level of `group_by` separately from
+#'     the intact graph. Use this for taxonomic ranks and functional guilds.}
 #'   \item{`"manual"`}{Knock out the exact node `name`s given in
 #'     `target`; reported as a before/after comparison.}
 #' }
@@ -49,7 +51,7 @@
 #' @param graph_obj A `tbl_graph` from any `build_graph_from_*()`
 #'   constructor.
 #' @param strategy Character. One of `"random"`, `"targeted"`,
-#'   `"module"`, `"manual"`.
+#'   `"module"`, `"manual"`, `"group"`.
 #' @param centrality Character. Used when `strategy = "targeted"`.
 #'   One of `"degree"`, `"strength"`, `"betweenness"`, `"closeness"`,
 #'   `"eigenvector"`, `"ivi"`. Betweenness and closeness use unweighted
@@ -57,7 +59,8 @@
 #'   `weight` edge attribute; `"ivi"` requires the `influential` package.
 #' @param target Character vector. The module label(s) (when
 #'   `strategy = "module"`) or node `name`s (when `strategy = "manual"`)
-#'   to remove.
+#'   to remove. For a group scan choose one or more levels, or
+#'   `"all"` (also the default when target is NULL).
 #' @param module_col Character (default `"Modularity"`). Node column
 #'   holding module labels, used when `strategy = "module"`.
 #' @param fractions Numeric vector in `(0, 1]`. Removal fractions for
@@ -68,12 +71,47 @@
 #'   the most-central nodes first (`TRUE`) or least-central first
 #'   (`FALSE`).
 #' @param bootstrap Integer (default `100`). Number of random repetitions
-#'   for `strategy = "random"`.
+#'   for `strategy = "random"` or a null model.
 #' @param seed Integer (default `123`). Seed for the random strategy, so
 #'   results are reproducible.
 #' @param plot Logical (default `TRUE`). Attach a ready-made attack-curve
 #'   ggplot of `LCC_fraction` (only for `"random"` / `"targeted"`).
 #'
+#' @param graph_obj_list A uniquely named list of tbl_graph objects instead
+#'   of `graph_obj`. Group scans use the union of labels. An absent level
+#'   has missing outcomes and status `"absent"`, never zero effect.
+#' @param group_by Node column for `strategy = "group"`, such as `"Family"`.
+#'   In contrast, `"module"` removes the union of all requested levels at once.
+#' @param null_model Optional random reference for non-random removals.
+#'   `"random"` matches count, `"degree"` matches counts at each exact
+#'   original total degree, and `"abundance"` matches abundance strata.
+#' @param abundance_col Numeric nonnegative node column for abundance matching.
+#' @param match_bins Number of empirical quantile bins for abundance matching.
+#'   Tied values stay together and repeated boundaries are collapsed.
+#' @param adaptive For targeted attacks, rerank the remaining vertices after
+#'   each deletion instead of ranking once. Ties retain vertex order.
+#' @param return_graph Return survivor graphs and records of removals.
+#' @param keep_isolates Keep isolates in survivor graphs and their metrics.
+#'   If FALSE, after a nonempty removal also drop all isolates. Fractions
+#'   count deliberately selected vertices only. Adaptive ranks use only
+#'   deliberate deletions so that each strategy has the same deletion budget.
+#' @param update_centrality Refresh Degree, Strength and legacy Segree
+#'   (if present) on the returned graph. Other annotations are retained.
+#' @param recompute_modules Replace the returned module attributes with a
+#'   fast-greedy partition. Default FALSE retains the original annotations.
+#'   The Modularity metric always uses a new fit when defined.
+#' @param exclude Labels to omit from automatic group scans (case-insensitive).
+#'   Explicit targets override this filter. Missing labels are never targeted.
+#' @section Matched references:
+#' Reference sets are drawn without replacement within each stratum, from
+#' the entire vertex set, including the observed set. Equivalent strata
+#' counts share the same draws within a graph. Loss is before minus after.
+#' The two-sided Monte Carlo P value is twice the smaller inclusive tail
+#' probability with a plus-one correction, capped at one. BH adjustment
+#' pools tested rows in this call. These are within-graph reference tests,
+#' not tests of treatment differences. A fixed knockout integrates over
+#' only its observed interval. Compare losses rather than areas across
+#' different removal fractions.
 #' @returns A list with:
 #'   \itemize{
 #'     \item `curve`: long data frame (`strategy`, `fraction`, `metric`,
@@ -88,6 +126,18 @@
 #'     \item `plot`: ggplot of the LCC attack curve, or `NULL`.
 #'   }
 #'
+#' Group scans, lists, null models, adaptive attacks, isolate filtering and
+#' graph returns also include `settings` and a long `topology` table.
+#' `relative_loss` divides loss by the absolute baseline (NA at zero).
+#' Matched results include `null_mean`, `null_sd`, `n_null`, `SES` (loss
+#' minus null mean divided by null SD, missing at zero SD), `p_value`
+#' and `FDR`. With `return_graph = TRUE`, `graph` is a tbl_graph for
+#' one snapshot or a list named by target or fraction for multiple
+#' snapshots, nested by network for list input. For random curves the
+#' snapshot represents the first draw at that fraction, while the curve
+#' summarizes all draws. `removed_nodes` and `removed_edges` retain IDs
+#' and annotations. Node `reason` distinguishes selected from isolated.
+#'
 #' @references
 #' Albert R, Jeong H, Barabasi AL (2000). "Error and attack tolerance of
 #' complex networks." \emph{Nature} 406:378-382.
@@ -98,9 +148,20 @@
 #'   [press_perturbation()] for the press-perturbation approximation;
 #'   [get_network_topology()] for static network-level metrics.
 #'
+#' @md
 #' @export
 #'
 #' @examples
+#' toy <- igraph::make_ring(8)
+#' igraph::V(toy)$name <- letters[1:8]
+#' igraph::V(toy)$Family <- rep(c("A", "B"), 4)
+#' g <- tidygraph::as_tbl_graph(toy)
+#' scan <- get_network_perturbation(g, "group", group_by = "Family",
+#'   target = "all", null_model = "degree", bootstrap = 19, return_graph = TRUE)
+#' scan$graph$A
+#' ggnetview_perturbation_heatmap(scan)
+#' targeted <- get_network_perturbation(g, "targeted", adaptive = TRUE)
+#' get_network_critical_point(targeted)
 #' \donttest{
 #' data(ppi_example)
 #' obj <- build_graph_from_df(
@@ -113,8 +174,8 @@
 #' res$robustness_index
 #' }
 get_network_perturbation <- function(
-  graph_obj,
-  strategy   = c("random", "targeted", "module", "manual"),
+  graph_obj = NULL,
+  strategy   = c("random", "targeted", "module", "manual", "group"),
   centrality = c("degree", "strength", "betweenness", "closeness",
                  "eigenvector", "ivi"),
   target     = NULL,
@@ -123,185 +184,89 @@ get_network_perturbation <- function(
   decreasing = TRUE,
   bootstrap  = 100,
   seed       = 123,
-  plot       = TRUE
+  plot       = TRUE,
+  graph_obj_list = NULL,
+  group_by = NULL,
+  null_model = c("none", "random", "degree", "abundance"),
+  abundance_col = NULL,
+  match_bins = 5L,
+  adaptive = FALSE,
+  return_graph = FALSE,
+  keep_isolates = TRUE,
+  update_centrality = TRUE,
+  recompute_modules = FALSE,
+  exclude = c("Unassigned", "Unclassified", "Unknown", "Others")
 ) {
-
-  if (!inherits(graph_obj, "tbl_graph")) {
-    stop("`graph_obj` must be a tbl_graph (e.g. produced by build_graph_from_mat()).",
-         call. = FALSE)
-  }
-  strategy   <- match.arg(strategy)
+  strategy <- match.arg(strategy)
   centrality <- match.arg(centrality)
-
-  ig <- tidygraph::as.igraph(graph_obj)
-  n0 <- igraph::vcount(ig)
-  if (n0 == 0L) stop("`graph_obj` has zero vertices.", call. = FALSE)
-  vnames <- igraph::V(ig)$name
-  if (is.null(vnames)) vnames <- as.character(seq_len(n0))
-
-  if (strategy %in% c("random", "targeted") &&
-      (!is.numeric(fractions) || length(fractions) == 0L ||
+  null_model <- match.arg(null_model)
+  multiple <- !is.null(graph_obj_list)
+  if (multiple) {
+    if (!is.null(graph_obj)) stop("Supply either `graph_obj` or `graph_obj_list`, not both.")
+    ids <- names(graph_obj_list)
+    if (!is.list(graph_obj_list) || !length(graph_obj_list) || is.null(ids) ||
+        anyNA(ids) || any(!nzchar(ids)) || anyDuplicated(ids)) {
+      stop("`graph_obj_list` must be a nonempty, uniquely named list.", call. = FALSE)
+    }
+  } else graph_obj_list <- list(network = graph_obj)
+  graphs <- lapply(graph_obj_list, .ggnv_attack_input)
+  flags <- list(adaptive = adaptive, return_graph = return_graph, keep_isolates = keep_isolates,
+                update_centrality = update_centrality, recompute_modules = recompute_modules,
+                decreasing = decreasing)
+  for (nm in names(flags)) {
+    x <- flags[[nm]]
+    if (!is.logical(x) || length(x) != 1L || is.na(x)) {
+      stop(sprintf("`%s` must be TRUE or FALSE.", nm), call. = FALSE)
+    }
+  }
+  if (adaptive && strategy != "targeted") stop("`adaptive` requires strategy = 'targeted'.")
+  if (strategy == "random" && null_model != "none") {
+    stop("Choose a non-random removal strategy to use `null_model`.", call. = FALSE)
+  }
+  if (strategy %in% c("random","targeted") &&
+      (!is.numeric(fractions) || !length(fractions) ||
        any(!is.finite(fractions) | fractions <= 0 | fractions > 1))) {
     stop("`fractions` must be a non-empty numeric vector in (0, 1].", call. = FALSE)
   }
-
-  # ---- per-step metric panel on a survivor subgraph -----------------------
-  .metrics <- function(sub, n_original) {
-    nv <- igraph::vcount(sub)
-    if (nv == 0L) {
-      return(c(LCC_fraction = 0, N_components = 0, Natural_connectivity = 0,
-               Efficiency = 0, Mean_degree = 0, Density = 0,
-               Transitivity_global = 0, Modularity = 0))
-    }
-    comps <- igraph::components(sub)
-    lcc   <- max(comps$csize) / n_original
-    ncomp <- comps$no
-
-    # natural connectivity: log(mean(exp(eigenvalues of adjacency)))
-    # Use the log-sum-exp trick to avoid Inf when the largest eigenvalue is
-    # large (exp() overflow) in dense subgraphs.
-    # For directed graphs this structural metric is defined on the unweighted
-    # undirected union projection: either arc creates one undirected edge.
-    # This yields real eigenvalues and is invariant to vertex ordering.
-    # Reuse the projection for modularity, which also uses its edge strengths.
-    community_graph <- .ggnv_community_graph(sub)
-    A  <- as.matrix(igraph::as_adjacency_matrix(community_graph, sparse = FALSE))
-    ev <- eigen(A, symmetric = TRUE, only.values = TRUE)$values
-    ev_max <- max(ev)
-    nat <- ev_max + log(mean(exp(ev - ev_max)))
-
-    dd <- 1 / igraph::distances(sub, weights = NA)
-    diag(dd) <- NA
-    eff <- mean(dd, na.rm = TRUE)
-
-    deg <- mean(igraph::degree(sub))
-    den <- igraph::edge_density(sub)
-    tg  <- igraph::transitivity(sub, type = "global")
-    mod <- tryCatch(
-      igraph::modularity(community_graph,
-                         igraph::membership(igraph::cluster_fast_greedy(community_graph))),
-      error = function(e) NA_real_
-    )
-    c(LCC_fraction = lcc, N_components = ncomp, Natural_connectivity = nat,
-      Efficiency = eff, Mean_degree = deg, Density = den,
-      Transitivity_global = ifelse(is.nan(tg), 0, tg),
-      Modularity = mod)
+  if (return_graph && strategy %in% c("random","targeted") && anyDuplicated(as.character(fractions))) {
+    stop("`fractions` must be distinct when returning graphs.", call. = FALSE)
   }
-
-  metric_names <- c("LCC_fraction", "N_components", "Natural_connectivity",
-                    "Efficiency", "Mean_degree", "Density",
-                    "Transitivity_global", "Modularity")
-
-  # ---- node ranking for targeted attack -----------------------------------
-  .rank_nodes <- function() {
-    score <- switch(
-      centrality,
-      degree      = igraph::degree(ig),
-      strength    = igraph::strength(ig, weights = igraph::E(ig)$weight),
-      betweenness = igraph::betweenness(ig, weights = NA),
-      closeness   = igraph::closeness(ig, weights = NA),
-      eigenvector = igraph::eigen_centrality(ig)$vector,
-      ivi = {
-        if (!requireNamespace("influential", quietly = TRUE)) {
-          stop("centrality = 'ivi' requires the `influential` package.",
-               call. = FALSE)
-        }
-        gi <- get_node_ivi(graph_obj)
-        iv <- gi %>% tidygraph::activate(nodes) %>% tidygraph::as_tibble()
-        stats::setNames(iv$IVI, iv$name)[vnames]
-      }
-    )
-    names(score) <- vnames
-    order(score, decreasing = decreasing)
+  count <- function(x) is.numeric(x) && length(x) == 1L && is.finite(x) &&
+    x >= 1 && x <= .Machine$integer.max && x == floor(x)
+  if ((strategy == "random" || null_model != "none") && !count(bootstrap)) {
+    stop("`bootstrap` must be a positive integer.", call. = FALSE)
   }
-
-  # ---- build the curve ----------------------------------------------------
-  if (strategy %in% c("module", "manual")) {
-    if (is.null(target) || length(target) == 0L) {
-      stop("`target` must be supplied for strategy = '", strategy, "'.",
-           call. = FALSE)
-    }
-    if (strategy == "module") {
-      nd <- graph_obj %>% tidygraph::activate(nodes) %>% tidygraph::as_tibble()
-      if (!module_col %in% names(nd)) {
-        stop(sprintf("Column `%s` not found on the node table.", module_col),
-             call. = FALSE)
-      }
-      rm_names <- nd$name[as.character(nd[[module_col]]) %in% as.character(target)]
-    } else {
-      rm_names <- intersect(target, vnames)
-    }
-    if (length(rm_names) == 0L) {
-      stop("No nodes matched `target`; nothing to remove.", call. = FALSE)
-    }
-    before <- .metrics(ig, n0)
-    sub    <- igraph::delete_vertices(ig, which(vnames %in% rm_names))
-    after  <- .metrics(sub, n0)
-    curve <- data.frame(
-      strategy = strategy,
-      fraction = rep(c(0, length(rm_names) / n0), each = length(metric_names)),
-      metric   = rep(metric_names, 2L),
-      value    = c(before[metric_names], after[metric_names]),
-      value_sd = NA_real_, value_se = NA_real_,
-      row.names = NULL, stringsAsFactors = FALSE
-    )
-
-  } else if (strategy == "targeted") {
-    ord <- .rank_nodes()
-    rows <- lapply(c(0, fractions), function(fr) {
-      k <- round(n0 * fr)
-      keep <- if (k <= 0L) seq_len(n0)
-              else if (k >= n0) integer(0)
-              else ord[(k + 1L):n0]
-      sub <- igraph::induced_subgraph(ig, keep)
-      m <- .metrics(sub, n0)
-      data.frame(strategy = "targeted", fraction = fr, metric = metric_names,
-                 value = m[metric_names], value_sd = NA_real_,
-                 value_se = NA_real_, row.names = NULL,
-                 stringsAsFactors = FALSE)
-    })
-    curve <- do.call(rbind, rows)
-
-  } else {  # random
-    .ggnv_local_seed(seed)
-    rows <- lapply(c(0, fractions), function(fr) {
-      k <- round(n0 * fr)
-      if (k == 0L) {
-        m <- .metrics(ig, n0)
-        return(data.frame(strategy = "random", fraction = fr,
-                          metric = metric_names, value = m[metric_names],
-                          value_sd = 0, value_se = 0, row.names = NULL,
-                          stringsAsFactors = FALSE))
-      }
-      boot <- vapply(seq_len(bootstrap), function(b) {
-        rm_idx <- sample.int(n0, k)
-        sub <- igraph::delete_vertices(ig, rm_idx)
-        .metrics(sub, n0)[metric_names]
-      }, numeric(length(metric_names)))
-      mu <- rowMeans(boot)
-      sdv <- apply(boot, 1L, stats::sd)
-      data.frame(strategy = "random", fraction = fr, metric = metric_names,
-                 value = mu, value_sd = sdv, value_se = sdv / sqrt(bootstrap),
-                 row.names = NULL, stringsAsFactors = FALSE)
-    })
-    curve <- do.call(rbind, rows)
+  if (null_model == "abundance" && !count(match_bins)) {
+    stop("`match_bins` must be a positive integer.", call. = FALSE)
   }
-
-  # ---- R-index (trapezoidal area under LCC_fraction curve) ------------------
-  lcc <- curve[curve$metric == "LCC_fraction", c("fraction", "value")]
-  lcc <- lcc[order(lcc$fraction), ]
-  # Trapezoidal area over the observed fraction range (no extrapolation for
-  # partial grids or the before/after module/manual comparisons).
-  r_index <- sum(diff(lcc$fraction) *
-                   (utils::head(lcc$value, -1L) + utils::tail(lcc$value, -1L)) / 2)
-  robustness_index <- data.frame(strategy = strategy, R_index = r_index,
-                                  stringsAsFactors = FALSE)
-
-  # ---- optional plot ------------------------------------------------------
-  p <- NULL
-  if (isTRUE(plot) && strategy %in% c("random", "targeted")) {
-    p <- ggnetview_perturbation_curve(curve, metric = "LCC_fraction")
+  if (strategy %in% c("module", "manual") && !length(target)) {
+    stop("`target` must be supplied for strategy = '", strategy, "'.", call. = FALSE)
   }
-
-  list(curve = curve, robustness_index = robustness_index, plot = p)
+  if (!is.null(target)) {
+    target <- unique(as.character(target))
+    if (anyNA(target) || any(!nzchar(target))) stop("Missing or empty `target`.")
+  }
+  column <- if (strategy == "group") group_by else module_col
+  if (strategy %in% c("group","module") &&
+      (!is.character(column) || length(column) != 1L || is.na(column) || !nzchar(column))) {
+    stop("Supply a node column in `group_by` (group) or `module_col` (module).")
+  }
+  groups <- if (strategy %in% c("group", "module")) {
+    .ggnv_attack_groups(graphs, column, target, exclude, strategy == "group")
+  }
+  targets <- switch(strategy, group = groups$targets,
+                    manual =, module = paste(target, collapse = ", "), strategy)
+  extended <- multiple || strategy == "group" || adaptive || return_graph ||
+    !keep_isolates || null_model != "none"
+  opts <- c(list(strategy = strategy, centrality = centrality, fractions = fractions,
+                 target = target, group_by = column, null_model = null_model,
+                 abundance_col = abundance_col, match_bins = match_bins, seed = seed,
+                 bootstrap = bootstrap, plot = plot, multiple = multiple,
+                 extended = extended, exclude = exclude), flags)
+  if (strategy == "random" || extended) .ggnv_local_seed(seed)
+  results <- lapply(names(graphs), function(id) {
+    .ggnv_attack_network(graphs[[id]], id, targets, groups$labels[[id]], opts)
+  })
+  names(results) <- names(graphs)
+  .ggnv_attack_result(results, opts)
 }

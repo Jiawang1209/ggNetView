@@ -1,0 +1,63 @@
+test_that("shared-node rewiring and turnover partition Sorensen edge dissimilarity", {
+  a <- igraph::graph_from_data_frame(data.frame(from = c("a", "b", "a"),
+      to = c("b", "c", "lost"), weight = c(.3, .5, .7)), directed = FALSE)
+  b <- igraph::graph_from_data_frame(data.frame(from = c("b", "c", "d"),
+      to = c("a", "a", "e"), weight = c(-.5, .6, .9)), directed = FALSE)
+  out <- get_network_rewiring(list(CK = a, N = b))
+  s <- out$summary
+  expect_equal(s$retained, 1)
+  expect_equal(s$gained, 2)
+  expect_equal(s$lost, 2)
+  expect_equal(s$sign_flips, 1)
+  expect_equal(s$beta_total, 4 / 6)
+  expect_equal(s$beta_rewiring, 2 / 6)
+  expect_equal(s$beta_turnover, 2 / 6)
+  e <- out$edge_info
+  expect_equal(sum(e$change == "rewiring"), 2L)
+  expect_equal(sum(e$change == "turnover"), 2L)
+  expect_true(e$sign_flip[e$status == "retained"])
+  expect_true(all(is.na(e$sign_flip[e$status != "retained"])))
+  d <- out$node_info
+  x <- d[d$name == "a", ]
+  expect_equal(x$rewiring, 1 / 2)
+  expect_equal(x$neighbor_jaccard, 1 / 3)
+  expect_equal(x$sign_flips, 1)
+  expect_true(is.na(d$degree_b[d$name == "lost"]))
+  expect_true(all(is.na(d$neighbor_jaccard[d$status != "shared"])))
+  reverse <- get_network_rewiring(list(CK = a, N = b), reference = "N")
+  expect_equal(reverse$node_info$gained, d$lost)
+  expect_equal(reverse$node_info$lost, d$gained)
+  expect_equal(reverse$summary$beta_total, s$beta_total)
+})
+
+test_that("directed edges keep orientation and reciprocal arcs are counted separately", {
+  g <- igraph::graph_from_data_frame(data.frame(from = "a", to = "b"), directed = TRUE)
+  h <- igraph::graph_from_data_frame(data.frame(from = "b", to = "a"), directed = TRUE)
+  both <- igraph::add_edges(g, c("b", "a"))
+  graphs <- list(first = g, second = h, both = both)
+  o <- get_network_overlap(graphs)
+  w <- get_network_rewiring(graphs)
+  expect_equal(o$similarity$edge_jaccard, c(0, .5, .5))
+  expect_equal(w$summary$beta_rewiring, c(1, 1 / 3, 1 / 3))
+  expect_equal(w$summary$beta_turnover, rep(0, 3))
+  expect_equal(w$summary$signed_shared, rep(0, 3))
+  expect_equal(w$node_info$rewiring, rep(c(1, .5, .5), each = 2))
+  expect_equal(w$node_info$degree_b, rep(c(1, 2, 2), each = 2))
+  expect_equal(sum(igraph::V(get_network_overlap(list(g = g, both = both))$core_graph)$Degree), 1)
+})
+
+test_that("pairs exclude third-group edges, retain isolates and handle empty graphs", {
+  blank <- igraph::make_empty_graph(0, directed = FALSE)
+  a <- igraph::graph_from_data_frame(data.frame(from = "a", to = "b"), directed = FALSE)
+  isolates <- igraph::delete_edges(a, 1)
+  out <- get_network_rewiring(list(x = blank, y = blank, z = a))
+  expect_equal(nrow(out$node_info), 4L)
+  expect_equal(nrow(out$edge_info), 2L)
+  expect_equal(out$summary$beta_total, c(NA_real_, 1, 1))
+  expect_equal(out$summary$beta_turnover, c(NA_real_, 1, 1))
+  iso <- get_network_rewiring(list(x = isolates, y = isolates))
+  expect_true(all(is.na(iso$node_info$rewiring)))
+  expect_true(all(is.na(iso$node_info$neighbor_jaccard)))
+  expect_equal(iso$node_info$degree_a, c(0, 0))
+  expect_equal(nrow(iso$edge_info), 0L)
+})

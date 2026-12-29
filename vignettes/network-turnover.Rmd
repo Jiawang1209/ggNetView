@@ -1,0 +1,207 @@
+---
+title: "Compare networks and simulate node removal"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Compare networks and simulate node removal}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE,
+                      fig.width = 7, fig.height = 4.5, dpi = 96)
+```
+
+Which edges persist across groups? What happens to connectivity after
+removing one taxonomic family? Use named graphs for these descriptive
+questions. For inference about treatment differences, start with samples
+and specify which observations are exchangeable.
+
+## Build three comparable graphs
+
+Select the features once across all 18 samples. Here we use the top 40
+ASVs by total relative abundance. Each example group has six samples.
+The unadjusted cutoffs keep the graphs small enough to inspect.
+These filtered associations alone do not establish biological interactions
+or evidence of treatment effects.
+
+```{r build}
+library(ggNetView)
+data(otu_rare_relative)
+data(otu_sample)
+data(tax_tab)
+mat <- as.matrix(otu_rare_relative)
+mat <- mat[order(rowSums(mat), decreasing = TRUE)[1:40], , drop = FALSE]
+groups <- c("WT", "KO", "OE")
+graphs <- setNames(lapply(groups, function(gr) {
+  ids <- otu_sample$Sample[otu_sample$Group == gr]
+  m <- mat[, ids, drop = FALSE]
+  ann <- tax_tab[tax_tab$OTUID %in% rownames(m), ]
+  ann$abundance <- rowMeans(m)[ann$OTUID]
+  build_graph_from_mat(
+    m, method = "cor", cor.method = "spearman", proc = "none",
+    r.threshold = 0.6, p.threshold = 0.05, module.method = "Fast_greedy",
+    node_annotation = ann, seed = 1
+  )
+}), groups)
+```
+
+## Separate edge changes from node turnover
+
+The core is shared across **all** input graphs, even when a reference
+restricts the pairwise tables. Nodes can be missing because the builder
+removed isolates. Check the original measurements before interpreting
+a missing node as an absent taxon.
+
+```{r changes}
+overlap <- get_network_overlap(graphs, reference = "WT")
+overlap$similarity
+igraph::vcount(overlap$core_graph)
+igraph::ecount(overlap$core_graph)
+rewired <- get_network_rewiring(graphs, reference = "WT")
+rewired$summary
+head(rewired$node_info)
+```
+
+For each pair, divide gained and lost edges by the sum of the two edge
+counts. The share attributed to changes between shared nodes is
+`beta_rewiring`. The remainder, `beta_turnover`, involves nodes present in
+only one graph. A sign reversal is counted separately on a retained edge.
+A threshold crossing can change the filtered graph even when a difference
+between correlations is uncertain.
+
+## Follow modules and roles
+
+Module IDs are local to each network. Match modules by shared members.
+Here the default overlap cutoff is descriptive. To also require a
+within-pair BH-adjusted overlap test, set `alpha = 0.05`.
+
+```{r modules}
+modules <- get_module_preservation(graphs, reference = "WT")
+modules$summary
+head(modules$overlap)
+roles <- get_node_role_transition(graphs, reference = "WT")
+ggnetview_role_transition(roles, type = "flow")
+```
+
+Use `type = "heatmap"` to read counts. Use `comparisons = "adjacent"`
+without a reference to compare consecutive graphs in list order.
+
+## Remove one family at a time
+
+A manual removal selects node names. A module removal selects the union
+of labels. A group scan starts afresh from the original network for each
+label. Automatic scans exclude missing and unclassified labels by default.
+
+```{r removal}
+g <- graphs$WT
+scan <- get_network_perturbation(
+  g, strategy = "group", group_by = "Family", target = "all",
+  return_graph = TRUE
+)
+subset(scan$topology, metric == "LCC_fraction")
+family_name <- scan$topology$target[1]
+one <- get_network_perturbation(
+  g, strategy = "module", module_col = "Family",
+  target = family_name, return_graph = TRUE
+)
+one$removed_nodes$name
+manual <- get_network_perturbation(g, "manual", target = one$removed_nodes$name)
+stopifnot(identical(one$curve$value, manual$curve$value))
+```
+
+Reuse the original coordinates. Surviving nodes stay in place. By default
+the output graph retains isolated nodes, refreshes degree and strength
+and keeps the original module labels. Set `recompute_modules = TRUE` to
+assign new labels instead.
+
+```{r reference}
+ref <- ggNetView(g, layout = "pack", node_size = 3, return_layout = TRUE)
+after <- ggNetView(one$graph, layout_reference = ref, node_size = 3)
+patchwork::wrap_plots(ref$plot, after, guides = "collect")
+```
+
+## Match the removal budget
+
+`loss` equals the original value minus the survivor value. Positive loss
+means a decrease. For component counts an **increase** may indicate
+fragmentation. Use the largest component fraction together with other
+metrics. Its denominator is the original number of vertices.
+
+```{r matched}
+many <- get_network_perturbation(
+  graph_obj_list = graphs, strategy = "group", group_by = "Family",
+  null_model = "degree", bootstrap = 19, seed = 1115
+)
+ggnetview_perturbation_heatmap(many, metric = "Natural_connectivity")
+head(many$topology[, c("network", "target", "metric", "n_removed",
+                       "loss", "null_mean", "SES", "FDR")])
+```
+
+The null sets match the selected vertex count exactly. Degree matching
+also preserves the total-degree distribution. For abundance matching,
+set `null_model = "abundance", abundance_col = "abundance"`. Choose
+`null_model = "random"` for count matching alone. SES is missing when
+the matched distribution has zero spread. A missing target is marked
+`absent`. These randomizations condition on each graph. They cannot
+test a treatment contrast. The small budgets here serve only to
+demonstrate the API.
+
+## Distinguish static and adaptive removal
+
+Leave-one-out analysis measures the effect of losing each node in
+isolation. For progressive deletion, static ranking uses initial
+centrality. Adaptive ranking recomputes it after each deletion.
+
+```{r attacks}
+individual <- get_node_robustness(g)
+head(individual$node_info[, c("name", "delta_lcc", "delta_connectivity")])
+n <- igraph::vcount(g)
+attack <- function(adaptive) {
+  get_network_perturbation(g, "targeted", centrality = "degree",
+    adaptive = adaptive, fractions = seq_len(n) / n, plot = FALSE)
+}
+fixed <- attack(FALSE)
+dynamic <- attack(TRUE)
+curves <- rbind(
+  transform(fixed$curve[, 1:6], strategy = "Static"),
+  transform(dynamic$curve[, 1:6], strategy = "Adaptive")
+)
+ggnetview_perturbation_curve(curves, metric = "Natural_connectivity")
+get_network_critical_point(curves, metric = "Natural_connectivity", method = "all")
+```
+
+The first observed half-baseline point, the steepest decline and the
+best two-segment fit can occur at different fractions. These summaries
+describe the sampled curve. They do not establish a significant phase
+transition. Only compare curve areas on the same fraction grid.
+
+## Test three groups using samples
+
+The omnibus statistic is the range of the group estimates. Request
+`comparisons = "overall"` for just that test or give a list of planned
+group pairs. Pairwise differences follow the order second minus first.
+The family for pairwise correction includes all requested contrasts.
+
+```{r multi}
+x <- mat[1:10, , drop = FALSE]
+edges <- get_differential_network(
+  x, otu_sample, groups = groups, comparisons = "all",
+  cor.method = "spearman", permutations = 19
+)
+head(edges$overall)
+edges$comparisons
+ggnetview_differential(edges$pairwise[[1]])
+topo <- get_differential_topology(
+  x, otu_sample, groups = groups, comparisons = "all", proc = "none",
+  cor.method = "spearman", permutations = 9, topology.bootstrap = 2
+)
+head(topo$overall)
+```
+
+Supply `block = "Subject"` only when the metadata identify valid
+exchangeability blocks. For a complete matched design, also set
+`paired = TRUE`. This requires exactly one sample per subject per
+selected group and resamples whole subjects for edge confidence
+intervals. Unrestricted permutation is inappropriate when the design
+requires blocking. Increase simulation budgets for substantive work.

@@ -2,7 +2,7 @@
 % Please edit documentation in R/get_differential_topology.R
 \name{get_differential_topology}
 \alias{get_differential_topology}
-\title{Compare network topology between two independent groups}
+\title{Compare network topology across groups by permuting sample labels}
 \usage{
 get_differential_topology(
   mat,
@@ -19,7 +19,10 @@ get_differential_topology(
   topology.bootstrap = 100,
   topology.proc = "BH",
   topology.p.threshold = 0.05,
-  seed = 1115
+  seed = 1115,
+  comparisons = NULL,
+  block = NULL,
+  paired = FALSE
 )
 }
 \arguments{
@@ -27,17 +30,18 @@ get_differential_topology(
 rows and samples in columns. Select a common feature set in advance.}
 
 \item{group_info}{Data frame with unique \code{Sample} IDs and a \code{Group} column
-as in \code{\link[=ggNetView_multi]{ggNetView_multi()}}. Only samples listed in the two selected
+as in \code{\link[=ggNetView_multi]{ggNetView_multi()}}. Only samples listed in the selected
 groups are used. They are matched to \code{mat} by ID.}
 
-\item{groups}{Two group labels. The difference is the second group's
-statistic minus the first group's. If omitted, use the order of appearance
-in \code{group_info} when there are exactly two groups.}
+\item{groups}{At least two group labels. Each contrast is the second
+group's statistic minus the first group's. If omitted, use the order of
+appearance in \code{group_info}. With more than two groups explicitly supply
+either \code{groups} or \code{comparisons}.}
 
 \item{transfrom.method}{Transformation as in \code{\link[=build_graph_from_mat]{build_graph_from_mat()}}.
 Applied separately within each group for each allocation.}
 
-\item{r.threshold}{Single absolute correlation cutoff for building both networks.}
+\item{r.threshold}{Single absolute correlation cutoff for building all networks.}
 
 \item{p.threshold}{Adjusted P value cutoff for selecting edges in each fit.}
 
@@ -71,13 +75,33 @@ even if some are unavailable.}
 
 \item{seed}{Integer seed. Each fit uses the same local seed for stochastic
 preprocessing and inner simulations, independently of label permutations.}
+
+\item{comparisons}{With three or more selected groups, test the overall
+range and either all pairs (\code{"all"}, the default), just the pairs in
+a list such as \code{list(c("WT", "KO"), c("WT", "OE"))}, or no pairs
+(\code{"overall"}). In a list the order within each pair sets the direction.}
+
+\item{block}{Optional name of a column of \code{group_info} identifying
+exchangeability blocks. Permutations preserve every block's group
+counts. Include this column explicitly for a restricted design.}
+
+\item{paired}{If \code{TRUE}, require exactly one sample per selected group
+per block. Supply the subject ID column name to \code{block}. The test
+permutes condition labels within each subject.}
 }
 \value{
-A list with a \code{topology} data frame in the original metric order.
+For two groups, a list with a \code{topology} data frame in the original metric order.
 \code{Topology} names the metric. \code{group1} and \code{group2} hold its two observed
 values. \code{difference}, \code{p_value}, \code{p_adjusted}, \code{significant} and
 \code{valid_permutations} give the comparison. The remaining elements are
 \code{groups}, \code{sample_counts}, the matched \code{group_info} and analysis \code{settings}.
+
+With three or more groups the list contains \code{overall} (one test per
+metric with the range in \code{statistic}), \code{estimates} (\code{value} by \code{Group}
+and \code{Topology}), \code{comparisons} (ordered group pairs), \code{pairwise}
+(corresponding two-group results for \code{\link[=ggnetview_differential]{ggnetview_differential()}}),
+\code{groups}, \code{sample_counts}, \code{group_info} and \code{settings}. See
+\code{\link[=get_differential_network]{get_differential_network()}} for the comparison options.
 }
 \description{
 Fit a network in each group and compare all target statistics from
@@ -88,7 +112,11 @@ For differences between individual associations use \code{\link[=get_differentia
 }
 \details{
 Use independent samples whose group labels are exchangeable under the
-null. This test does not handle paired, repeated or blocked designs.
+null, or supply \code{block} for exchangeability only within blocks. Use
+\code{paired = TRUE} with a subject ID column in complete repeated designs.
+The test preserves group counts in each block. It requires a connected
+design with overlap for every requested pair. Trends, technical replicates
+and nested sampling can violate within-block exchangeability.
 Each group needs at least three samples (five for Hmisc). Different
 cutoffs or preprocessing choices can change the result.
 
@@ -107,6 +135,13 @@ Node and edge counts are zero for empty graphs. As in \code{\link[=get_network_t
 the two robustness metrics and their mean \code{Stability} depend on inner
 node-removal simulations. Their budget is \code{topology.bootstrap}.
 Random graph comparisons are omitted. Large networks can be expensive.
+
+With three or more groups, use the overall range across all finite
+group estimates. If any selected group's estimate is undefined, the
+corresponding statistic is unavailable for that assignment. The
+\code{topology.proc} adjustment is applied separately to the overall tests
+and to all requested pairwise tests combined. Each pairwise test
+permutes the two groups in that contrast only.
 }
 \examples{
 data(otu_rare_relative)
@@ -119,6 +154,14 @@ d <- get_differential_topology(
 )
 head(d$topology)
 ggnetview_differential(d, topology = c("Node", "Edge"))
+
+multi <- get_differential_topology(
+  otu_rare_relative[1:8, ], otu_sample, groups = c("WT", "KO", "OE"),
+  comparisons = list(c("WT", "KO"), c("WT", "OE")),
+  cor.method = "spearman", permutations = 3, topology.bootstrap = 0
+)
+head(multi$overall)
+multi$comparisons
 }
 \seealso{
 \code{\link[=ggnetview_differential]{ggnetview_differential()}}, \code{\link[=get_network_stability]{get_network_stability()}}

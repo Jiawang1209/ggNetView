@@ -39,6 +39,8 @@ navbar:
           href: articles/network-topology.html
         - text: Virtual Perturbation Analysis
           href: articles/network-perturbation.html
+        - text: Compare networks and simulate node removal
+          href: articles/network-turnover.html
         - text: Consensus Networks Across Inference Methods
           href: articles/consensus-network.html
         - text: Node-Importance Analysis
@@ -88,6 +90,8 @@ reference:
       - ggnetview_subgraph
       - ggnetview_zipi
       - ggnetview_perturbation_curve
+      - ggnetview_perturbation_heatmap
+      - ggnetview_role_transition
 
   - title: Network analysis
     desc: >
@@ -104,6 +108,12 @@ reference:
       - get_sample_subgraph_topology
       - get_sample_subgraph_topology_parallel
       - get_network_perturbation
+      - get_node_robustness
+      - get_network_critical_point
+      - get_network_overlap
+      - get_network_rewiring
+      - get_module_preservation
+      - get_node_role_transition
       - get_node_influence
       - get_node_centrality
       - get_node_ivi

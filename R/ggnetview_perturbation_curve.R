@@ -7,7 +7,7 @@
 #' the other `ggnetview_*` plots (`theme_classic`, square aspect, black
 #' axes).
 #'
-#' @param curve A data frame as returned in the `curve` element of
+#' @param curve A perturbation result or the data frame in the `curve` element of
 #'   [get_network_perturbation()], or that element bound from several runs
 #'   (e.g. `rbind(random$curve, targeted$curve)`) to overlay strategies.
 #' @param metric Character (default `"LCC_fraction"`). Which metric to
@@ -17,6 +17,7 @@
 #'
 #' @seealso [get_network_perturbation()].
 #'
+#' @md
 #' @export
 #'
 #' @examples
@@ -33,6 +34,7 @@
 #' }
 ggnetview_perturbation_curve <- function(curve, metric = "LCC_fraction") {
 
+  if (is.list(curve) && !is.data.frame(curve)) curve <- curve$curve
   if (!is.data.frame(curve) || !all(c("strategy", "fraction", "metric", "value") %in% names(curve))) {
     stop("`curve` must be the `curve` data frame from get_network_perturbation().",
          call. = FALSE)
@@ -43,6 +45,15 @@ ggnetview_perturbation_curve <- function(curve, metric = "LCC_fraction") {
   }
 
   d <- curve[curve$metric == metric, , drop = FALSE]
+  if ("network" %in% names(d)) {
+    d$network <- factor(d$network, levels = unique(d$network))
+    if ("target" %in% names(d)) {
+      by_group <- d$strategy == "group"
+      d$strategy <- as.character(d$strategy)
+      d$strategy[by_group] <- as.character(d$target[by_group])
+    }
+    d <- d[is.finite(d$fraction), , drop = FALSE]
+  }
   has_se <- "value_se" %in% names(d) && any(is.finite(d$value_se) & d$value_se > 0)
 
   p <- ggplot2::ggplot(
@@ -50,6 +61,7 @@ ggnetview_perturbation_curve <- function(curve, metric = "LCC_fraction") {
                     colour = .data$strategy, fill = .data$strategy)
   )
 
+  if (length(unique(d$network)) > 1L) p <- p + ggplot2::facet_wrap(~ network)
   if (has_se) {
     p <- p + ggplot2::geom_ribbon(
       ggplot2::aes(ymin = .data$value - .data$value_se,

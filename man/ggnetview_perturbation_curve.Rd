@@ -7,22 +7,22 @@
 ggnetview_perturbation_curve(curve, metric = "LCC_fraction")
 }
 \arguments{
-\item{curve}{A data frame as returned in the `curve` element of
-[get_network_perturbation()], or that element bound from several runs
-(e.g. `rbind(random$curve, targeted$curve)`) to overlay strategies.}
+\item{curve}{A perturbation result or the data frame in the \code{curve} element of
+\code{\link[=get_network_perturbation]{get_network_perturbation()}}, or that element bound from several runs
+(e.g. \code{rbind(random$curve, targeted$curve)}) to overlay strategies.}
 
-\item{metric}{Character (default `"LCC_fraction"`). Which metric to
-plot; must be present in `curve$metric`.}
+\item{metric}{Character (default \code{"LCC_fraction"}). Which metric to
+plot; must be present in \code{curve$metric}.}
 }
 \value{
 A ggplot object.
 }
 \description{
 Renders the perturbation curve produced by
-[get_network_perturbation()] -- a chosen topology metric against the
+\code{\link[=get_network_perturbation]{get_network_perturbation()}} -- a chosen topology metric against the
 fraction of nodes removed, coloured by strategy. For the random
 strategy a mean +/- standard-error ribbon is drawn. The styling matches
-the other `ggnetview_*` plots (`theme_classic`, square aspect, black
+the other \verb{ggnetview_*} plots (\code{theme_classic}, square aspect, black
 axes).
 }
 \examples{
@@ -39,5 +39,5 @@ ggnetview_perturbation_curve(rbind(rnd$curve, tgt$curve))
 }
 }
 \seealso{
-[get_network_perturbation()].
+\code{\link[=get_network_perturbation]{get_network_perturbation()}}.
 }

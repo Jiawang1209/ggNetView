@@ -1,5 +1,19 @@
 # ggNetView (development version)
 
+* Compare named graphs with `get_network_overlap()`, `get_network_rewiring()`,
+  `get_module_preservation()` and `get_node_role_transition()`. Plot role
+  transitions with `ggnetview_role_transition()`.
+* Use `strategy = "group"` and `group_by` in `get_network_perturbation()`
+  to remove one category at a time. Graph lists, matched nulls, adaptive
+  targeting and survivor graphs are optional. Compare losses with
+  `ggnetview_perturbation_heatmap()`, evaluate individual nodes with
+  `get_node_robustness()` and summarize progressive attacks with
+  `get_network_critical_point()`.
+* Both differential analysis functions now support multi-group range
+  tests, planned contrasts and restricted permutations. Use `block` for
+  exchangeability blocks and `paired = TRUE` for complete matched data.
+  See `vignette("network-turnover", package = "ggNetView")`.
+
 * Set `keep_stats = TRUE` in the four matrix builders to retain sample
   counts, raw and adjusted p-values and the settings used to build the
   network. Retrieve them with `get_info_from_graph()`. Default outputs

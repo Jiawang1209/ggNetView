@@ -12,8 +12,21 @@ test_that("released signatures keep their order and defaults with documented add
   expect_setequal(getNamespaceExports("ggNetView"), c(
     names(released), "ggnetview_density", "get_network_stability",
     "get_network_sensitivity", "get_differential_network",
-    "ggnetview_differential", "ggnetview_stability", "get_differential_topology"
+    "ggnetview_differential", "ggnetview_stability", "get_differential_topology",
+    "get_network_overlap", "get_network_rewiring", "get_module_preservation",
+    "get_node_role_transition", "ggnetview_role_transition", "get_node_robustness",
+    "get_network_critical_point", "ggnetview_perturbation_heatmap"
   ))
+  attack <- released$get_network_perturbation
+  expect_identical(attack$strategy, quote(c("random", "targeted", "module", "manual")))
+  attack["graph_obj"] <- list(NULL)
+  attack$strategy <- quote(c("random", "targeted", "module", "manual", "group"))
+  released$get_network_perturbation <- as.pairlist(c(attack, alist(
+    graph_obj_list = NULL, group_by = NULL, null_model = c("none", "random", "degree", "abundance"),
+    abundance_col = NULL, match_bins = 5L, adaptive = FALSE, return_graph = FALSE,
+    keep_isolates = TRUE, update_centrality = TRUE, recompute_modules = FALSE,
+    exclude = c("Unassigned", "Unclassified", "Unknown", "Others")
+  )))
   for (nm in c("ggNetView", "ggNetView_multi_link")) {
     expect_identical(released[[nm]]$module_outline_method, quote(c("spline", "kde")))
     released[[nm]]$module_outline_method <- quote(c("spline", "kde", "mascarade"))
