@@ -6,7 +6,12 @@
   Both `ggNetView()` and `ggNetView_multi_link()` accept these layouts.
 * Use `ggnetview_density()` to draw a weighted Gaussian density map from
   saved positions or a graph. With `return_layout = TRUE`, the result
-  includes the plotted grid and the original layout data.
+  includes the plotted grid and the coordinates used. Saved networks
+  retain their grouping, node labels and last drawn positions after
+  automatic node separation. Supply network styles to overlay layers.
+* The three grouped layouts use `group_by` for visibility and outlines,
+  include small groups in module boundaries and support local degree
+  ordering with `layout_module = "order"`.
 * In `ggNetView()`, use `module_label_layout = "above"` for local titles.
   Both network and density plots accept a numeric column name for
   `node_label_size` and can suppress overlapping text at draw time.

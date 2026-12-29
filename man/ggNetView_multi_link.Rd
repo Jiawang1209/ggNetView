@@ -252,9 +252,10 @@ Radial offset applied to the "Others" module to move it outwards.}
 
 \item{layout_module}{Character, default \code{"random"}. Use
 \code{"adjacent"} for neighbouring positions or \code{"order"} for
-ordered blocks and rings. ForceAtlas2, linear columns, centred modules
-and radial score layouts keep the computed vertex
-coordinates and skip this assignment step.}
+ordered blocks and rings. For columns, centred modules and radial
+scores, \code{"order"} prioritises high-degree nodes within each
+column, disc or radial band, as in \code{\link{ggNetView}}.
+ForceAtlas2 keeps its computed vertex positions.}
 
 \item{group_by}{Character (default = "Modularity").
 Node column used for visual module outlines and optional module
@@ -413,7 +414,9 @@ Alpha (transparency) for module-to-module cross-group links. Single value or vec
 
 \item{drop_others}{Logical (default = FALSE).
 If TRUE, remove nodes in the \code{"Others"} module from each group's
-\code{graph_obj} before layout and plotting.
+\code{graph_obj} before layout and plotting. The three grouped layouts
+use \code{group_by} for this decision and require at least one visible
+node per network.
 This is a display-only switch: the module-overlap comparison always runs on the
 complete network (including \code{"Others"} nodes), so the set of cross-group
 module links is identical for \code{drop_others = TRUE} and \code{FALSE};
@@ -581,7 +584,8 @@ in this mode. Only \code{"forceatlas2"} accepts non-default values of
 \code{gravity}, \code{scaling_ratio}, \code{linlog} and \code{strong_gravity}.}
 
 \item{node_order}{Optional node column for \code{"multipartite_linear"}. Values
-increase from top to bottom. Ties and the default \code{NULL} follow vertex order.}
+increase from top to bottom. Ties follow vertex order. An explicit
+column takes precedence over \code{layout_module = "order"}.}
 
 \item{center_module}{Group name for \code{"circular_modules_centered"}. Numeric
 IDs are matched as names. The default \code{NULL} selects the largest group

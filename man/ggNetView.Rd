@@ -177,7 +177,8 @@ fill 95 percent of the disc (original behaviour); smaller values
 centre, exposing hub/periphery structure and producing visible
 inter-module whitespace.  Module disc centres and radii are
 invariant under \code{inner_shrink}; this parameter only affects
-the point cloud inside each module.  Ignored by all other layouts.}
+the point cloud inside each module. The same control adjusts the
+local clouds of \code{"circular_modules_centered"}.}
 
 \item{k_nn}{Numeric (default = 12).
 Number of nearest neighbors used to build the local adjacency graph
@@ -196,9 +197,11 @@ arranged relative to each other:
 geometric multipartite and \code{multirings} layouts.
 }
 
-\code{"multipartite_linear"}, \code{"circular_modules_centered"}, \code{"core_periphery"},
-\code{"forceatlas2"} and \code{"circlepack"} keep each vertex at its computed
-position and bypass this assignment step.}
+The three grouped layouts already place group members together.
+\code{"random"} and \code{"adjacent"} keep those positions. \code{"order"} places
+higher-degree nodes first within a group, from top to bottom in a
+column, from the centre outwards in a disc, or by angle within a
+radial band. \code{"forceatlas2"} and \code{"circlepack"} skip this step.}
 
 \item{group_by}{Character (default = \code{"Modularity"}).
 Node column used to group nodes into modules (drives module labels and
@@ -348,9 +351,13 @@ Draw a smooth outer boundary around each module; the shape is chosen by
 \code{module_outline_method}.}
 
 \item{module_outline_method}{Character (default = \code{"spline"}).
-Linear columns use narrow rounded borders for all three methods,
-since a line of nodes has no two-dimensional interior.
-Outside linear columns, modules with fewer than five nodes are skipped.
+In \code{"multipartite_linear"} the methods operate along the column
+axis with a small transverse width. The spline uses the quantiles
+of each half of the column. KDE keeps a positive bandwidth across
+the column. Mascarade fits all columns jointly after giving each
+column finite width. In the two radial layouts, small or
+collinear groups use a buffered hull, including a disc for a singleton.
+Other layouts retain their usual minimum group size.
 \itemize{
 \item \code{"spline"} draws a polar-quantile outline using \code{smooth.spline()}.
 Nodes are binned by angle around the module centroid, the
@@ -455,7 +462,9 @@ When TRUE, return a list with \verb{$plot} (ggplot) and \verb{$layout_data}
 downstream use (e.g. adding heatmaps and links).
 With automatic separation, \verb{$layout_data} contains the coordinates
 after jitter and before device-specific adjustments. These stay
-unchanged across redraws. For fixed coordinates that include separation,
+unchanged across redraws. \code{\link[=ggnetview_density]{ggnetview_density()}} can also read the
+last drawn positions and reuse the grouping and node label settings.
+For fixed coordinates that include separation,
 set \code{prevent_overlap = TRUE} and supply a numeric \code{overlap_span_mm}.
 In edge plotting data, \code{from_id}, \code{from_x}, \code{from_y}, \code{to_id}, \code{to_x}
 and \code{to_y} are generated endpoint fields. Conflicting supplied edge
@@ -479,6 +488,9 @@ the original edge vectors while bringing group members together.
 when a swap improves grouping. A well grouped layout may stay unchanged.
 \item Separate discs and blocks contract within each module region.
 \code{"multirings"} contracts groups along each ring.
+\item \code{"core_periphery"} contracts angles within each group and radial
+band, preserving score radii. \code{"circular_modules_centered"} keeps
+each module centroid fixed.
 \item \code{"dendrogram"} groups sibling leaves on their arcs. GO trees use
 \code{type} if the default \code{Modularity} column is absent. Positive
 attraction or enabled separation also activates leaf shrink and
@@ -527,7 +539,8 @@ in this mode. Only \code{"forceatlas2"} accepts non-default values of
 \code{gravity}, \code{scaling_ratio}, \code{linlog} and \code{strong_gravity}.}
 
 \item{node_order}{Optional node column for \code{"multipartite_linear"}. Values
-increase from top to bottom. Ties and the default \code{NULL} follow vertex order.}
+increase from top to bottom. Ties follow vertex order. An explicit
+column takes precedence over \code{layout_module = "order"}.}
 
 \item{center_module}{Group name for \code{"circular_modules_centered"}. Numeric
 IDs are matched as names. The default \code{NULL} selects the largest group
@@ -588,9 +601,17 @@ outer radius is \code{ceiling(sqrt(2 * n / node_add)) * r} for \code{n} nodes.
 This visual ranking does not estimate a statistical core-periphery model.
 }
 
+In these layouts \code{hide_others} and \code{drop_others} refer to \code{group_by}.
+If filtering would remove every node, the call stops with a message.
+\code{idx}, \code{k_nn} and \code{push_others_delta} belong to the separate module
+assignment step and have no effect here. Only the column and centred
+layouts use \code{anchor_dist} and \code{scale}. Only the radial layout uses
+\code{center} and \code{node_add}. Use \code{inner_shrink} or \code{iterations} for centred
+modules. Jitter and overlap prevention can move the final nodes.
+
 For a matching density map, pass the result of \code{return_layout = TRUE}
-to \code{\link[=ggnetview_density]{ggnetview_density()}}. For exact correspondence use the default
-\code{prevent_overlap = FALSE} or choose a fixed \code{overlap_span_mm}.
+to \code{\link[=ggnetview_density]{ggnetview_density()}}. With automatic separation draw the network
+first, or choose a fixed \code{overlap_span_mm} for reproducible coordinates.
 }
 
 \section{Layout adjustments}{

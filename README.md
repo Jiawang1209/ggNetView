@@ -470,11 +470,17 @@ ggNetView(obj, layout = "circular_modules_centered", inner_shrink = 0.75,
           module_label = "M", module_label_layout = "above",
           network_outline = FALSE, module_label_size = 3)
 net <- ggNetView(obj, layout = "core_periphery", core_by = "Strength",
-                 node_size = "Strength", return_layout = TRUE)
+                 node_size = "Strength", node_label = "top1",
+                 node_label_size = "Strength", return_layout = TRUE)
 net$plot
-ggnetview_density(net, weight = "Strength", node_label = "top1",
-                  node_label_size = "Strength")
+ggnetview_density(net, weight = "Strength")
 ```
+
+The density map reuses the grouping, labels and positions in `net`.
+Use `node_label = NULL` to hide the labels or add a network layer with
+`ggnetview_density(net, weight = "Strength", edge_alpha = 0.15)`.
+When using automatic node separation, draw `net$plot` first or set a
+fixed `overlap_span_mm` in `ggNetView()`.
 
 The [layout gallery](vignettes/layout-gallery.Rmd) shows how to choose
 the central group, change column spacing and adjust the density map.

@@ -5,20 +5,23 @@
 #' @noRd
 create_layout_multipartite_linear <- function(
     graph_obj, node_add = 7, r = 1, scale = TRUE, anchor_dist = 6,
-    orientation = "up", angle = 0, group_by = "Modularity", node_order = NULL) {
+    orientation = "up", angle = 0, group_by = "Modularity", node_order = NULL,
+    layout_module = "random") {
   .ggnv_layout_number(r, "r", positive = TRUE)
   .ggnv_layout_number(anchor_dist, "anchor_dist", positive = TRUE)
   .ggnv_layout_flag(scale, "scale")
   groups <- .ggnv_position_groups(graph_obj, group_by)
   if (!is.null(node_order)) {
     key <- .ggnv_position_column(graph_obj, node_order, "node_order")
+  } else {
+    key <- .ggnv_position_key(graph_obj, layout_module)
   }
   x <- (seq_along(groups) - (length(groups) + 1) / 2) * anchor_dist
   height <- (max(lengths(groups)) - 1) * r
   xy <- matrix(0, igraph::vcount(graph_obj), 2L)
   for (i in seq_along(groups)) {
     rows <- groups[[i]]
-    if (!is.null(node_order)) rows <- rows[order(key[rows], rows)]
+    if (!is.null(key)) rows <- rows[order(key[rows], rows)]
     xy[rows, 1L] <- x[i]
     n <- length(rows)
     if (n > 1L) {
@@ -27,29 +30,6 @@ create_layout_multipartite_linear <- function(
     }
   }
   .ggnv_rotate_positions(xy, orientation, angle)
-}
-
-# A collinear group has zero hull area. Buffer its convex hull by a small
-# circle. This also works for singletons, arbitrary rotations and jitter.
-.ggnv_linear_mask <- function(df, expand) {
-  groups <- split(seq_len(nrow(df)), df$cluster, drop = TRUE)
-  centres <- t(vapply(groups, function(i) c(mean(df$x[i]), mean(df$y[i])), numeric(2)))
-  span <- max(diff(range(df$x)), diff(range(df$y)))
-  gap <- if (length(groups) > 1L) min(FNN::get.knn(centres, k = 1L)$nn.dist) else span / 3
-  width <- if (gap > 0) gap * .12 else max(span * .02, .1)
-  theta <- seq(0, 2 * pi, length.out = 49L)[-49L]
-  pieces <- lapply(groups, function(i) {
-    v <- i[grDevices::chull(df$x[i], df$y[i])]
-    x <- as.vector(outer(df$x[v], width * cos(theta), "+"))
-    y <- as.vector(outer(df$y[v], width * sin(theta), "+"))
-    hull <- grDevices::chull(x, y)
-    hull <- c(hull, hull[1L])
-    cx <- mean(range(df$x[i]))
-    cy <- mean(range(df$y[i]))
-    data.frame(x = cx + (x[hull] - cx) * expand, y = cy + (y[hull] - cy) * expand,
-               cluster = as.character(df$cluster[i[1L]]), polygon_id = 1L)
-  })
-  dplyr::bind_rows(pieces)
 }
 
 # Keep collinear nodes on their own axis, including after rotation. Removing

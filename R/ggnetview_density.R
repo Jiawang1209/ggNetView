@@ -10,10 +10,21 @@
 #' @details
 #' For a network and a density map with matching positions, pass the result
 #' of `ggNetView(..., return_layout = TRUE)` directly to this function.
-#' Automatic overlap prevention moves points at draw time. To include that
-#' adjustment in the stored coordinates, set a numeric `overlap_span_mm`
-#' when creating the network. A bare `layout_data` object only contains
-#' stored coordinates.
+#' Network results and their `layout_data` retain grouping and node label
+#' settings when available. Override those settings by name, or set
+#' `node_label = NULL` to remove the labels. A new label selection uses
+#' overlap checking by default unless the network explicitly set it.
+#'
+#' Automatic overlap prevention moves points at draw time. Draw the
+#' network before making the map to use its final positions, or specify
+#' a numeric `overlap_span_mm` for reproducible separation.
+#'
+#' By default only density and any selected text are shown. Specify
+#' node aesthetics (e.g. `node_size` or `node_fill`) to overlay nodes.
+#' Use `show_edges = TRUE` or supply an edge aesthetic to draw edges.
+#' Explicit `show_edges = FALSE` takes precedence. Palettes apply to
+#' mapped colours. Module titles and outlines use the same switches as
+#' [ggNetView()].
 #'
 #' @param graph_obj A result from [ggNetView()] with `return_layout = TRUE`,
 #'   its `layout_data` component, or a `tbl_graph` from a package builder.
@@ -42,12 +53,16 @@
 #' @param group_by Node column defining groups for `"topN"`. Also forwarded
 #'   to [ggNetView()] when computing a new layout.
 #' @param return_layout If `TRUE`, also return the layout and density grid.
-#' @param ... Other [ggNetView()] arguments when supplying a graph, for
-#'   example `seed`, `layout_module`, `node_jitter` or `hide_others`.
+#' @param ... [ggNetView()] drawing arguments for optional overlays. A
+#'   graph also accepts layout arguments such as `seed`, `layout_module`,
+#'   `node_jitter` and `hide_others`. Saved coordinates skip layout.
+#' @param color Deprecated alias for `node_color_values` and
+#'   `edge_color_values`. Use `colors` for the density palette.
 #'
 #' @returns A ggplot object. With `return_layout = TRUE`, a list containing
-#'   `plot`, unchanged `layout_data`, and `density_data`, a data frame of
-#'   grid coordinates `x`, `y` and relative `density` between zero and one.
+#'   `plot`, the `layout_data` used for this map (including a snapshot of
+#'   the final positions if available), and `density_data`, a data frame
+#'   of grid coordinates `x`, `y` and relative `density` between zero and one.
 #' @export
 #' @md
 #' @examples
@@ -57,6 +72,7 @@
 #' net <- ggNetView(g, layout = "core_periphery", return_layout = TRUE)
 #' ggnetview_density(net, weight = "Degree", node_label = "top3",
 #'                   node_label_size = "Degree")
+#' ggnetview_density(net, node_size = 2, edge_alpha = 0.2, network_outline = TRUE)
 #' ggnetview_density(g, layout = "pack", layout_module = "order")
 ggnetview_density <- function(graph_obj,
                               layout = NULL,
@@ -73,10 +89,10 @@ ggnetview_density <- function(graph_obj,
                               node_label_check_overlap = TRUE,
                               group_by = "Modularity",
                               return_layout = FALSE,
-                              ...) {
+                              ...,
+                              color = deprecated()) {
   .ggnv_layout_flag(show_legend, "show_legend")
   .ggnv_layout_flag(return_layout, "return_layout")
-  .ggnv_layout_flag(node_label_check_overlap, "node_label_check_overlap")
   if (!is.numeric(grid_size) || length(grid_size) != 1L || !is.finite(grid_size) ||
       grid_size < 2 || grid_size > 1024 || grid_size != floor(grid_size)) {
     stop("`grid_size` must be an integer between 2 and 1024.", call. = FALSE)
@@ -92,7 +108,25 @@ ggnetview_density <- function(graph_obj,
     stop("`colors` must contain at least two valid colours.", call. = FALSE)
   }
 
-  ld <- .ggnv_density_layout(graph_obj, layout, group_by, ...)
+  # Match aliases before dispatch, including the exact name `color`, which
+  # R would otherwise partially match to the density palette `colors`.
+  settings <- list(group_by = group_by, node_label = node_label,
+                   node_label_size = node_label_size,
+                   node_label_size_range = node_label_size_range,
+                   node_label_family = node_label_family,
+                   node_label_check_overlap = node_label_check_overlap)
+  supplied <- intersect(names(settings), names(match.call(expand.dots = FALSE)))
+  dots <- list(...)
+  if (!missing(color)) dots["color"] <- list(color)
+  args <- .ggnv_rename_args(c(settings[supplied], dots), fn = "ggnetview_density",
+                            env = environment(), user_env = parent.frame())
+  supplied <- intersect(names(settings), names(args))
+  settings[supplied] <- args[supplied]
+  dots <- args[setdiff(names(args), supplied)]
+  net <- .ggnv_density_layout(graph_obj, layout, settings, supplied, dots)
+  ld <- net$layout_data
+  settings <- net$settings
+  .ggnv_layout_flag(settings$node_label_check_overlap, "node_label_check_overlap")
   d <- if (is.list(ld)) ld[["graph_ly_final"]]
   if (!is.data.frame(d) || !nrow(d) || !all(c("name", "x", "y") %in% names(d)) ||
       anyNA(d$name) || anyDuplicated(d$name) ||
@@ -121,45 +155,119 @@ ggnetview_density <- function(graph_obj,
   .ggnv_layout_number(bandwidth, "bandwidth", positive = TRUE)
   grid <- .ggnv_density_grid(d, w, bandwidth, grid_size)
 
-  p <- ggplot2::ggplot() +
+  p <- net$plot
+  # Keep the space reserved for outside module labels without clipping
+  # the tails of the density surface to the network's original limits.
+  limits <- p$coordinates$limits
+  if (!is.null(limits$x) && !is.null(limits$y)) {
+    p <- p + ggplot2::expand_limits(x = limits$x, y = limits$y)
+  }
+  if (!is.null(p$scales$get_scales("fill"))) p <- p + ggnewscale::new_scale_fill()
+  # NA lets ggplot add this layer only to the density guide. TRUE would
+  # also stamp a raster key over every node and edge legend.
+  p <- p +
     ggplot2::geom_raster(data = grid, ggplot2::aes(x, y, fill = .data$density),
-                         interpolate = TRUE, show.legend = show_legend) +
+                         interpolate = TRUE, inherit.aes = FALSE,
+                         show.legend = if (show_legend) NA else FALSE) +
     ggplot2::scale_fill_gradientn(colours = colors, values = stops, limits = c(0, 1),
                                   name = "Relative density") +
-    ggplot2::coord_fixed(expand = FALSE) +
     theme_ggnetview()
+  # Train a separate fill scale for the heatmap but paint it behind the
+  # network, including behind the translucent outlines.
+  n <- length(p$layers)
+  p$layers <- p$layers[c(n, seq_len(n - 1L))]
+  p$coordinates <- ggplot2::coord_fixed(expand = FALSE, clip = "off")
 
-  if (!is.null(node_label) && !is.character(node_label_size)) {
-    .ggnv_layout_number(node_label_size, "node_label_size")
+  if (!is.null(settings$node_label) && !is.character(settings$node_label_size)) {
+    .ggnv_layout_number(settings$node_label_size, "node_label_size")
   }
-  p <- p + .ggnv_node_label_layer(d, node_label, group_by, node_label_size,
-                                   node_label_size_range, node_label_family,
-                                   node_label_check_overlap, colour = node_label_color)
+  p <- p + .ggnv_node_label_layer(
+    d, settings$node_label, settings$group_by, settings$node_label_size,
+    settings$node_label_size_range, settings$node_label_family,
+    settings$node_label_check_overlap, colour = node_label_color)
   if (return_layout) return(list(plot = p, layout_data = ld, density_data = grid))
   p
 }
 
-.ggnv_density_layout <- function(graph_obj, layout, group_by, ...) {
-  if (inherits(graph_obj, "tbl_graph")) {
+.ggnv_density_layout <- function(graph_obj, layout, settings, supplied, dots) {
+  direct <- inherits(graph_obj, "tbl_graph")
+  node_args <- c("node_fill", "node_color", "node_shape", "node_size", "node_size_range",
+                 "node_alpha", "node_stroke", "node_fill_values", "node_color_values")
+  # By default nodes map fill and size, but neither nodes nor edges
+  # map colour. A legacy `color` palette alone should not draw both.
+  show_nodes <- any(names(dots) %in% setdiff(node_args, "node_color_values"))
+  edge_args <- grep("^edge_", names(formals(ggNetView)), value = TRUE)
+  if (!"show_edges" %in% names(dots)) {
+    modifiers <- c("edge_color_values", "edge_width_range", "edge_curvature")
+    dots$show_edges <- any(names(dots) %in% setdiff(edge_args, modifiers))
+  }
+  title <- dots[["module_label"]]
+  overlay <- show_nodes || isTRUE(dots$show_edges) || isTRUE(dots[["network_outline"]]) ||
+    isTRUE(dots[["module_outline"]]) || isTRUE(title) || is.character(title)
+  style <- c(node_args, "show_edges", edge_args,
+             grep("^(module_label|module_outline|network_outline)", names(formals(ggNetView)),
+                  value = TRUE))
+
+  if (direct) {
     if (is.null(layout)) stop("Supply `layout` for a graph.", call. = FALSE)
-    graph_obj <- ggNetView(graph_obj, layout = layout, group_by = group_by,
-                           return_layout = TRUE, ...)
-  } else if (!is.null(layout) || ...length()) {
-    stop("Omit `layout` and `...` when reusing saved coordinates.", call. = FALSE)
+    graph_obj <- do.call(ggNetView, c(list(graph_obj = graph_obj, layout = layout,
+                                           return_layout = TRUE),
+                                      settings[c("group_by", "node_label_family")], dots))
+  } else {
+    invalid <- setdiff(names(dots), c(style, "overlap_span_mm"))
+    if (!is.null(layout) || length(invalid)) {
+      stop("Omit layout arguments when reusing saved coordinates: ",
+           paste(c(if (!is.null(layout)) "layout", invalid), collapse = ", "), ".", call. = FALSE)
+    }
   }
   if (!is.list(graph_obj) ||
       !any(c("layout_data", "graph_ly_final") %in% names(graph_obj))) {
     stop("`graph_obj` must be a tbl_graph, a ggNetView result with `return_layout = TRUE`, ",
          "or its layout_data.", call. = FALSE)
   }
-  if ("graph_ly_final" %in% names(graph_obj)) return(graph_obj)
-  p <- graph_obj[["plot"]]
-  if (inherits(p, "ggplot") &&
-      any(vapply(p$layers, function(l) !is.null(l$ggnv_spec), logical(1)))) {
-    warning("Using saved coordinates before automatic separation. Set a numeric ",
-            "`overlap_span_mm` in ggNetView() for fixed, matched positions.", call. = FALSE)
+  ld <- if ("graph_ly_final" %in% names(graph_obj)) graph_obj else graph_obj[["layout_data"]]
+  saved <- attr(ld, "ggnv_settings", exact = TRUE)
+  if (!direct) {
+    inherit <- setdiff(intersect(names(settings), names(saved)), supplied)
+    # Selecting different labels uses density's usual overlap check unless
+    # the network explicitly specified a preference.
+    if ("node_label" %in% supplied && !identical(settings$node_label, saved$node_label) &&
+        !isTRUE(saved$node_label_check_overlap_explicit)) {
+      inherit <- setdiff(inherit, "node_label_check_overlap")
+    }
+    settings[inherit] <- saved[inherit]
   }
-  graph_obj[["layout_data"]]
+  ld <- .ggnv_resolve_density_layout(ld, overlap_span_mm = if (!direct) dots$overlap_span_mm)
+
+  p <- ggplot2::ggplot()
+  if (overlay) {
+    if (direct && !isTRUE(saved$auto_overlap)) {
+      p <- graph_obj$plot
+    } else {
+      graph <- ld[["graph_obj"]]
+      if (!inherits(graph, "tbl_graph")) {
+        stop("Network overlays require the complete `layout_data` from ggNetView().",
+             call. = FALSE)
+      }
+      # Reuse ggNetView's scales, masks, and edge mappings without running
+      # the layout algorithm or a second round of draw-time separation.
+      attr(graph, "ggnv_saved_layout") <- ld
+      original <- if (is.null(saved$layout)) "pack" else saved$layout
+      p <- do.call(ggNetView, c(list(graph_obj = graph, layout = original),
+                                settings[c("group_by", "node_label_family")],
+                                dots[intersect(names(dots), style)]))
+    }
+    if (!show_nodes) {
+      p$layers <- Filter(function(layer) !inherits(layer$geom, "GeomPoint"), p$layers)
+      # Unused manual node scales would otherwise warn when ggplot trains
+      # a plot with only edges, headings or outlines.
+      mapped <- unlist(lapply(p$layers, function(layer) names(layer$mapping)))
+      p$scales$scales <- Filter(function(scale) any(scale$aesthetics %in% mapped),
+                                p$scales$scales)
+    }
+    p <- p + ggplot2::labs(title = NULL)
+  }
+  list(layout_data = ld, settings = settings, plot = p)
 }
 
 # Gaussian separability reduces the work to a weighted matrix product.

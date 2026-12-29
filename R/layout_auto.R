@@ -90,6 +90,13 @@ makeContent.ggnv_layer <- function(x) {
       xy[ok, ] <- xy[ok, , drop = FALSE] + sweep((adjusted - unit_xy) * span, 2, scale, "/")
     }
   }
+  # The returned layout retains its original coordinates. Only the last
+  # drawing of this particular plot is recorded for density map reuse.
+  capture <- spec$capture
+  if (is.environment(capture)) {
+    capture$xy <- xy
+    capture$names <- spec$nodes$name
+  }
   result <- list(xy = xy, nodes = spec$nodes)
   if (!is.null(spec$tree)) {
     # Recompute the ggraph diagonal paths and leaf angles from the same
@@ -122,6 +129,9 @@ makeContent.ggnv_layer <- function(x) {
   data$x <- mask$x[keep]
   data$y <- mask$y[keep]
   data$group <- as.integer(interaction(mask$cluster[keep], mask$polygon_id[keep], drop = TRUE))
+  if (!is.null(spec$mask$layout) && "ring_id" %in% names(mask)) {
+    data$subgroup <- mask$ring_id[keep]
+  }
   data
 }
 
@@ -165,7 +175,7 @@ makeContent.ggnv_layer <- function(x) {
 .ggnv_auto_overlap <- function(p, padding, layout, strength = 0, by = "Modularity",
                                mask = NULL, mask_by = "Modularity", tree = FALSE,
                                network = "network", layers = seq_along(p$layers),
-                               mask_nodes = NULL) {
+                               mask_nodes = NULL, capture = NULL) {
   point <- layers[vapply(p$layers[layers], function(l) {
     inherits(l$geom, "GeomPoint") && (tree || "name" %in% names(l$data))
   }, logical(1))]
@@ -188,7 +198,7 @@ makeContent.ggnv_layer <- function(x) {
       list(kind = "edge", rows = match(raw$from_id, nodes$name), to = match(raw$to_id, nodes$name))
     } else if (inherits(layer$geom, "GeomPolygon") && "cluster" %in% names(raw)) {
       src <- if (is.null(mask_nodes)) nodes else mask_nodes
-      if (identical(layout, "multipartite_linear")) mask$layout <- layout
+      if (layout %in% .ggnv_position_layouts) mask$layout <- layout
       list(kind = "mask", mask = mask, style = as.character(raw$cluster),
            rows = match(src$name, nodes$name), clusters = src[[mask_by]])
     } else if (all(c("x_to", "y_to", "ID") %in% names(raw))) {
@@ -207,6 +217,7 @@ makeContent.ggnv_layer <- function(x) {
            nudge = inherits(layer$geom, "GeomTextRepel"))
     } else next
     if (i == point && layout == "multipartite_linear") spec$columns <- nodes[[by]]
+    if (i == point && !is.null(capture)) spec$capture <- capture
     spec$network <- network
     p$layers[[i]] <- .ggnv_defer_layer(layer, spec)
   }

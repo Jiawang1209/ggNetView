@@ -20,7 +20,8 @@ ggnetview_density(
   node_label_check_overlap = TRUE,
   group_by = "Modularity",
   return_layout = FALSE,
-  ...
+  ...,
+  color = deprecated()
 )
 }
 \arguments{
@@ -66,13 +67,18 @@ to \code{\link[=ggNetView]{ggNetView()}} when computing a new layout.}
 
 \item{return_layout}{If \code{TRUE}, also return the layout and density grid.}
 
-\item{...}{Other \code{\link[=ggNetView]{ggNetView()}} arguments when supplying a graph, for
-example \code{seed}, \code{layout_module}, \code{node_jitter} or \code{hide_others}.}
+\item{...}{\code{\link[=ggNetView]{ggNetView()}} drawing arguments for optional overlays. A
+graph also accepts layout arguments such as \code{seed}, \code{layout_module},
+\code{node_jitter} and \code{hide_others}. Saved coordinates skip layout.}
+
+\item{color}{Deprecated alias for \code{node_color_values} and
+\code{edge_color_values}. Use \code{colors} for the density palette.}
 }
 \value{
 A ggplot object. With \code{return_layout = TRUE}, a list containing
-\code{plot}, unchanged \code{layout_data}, and \code{density_data}, a data frame of
-grid coordinates \code{x}, \code{y} and relative \code{density} between zero and one.
+\code{plot}, the \code{layout_data} used for this map (including a snapshot of
+the final positions if available), and \code{density_data}, a data frame
+of grid coordinates \code{x}, \code{y} and relative \code{density} between zero and one.
 }
 \description{
 Reuse coordinates from \code{\link[=ggNetView]{ggNetView()}} or compute a layout once from a
@@ -84,10 +90,21 @@ depends on the layout, weights and bandwidth.
 \details{
 For a network and a density map with matching positions, pass the result
 of \code{ggNetView(..., return_layout = TRUE)} directly to this function.
-Automatic overlap prevention moves points at draw time. To include that
-adjustment in the stored coordinates, set a numeric \code{overlap_span_mm}
-when creating the network. A bare \code{layout_data} object only contains
-stored coordinates.
+Network results and their \code{layout_data} retain grouping and node label
+settings when available. Override those settings by name, or set
+\code{node_label = NULL} to remove the labels. A new label selection uses
+overlap checking by default unless the network explicitly set it.
+
+Automatic overlap prevention moves points at draw time. Draw the
+network before making the map to use its final positions, or specify
+a numeric \code{overlap_span_mm} for reproducible separation.
+
+By default only density and any selected text are shown. Specify
+node aesthetics (e.g. \code{node_size} or \code{node_fill}) to overlay nodes.
+Use \code{show_edges = TRUE} or supply an edge aesthetic to draw edges.
+Explicit \code{show_edges = FALSE} takes precedence. Palettes apply to
+mapped colours. Module titles and outlines use the same switches as
+\code{\link[=ggNetView]{ggNetView()}}.
 }
 \examples{
 ig <- igraph::make_graph("Zachary")
@@ -96,5 +113,6 @@ g <- build_graph_from_igraph(ig, top_modules = 3)
 net <- ggNetView(g, layout = "core_periphery", return_layout = TRUE)
 ggnetview_density(net, weight = "Degree", node_label = "top3",
                   node_label_size = "Degree")
+ggnetview_density(net, node_size = 2, edge_alpha = 0.2, network_outline = TRUE)
 ggnetview_density(g, layout = "pack", layout_module = "order")
 }

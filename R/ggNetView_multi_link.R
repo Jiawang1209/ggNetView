@@ -112,9 +112,10 @@
 #' Radial offset applied to the "Others" module to move it outwards.
 #' @param layout_module Character, default \code{"random"}. Use
 #'   \code{"adjacent"} for neighbouring positions or \code{"order"} for
-#'   ordered blocks and rings. ForceAtlas2, linear columns, centred modules
-#'   and radial score layouts keep the computed vertex
-#'   coordinates and skip this assignment step.
+#'   ordered blocks and rings. For columns, centred modules and radial
+#'   scores, \code{"order"} prioritises high-degree nodes within each
+#'   column, disc or radial band, as in \code{\link{ggNetView}}.
+#'   ForceAtlas2 keeps its computed vertex positions.
 #' @param group_by Character (default = "Modularity").
 #' Node column used for visual module outlines and optional module
 #' attraction. It must be present in every network.
@@ -234,7 +235,9 @@
 #' Alpha (transparency) for module-to-module cross-group links. Single value or vector.
 #' @param drop_others Logical (default = FALSE).
 #' If TRUE, remove nodes in the \code{"Others"} module from each group's
-#' \code{graph_obj} before layout and plotting.
+#' \code{graph_obj} before layout and plotting. The three grouped layouts
+#' use \code{group_by} for this decision and require at least one visible
+#' node per network.
 #' This is a display-only switch: the module-overlap comparison always runs on the
 #' complete network (including \code{"Others"} nodes), so the set of cross-group
 #' module links is identical for \code{drop_others = TRUE} and \code{FALSE};
@@ -754,7 +757,8 @@ ggNetView_multi_link <- function(mat = NULL,
   layout_extra <- .ggnv_layout_controls(
     layout, group_by, module_strength, prevent_overlap, overlap_padding,
     overlap_span_mm, iterations, gravity, scaling_ratio, linlog, strong_gravity,
-    node_order, center_module, core_by, center
+    node_order, center_module, core_by, center,
+    layout_module = layout_module, shrink = shrink
   )
   auto_overlap <- prevent_overlap && is.null(overlap_span_mm)
   # When optimization is enabled, shrink and jitter must wait for the final
@@ -821,7 +825,9 @@ ggNetView_multi_link <- function(mat = NULL,
 
     # drop_others acts on the source graph_obj BEFORE layout:
     # it removes "Others" nodes first, then downstream layout/plot are rebuilt.
-    if (isTRUE(drop_others)) {
+    if (isTRUE(drop_others) && layout %in% .ggnv_position_layouts) {
+      graph <- .ggnv_drop_groups(graph, group_by)
+    } else if (isTRUE(drop_others)) {
       node_tbl <- graph %>%
         tidygraph::activate(nodes) %>%
         tidygraph::as_tibble()
@@ -1781,6 +1787,10 @@ ggNetView_multi_link <- function(mat = NULL,
 
 
     if (isTRUE(network_outline) && nrow(graph_info[[index]]$ggplot_node_df) > 0) {
+      if (layout %in% .ggnv_position_layouts) {
+        frame <- .ggnv_outline_frame(graph_info[[index]]$ggplot_node_df)
+        p <- p + ggplot2::expand_limits(x = frame$x, y = frame$y)
+      }
       gname <- names(graph_info)[index]
       color_vec <- if (is.null(network_outline_color) || length(network_outline_color) == 0L) "grey50" else network_outline_color
 
@@ -1935,6 +1945,9 @@ ggNetView_multi_link <- function(mat = NULL,
 
     # Visual grouping is independent of the biological Modularity field used
     # for overlap statistics and cross-network module links.
+    if (layout %in% .ggnv_position_layouts && group_by != "Modularity") {
+      outer_node_df <- node_data[as.character(node_data[[group_by]]) != "Others", , drop = FALSE]
+    }
     outline_classes <- unique(as.character(node_data[[group_by]]))
     if (!is.factor(outer_node_df[[group_by]]) && !is.character(outer_node_df[[group_by]])) {
       outer_node_df[[group_by]] <- factor(as.character(outer_node_df[[group_by]]),
@@ -1981,7 +1994,8 @@ ggNetView_multi_link <- function(mat = NULL,
         }
     }
 
-    if (module_outline == "manual" && nrow(outer_node_df) > 2) {
+    min_points <- if (layout %in% .ggnv_position_layouts) 1L else 3L
+    if (module_outline == "manual" && nrow(outer_node_df) >= min_points) {
       maskTable <- generateMask_ggnetview(
         dims = outer_node_df %>% dplyr::select(x, y),
         clusters = outer_node_df[[group_by]],

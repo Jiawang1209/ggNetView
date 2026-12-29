@@ -67,7 +67,20 @@ generateMask_ggnetview <- function(dims,
   df <- dims
   df$cluster <- clusters
 
-  if (identical(layout, "multipartite_linear")) return(.ggnv_linear_mask(df, expand))
+  if (isTRUE(layout %in% .ggnv_position_layouts)) {
+    keep <- is.finite(df$x) & is.finite(df$y) & !is.na(clusters) & clusters != "Others"
+    df <- df[keep, c("x", "y", "cluster"), drop = FALSE]
+    if (!nrow(df)) return(.empty_mask_table())
+    df$cluster <- as.character(df$cluster)
+    if (identical(layout, "multipartite_linear")) {
+      return(.ggnv_linear_mask(df, method, q, expand, bandwidth_scale,
+                               n_grid, min_polygon_points))
+    }
+    # Keep the existing contours for well-defined two-dimensional modules.
+    # A small or collinear module should still have a visible boundary.
+    return(.ggnv_complete_mask(df, method, q, expand, bandwidth_scale,
+                               n_grid, min_polygon_points))
+  }
 
   if (method == "mascarade") {
     return(.mask_mascarade(df, expand))
@@ -218,7 +231,8 @@ generateMask_ggnetview <- function(dims,
                           expand,
                           bandwidth_scale,
                           n_grid,
-                          min_polygon_points) {
+                          min_polygon_points,
+                          column_width = NULL) {
 
   # Robust normal-reference bandwidth with safety floor
   hx <- .robust_bw(d$x) * bandwidth_scale
@@ -233,6 +247,17 @@ generateMask_ggnetview <- function(dims,
   # Pad the grid limits so the contour is not clipped at the bounding box
   pad_x <- max(hx * 4, diff(range(d$x)) * 0.2)
   pad_y <- max(hy * 4, diff(range(d$y)) * 0.2)
+  if (!is.null(column_width)) {
+    # MASS::kde2d divides h by four. Keep finite transverse support even
+    # for zero variance, and resolve the spacing between successive nodes.
+    pitch <- diff(range(d$y)) / nrow(d)
+    if (diff(range(d$x)) == 0) hx <- 0
+    hx <- max(hx, column_width * 1.2 * bandwidth_scale)
+    hy <- min(max(hy, max(pitch, column_width * 1.2) * bandwidth_scale),
+              2 * column_width * bandwidth_scale)
+    pad_x <- 1.25 * hx
+    pad_y <- 1.25 * hy
+  }
   lims <- c(
     min(d$x) - pad_x, max(d$x) + pad_x,
     min(d$y) - pad_y, max(d$y) + pad_y
@@ -240,16 +265,18 @@ generateMask_ggnetview <- function(dims,
 
   k <- MASS::kde2d(d$x, d$y, h = c(hx, hy), n = n_grid, lims = lims)
 
-  # Density at each data point (bilinear interpolation from the grid)
-  z_at_data <- .bilinear_interp(k$x, k$y, k$z, d$x, d$y)
-
-  # HDR threshold: density level c such that fraction of data points with
-  # z > c is exactly q -> the iso-density region contains a fraction q of the
-  # empirical probability mass.
-  threshold <- stats::quantile(z_at_data,
-                               probs = 1 - q,
-                               names = FALSE,
-                               na.rm = TRUE)
+  if (is.null(column_width)) {
+    # Empirical HDR threshold based on density at the data points.
+    z_at_data <- .bilinear_interp(k$x, k$y, k$z, d$x, d$y)
+    threshold <- stats::quantile(z_at_data, probs = 1 - q, names = FALSE, na.rm = TRUE)
+  } else {
+    # Equally spaced points on a line can all have the same density.
+    # Integrate the fitted surface instead, cutting between grid values.
+    z <- sort(as.vector(k$z), decreasing = TRUE)
+    i <- findInterval(q * sum(z), cumsum(z), all.inside = TRUE)
+    # A contour exactly through tied grid vertices can split into open arcs.
+    threshold <- min(mean(z[c(i, i + 1L)]), z[i] * (1 - sqrt(.Machine$double.eps)))
+  }
 
   # If every data point evaluated to NA/NaN density (e.g. degenerate KDE), the
   # quantile is NA and `contourLines(level = NA)` would crash. Fall back to the

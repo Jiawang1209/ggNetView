@@ -38,9 +38,17 @@
 #'   outer radius is `ceiling(sqrt(2 * n / node_add)) * r` for `n` nodes.
 #'   This visual ranking does not estimate a statistical core-periphery model.
 #'
+#' In these layouts `hide_others` and `drop_others` refer to `group_by`.
+#' If filtering would remove every node, the call stops with a message.
+#' `idx`, `k_nn` and `push_others_delta` belong to the separate module
+#' assignment step and have no effect here. Only the column and centred
+#' layouts use `anchor_dist` and `scale`. Only the radial layout uses
+#' `center` and `node_add`. Use `inner_shrink` or `iterations` for centred
+#' modules. Jitter and overlap prevention can move the final nodes.
+#'
 #' For a matching density map, pass the result of `return_layout = TRUE`
-#' to [ggnetview_density()]. For exact correspondence use the default
-#' `prevent_overlap = FALSE` or choose a fixed `overlap_span_mm`.
+#' to [ggnetview_density()]. With automatic separation draw the network
+#' first, or choose a fixed `overlap_span_mm` for reproducible coordinates.
 #'
 #' @section Layout adjustments:
 #' For the edge-based layout use [ForceAtlas2][forceatlas2]. To adjust an
@@ -127,7 +135,8 @@
 #'   `"circular_modules_*"`. An unknown name errors with the full list of
 #'   available layouts.
 #' @param node_order Optional node column for `"multipartite_linear"`. Values
-#'   increase from top to bottom. Ties and the default `NULL` follow vertex order.
+#'   increase from top to bottom. Ties follow vertex order. An explicit
+#'   column takes precedence over `layout_module = "order"`.
 #' @param center_module Group name for `"circular_modules_centered"`. Numeric
 #'   IDs are matched as names. The default `NULL` selects the largest group
 #'   excluding `"Others"` when possible. Ties follow group order.
@@ -159,6 +168,9 @@
 #'     when a swap improves grouping. A well grouped layout may stay unchanged.
 #'   * Separate discs and blocks contract within each module region.
 #'     `"multirings"` contracts groups along each ring.
+#'   * `"core_periphery"` contracts angles within each group and radial
+#'     band, preserving score radii. `"circular_modules_centered"` keeps
+#'     each module centroid fixed.
 #'   * `"dendrogram"` groups sibling leaves on their arcs. GO trees use
 #'     `type` if the default `Modularity` column is absent. Positive
 #'     attraction or enabled separation also activates leaf shrink and
@@ -205,7 +217,8 @@
 #'   centre, exposing hub/periphery structure and producing visible
 #'   inter-module whitespace.  Module disc centres and radii are
 #'   invariant under `inner_shrink`; this parameter only affects
-#'   the point cloud inside each module.  Ignored by all other layouts.
+#'   the point cloud inside each module. The same control adjusts the
+#'   local clouds of `"circular_modules_centered"`.
 #' @param k_nn Numeric (default = 12).
 #'   Number of nearest neighbors used to build the local adjacency graph
 #'   for `layout_module = "adjacent"` / `"order"`.
@@ -219,9 +232,11 @@
 #'   - `"order"`: modules are distributed by order; required by the
 #'     geometric multipartite and `multirings` layouts.
 #'
-#'   `"multipartite_linear"`, `"circular_modules_centered"`, `"core_periphery"`,
-#'   `"forceatlas2"` and `"circlepack"` keep each vertex at its computed
-#'   position and bypass this assignment step.
+#'   The three grouped layouts already place group members together.
+#'   `"random"` and `"adjacent"` keep those positions. `"order"` places
+#'   higher-degree nodes first within a group, from top to bottom in a
+#'   column, from the centre outwards in a disc, or by angle within a
+#'   radial band. `"forceatlas2"` and `"circlepack"` skip this step.
 #' @param group_by Character (default = `"Modularity"`).
 #'   Node column used to group nodes into modules (drives module labels and
 #'   top-N node labels and optional module attraction). `"pie"` switches to the scatterpie rendering path,
@@ -347,9 +362,13 @@
 #'   Draw a smooth outer boundary around each module; the shape is chosen by
 #'   `module_outline_method`.
 #' @param module_outline_method Character (default = `"spline"`).
-#'   Linear columns use narrow rounded borders for all three methods,
-#'   since a line of nodes has no two-dimensional interior.
-#'   Outside linear columns, modules with fewer than five nodes are skipped.
+#'   In `"multipartite_linear"` the methods operate along the column
+#'   axis with a small transverse width. The spline uses the quantiles
+#'   of each half of the column. KDE keeps a positive bandwidth across
+#'   the column. Mascarade fits all columns jointly after giving each
+#'   column finite width. In the two radial layouts, small or
+#'   collinear groups use a buffered hull, including a disc for a singleton.
+#'   Other layouts retain their usual minimum group size.
 #'   - `"spline"` draws a polar-quantile outline using `smooth.spline()`.
 #'     Nodes are binned by angle around the module centroid, the
 #'     `module_outline_q` quantile of their radius is taken per bin, and the
@@ -431,7 +450,9 @@
 #'   downstream use (e.g. adding heatmaps and links).
 #'   With automatic separation, `$layout_data` contains the coordinates
 #'   after jitter and before device-specific adjustments. These stay
-#'   unchanged across redraws. For fixed coordinates that include separation,
+#'   unchanged across redraws. [ggnetview_density()] can also read the
+#'   last drawn positions and reuse the grouping and node label settings.
+#'   For fixed coordinates that include separation,
 #'   set `prevent_overlap = TRUE` and supply a numeric `overlap_span_mm`.
 #'   In edge plotting data, `from_id`, `from_x`, `from_y`, `to_id`, `to_x`
 #'   and `to_y` are generated endpoint fields. Conflicting supplied edge
@@ -685,7 +706,9 @@ ggNetView <- function(graph_obj,
 
   # drop_others acts on the source graph_obj BEFORE layout:
   # it removes "Others" nodes first, then downstream layout/plot are rebuilt.
-  if (isTRUE(drop_others)) {
+  if (isTRUE(drop_others) && length(layout) == 1L && layout %in% .ggnv_position_layouts) {
+    graph_obj <- .ggnv_drop_groups(graph_obj, group_by)
+  } else if (isTRUE(drop_others)) {
     node_tbl <- graph_obj %>%
       tidygraph::activate(nodes) %>%
       tidygraph::as_tibble()
@@ -795,7 +818,8 @@ ggNetView <- function(graph_obj,
   layout_extra <- .ggnv_layout_controls(
     layout, group_by, module_strength, prevent_overlap, overlap_padding,
     overlap_span_mm, iterations, gravity, scaling_ratio, linlog, strong_gravity,
-    node_order, center_module, core_by, center
+    node_order, center_module, core_by, center,
+    layout_module = layout_module, shrink = shrink
   )
   # When optimization is enabled, shrink and jitter must wait for the final
   # assignment. The original paths retain their historical order otherwise.
@@ -834,8 +858,13 @@ ggNetView <- function(graph_obj,
   # find layout functions from ggNetView package
   lay_func <- utils::getFromNamespace(func_name, "ggNetView")
 
-  # get ly1
-  if (length(layout_extra)) {
+  # Density overlays can reuse an already positioned graph. The attribute
+  # is private to that call, and is never attached to the original graph.
+  saved <- attr(graph_obj, "ggnv_saved_layout", exact = TRUE)
+  if (!is.null(saved)) {
+    ly1 <- saved$graph_ly_final[, c("x", "y")]
+    saved$layout <- ly1
+  } else if (length(layout_extra)) {
     lay_args <- list(graph_obj = graph_obj, node_add = node_add, r = r,
                      scale = scale, anchor_dist = anchor_dist,
                      orientation = orientation, angle = angle)
@@ -878,10 +907,10 @@ ggNetView <- function(graph_obj,
 
   # get ly1_1
 
-  ly1_1 <- NULL
+  ly1_1 <- saved
 
   # Vertex-specific coordinates must never be reassigned to other nodes.
-  if (keep_coordinates || func_name == "create_layout_circlepack") {
+  if (is.null(ly1_1) && (keep_coordinates || func_name == "create_layout_circlepack")) {
     ly1_1 <- module_layout_passthrough(graph_obj,
                                        layout = ly1,
                                        jitter = arrange_jitter,
@@ -968,7 +997,7 @@ ggNetView <- function(graph_obj,
     )
   }
 
-  if (refine || prevent_overlap) {
+  if (is.null(saved) && (refine || prevent_overlap)) {
     ly1_1 <- .ggnv_finish_layout(
       ly1_1, layout, group_by, module_strength, shrink, node_jitter,
       node_jitter_sd, prevent_overlap, node_size, node_size_range, node_stroke,
@@ -983,24 +1012,18 @@ ggNetView <- function(graph_obj,
 
   if (group_by != "pie") {
 
-    # Optional: scale layout to fit in radius (for use with ggnetview_modularity_heatmaps)
-    if (!is.null(scale_radius) && is.finite(scale_radius) && scale_radius > 0) {
-      xr_net <- range(ly1_1$graph_ly_final$x, na.rm = TRUE)
-      yr_net <- range(ly1_1$graph_ly_final$y, na.rm = TRUE)
-      scale_net <- max(diff(xr_net), diff(yr_net), 1e-8)
-      cx <- mean(xr_net)
-      cy <- mean(yr_net)
-      # These two layouts assign meaning to the origin. A bounding-box
-      # translation would displace the hub and change radial ordering.
-      if (layout %in% c("core_periphery", "circular_modules_centered")) {
-        cx <- cy <- 0
-        scale_net <- max(2 * abs(c(xr_net, yr_net)), 1e-8)
-      }
-      ly1_1[["graph_ly_final"]] <- ly1_1[["graph_ly_final"]] %>%
-        dplyr::mutate(
-          x = (x - cx) / scale_net * scale_radius,
-          y = (y - cy) / scale_net * scale_radius
-        )
+    # Fixed separation precedes scaling and hiding. Keep only the columns
+    # needed to replay that step for a saved, device-dependent network.
+    auto_overlap <- prevent_overlap && is.null(overlap_span_mm)
+    rescale <- !is.null(scale_radius) && is.finite(scale_radius) && scale_radius > 0
+    before_display <- NULL
+    if (isTRUE(return_layout) && auto_overlap && (rescale || isTRUE(hide_others))) {
+      cols <- c("name", "x", "y", group_by, if (is.character(node_size)) node_size)
+      before_display <- ly1_1$graph_ly_final[, intersect(cols, names(ly1_1$graph_ly_final)),
+                                             drop = FALSE]
+    }
+    if (rescale) {
+      ly1_1$graph_ly_final <- .ggnv_scale_radius(ly1_1$graph_ly_final, layout, scale_radius)
       ly1_1[["layout"]] <- dplyr::select(ly1_1[["graph_ly_final"]], x, y)
       ly1_1[["ggplot_data"]] <- get_location(ly1_1[["graph_ly_final"]], ly1_1[["graph_obj"]])
     }
@@ -1028,11 +1051,14 @@ ggNetView <- function(graph_obj,
 
     # hide_others acts only at the visualization stage (post-layout):
     # it drops "Others" from rendered data while keeping the existing layout.
-    if (isFALSE(hide_others)) {
-      ly1_1 <- ly1_1
-    }else{
-      ly1_1[["graph_ly_final"]] <- ly1_1[["graph_ly_final"]] %>%
-        dplyr::filter(as.character(Modularity) %in% module_info)
+    if (!isFALSE(hide_others)) {
+      d <- ly1_1$graph_ly_final
+      if (layout %in% .ggnv_position_layouts) {
+        keep <- .ggnv_visible_groups(d[[group_by]], "hide_others", group_by)
+        ly1_1$graph_ly_final <- d[keep, , drop = FALSE]
+      } else {
+        ly1_1$graph_ly_final <- dplyr::filter(d, as.character(Modularity) %in% module_info)
+      }
 
       ly1_1[["graph_obj"]] <- ly1_1[["graph_obj"]] %>%
         tidygraph::filter(name %in% ly1_1[["graph_ly_final"]]$name)
@@ -1042,6 +1068,13 @@ ggNetView <- function(graph_obj,
 
       ly1_1[["ggplot_data"]] <- get_location(ly1_1[["graph_ly_final"]],
                                              ly1_1[["graph_obj"]])
+    }
+
+    # Others has no module label or contour. Avoid training empty scales
+    # when it is the only group, retaining points, edges and network outline.
+    if (layout %in% .ggnv_position_layouts &&
+        all(as.character(ly1_1$graph_ly_final[[group_by]]) == "Others")) {
+      show_module_label <- above_label <- module_outline <- FALSE
     }
 
     xr <- NULL; yr <- NULL; x_mid <- NULL
@@ -1067,10 +1100,17 @@ ggNetView <- function(graph_obj,
     # room to separate compressed markers. Keep the actual layout unchanged.
     column_frame <- layout == "multipartite_linear" && prevent_overlap &&
       is.null(overlap_span_mm) && is.null(scale_radius) && (shrink < 1 || module_strength > 0)
+    frame <- if (isTRUE(network_outline) && layout %in% .ggnv_position_layouts) {
+      .ggnv_outline_frame(ly1_1$graph_ly_final)
+    }
     .build_label_location <- function(){
       # ---- basic geometry shared by both strategies ----
       xr <<- range(ly1_1[["layout"]]$x)
       yr <<- range(ly1_1[["layout"]]$y)
+      if (!is.null(frame)) {
+        xr <<- range(xr, frame$x)
+        yr <<- range(yr, frame$y)
+      }
       if (column_frame) {
         xr <<- range(xr, ly1$x)
         yr <<- range(yr, ly1$y)
@@ -1354,7 +1394,7 @@ ggNetView <- function(graph_obj,
 
     # Only the new positioned layouts take their regions from group_by.
     custom_regions <- layout %in% .ggnv_position_layouts && group_by != "Modularity"
-    mask_by <- if (custom_regions) group_by else "modularity3"
+    mask_by <- if (layout %in% .ggnv_position_layouts) group_by else "modularity3"
     mask_levels <- if (custom_regions) {
       .ggnv_class_order(ly1_1$graph_ly_final[[group_by]])
     } else levels(ly1_1$graph_ly_final$Modularity)
@@ -1683,7 +1723,7 @@ ggNetView <- function(graph_obj,
       size_scale_points +
       # the module label / outline blocks below add their own coord_equal()
       (if (isFALSE(show_module_label) && isFALSE(module_outline)) {
-        ggplot2::coord_fixed(clip = if (above_label) "off" else "on")
+        ggplot2::coord_fixed(clip = if (above_label || !is.null(frame)) "off" else "on")
       } else NULL) +
       theme_ggnetview() +
       fill_scale_points +
@@ -1692,6 +1732,9 @@ ggNetView <- function(graph_obj,
       size_guide_points +
       fill_guide_points
 
+    if (!is.null(frame) && !show_module_label) {
+      p1_1 <- p1_1 + ggplot2::expand_limits(x = frame$x, y = frame$y)
+    }
     if (column_frame && !show_module_label) {
       p1_1 <- p1_1 + ggplot2::expand_limits(x = range(ly1$x), y = range(ly1$y))
     }
@@ -1919,27 +1962,32 @@ ggNetView <- function(graph_obj,
 
   }
 
-  if (prevent_overlap && is.null(overlap_span_mm)) {
+  capture <- if (auto_overlap && isTRUE(return_layout)) new.env(parent = emptyenv())
+  if (auto_overlap) {
     p1_1 <- .ggnv_auto_overlap(
       p1_1, overlap_padding, layout, module_strength, group_by,
       mask = list(q = module_outline_q, expand = module_outline_expand,
                   bandwidth_scale = module_outline_bandwidth, method = module_outline_method),
-      mask_by = mask_by
+      mask_by = mask_by, capture = capture
     )
   }
   if (isTRUE(return_layout) && exists("ly1_1", inherits = FALSE) &&
       !is.null(ly1_1$graph_ly_final) && "Modularity" %in% colnames(ly1_1$graph_ly_final)) {
-    module_centroids <- ly1_1$graph_ly_final %>%
-      dplyr::filter(as.character(.data$Modularity) != "Others") %>%
-      dplyr::group_by(.data$Modularity) %>%
-      dplyr::summarise(x = mean(.data$x, na.rm = TRUE), y = mean(.data$y, na.rm = TRUE), .groups = "drop") %>%
-      dplyr::mutate(ID = as.character(.data$Modularity)) %>%
-      dplyr::select("ID", "x", "y")
     layout_data <- list(
       graph_ly_final = ly1_1$graph_ly_final,
       graph_obj = ly1_1$graph_obj,
       ggplot_data = ly1_1$ggplot_data,
-      module_centroids = module_centroids
+      module_centroids = .ggnv_module_centroids(ly1_1$graph_ly_final)
+    )
+    attr(layout_data, "ggnv_settings") <- list(
+      layout = layout, group_by = group_by, node_label = node_label,
+      node_label_size = node_label_size, node_label_size_range = node_label_size_range,
+      node_label_family = node_label_family, node_label_check_overlap = node_label_check_overlap,
+      node_label_check_overlap_explicit = !missing(node_label_check_overlap),
+      auto_overlap = auto_overlap, capture = capture, overlap_span_mm = overlap_span_mm,
+      before_display = before_display, scale_radius = if (rescale) scale_radius,
+      overlap_padding = overlap_padding, node_size = node_size, node_size_range = node_size_range,
+      node_stroke = node_stroke, module_strength = module_strength
     )
     return(list(plot = p1_1, layout_data = layout_data))
   }

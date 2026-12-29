@@ -13,10 +13,12 @@
 create_layout_circular_modules_centered <- function(
     graph_obj, node_add = 7, r = 1, scale = TRUE, anchor_dist = 6,
     orientation = "up", angle = 0, group_by = "Modularity",
-    center_module = NULL, inner_shrink = 1, iterations = NULL) {
+    center_module = NULL, inner_shrink = 1, iterations = NULL,
+    layout_module = "random", module_strength = 0, shrink = 1) {
   .ggnv_layout_number(r, "r", positive = TRUE)
   .ggnv_layout_number(anchor_dist, "anchor_dist", positive = TRUE)
   .ggnv_layout_number(inner_shrink, "inner_shrink", positive = TRUE)
+  .ggnv_layout_number(shrink, "shrink")
   .ggnv_layout_flag(scale, "scale")
   groups <- .ggnv_position_groups(graph_obj, group_by)
   sizes <- lengths(groups)
@@ -65,6 +67,7 @@ create_layout_circular_modules_centered <- function(
   }
 
   xy <- matrix(0, nrow = igraph::vcount(graph), ncol = 2L)
+  key <- .ggnv_position_key(graph_obj, layout_module)
   for (i in seq_along(groups)) {
     # Induced subgraphs use original vertex order, even for interleaved groups.
     keep <- groups[[i]]
@@ -77,6 +80,17 @@ create_layout_circular_modules_centered <- function(
     # enforce the disc bound without moving the anchor or changing shape.
     local <- sweep(local, 2L, colMeans(local))
     local <- local / max(1, sqrt(rowSums(local^2)))
+    if (names(groups)[i] != "Others" && (module_strength > 0 || shrink != 1)) {
+      # Unequal attraction can shift the mean of an asymmetric point cloud.
+      local <- .ggnv_attract_offsets(local, module_strength)
+      local <- sweep(local, 2L, colMeans(local)) * shrink
+    }
+    if (!is.null(key)) {
+      # Retain the local FR slots and their relative order for tied degrees.
+      distance <- rowSums(local^2)
+      keep <- keep[order(key[keep], distance)]
+      local <- local[order(distance), , drop = FALSE]
+    }
     xy[keep, ] <- sweep(local * radii[i] * inner_shrink, 2L, anchors[i, ], "+")
   }
   .ggnv_rotate_positions(xy, orientation, angle)

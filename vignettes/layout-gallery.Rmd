@@ -372,8 +372,14 @@ columns or surrounding groups use `order_graph()` or a factor in
 
 Each column spans the same height. Use `scale = FALSE` for equal spacing
 between neighbouring nodes instead. `node_order` sorts a node column
-from top to bottom, with ties in vertex order. Without it the original
-vertex order is used within each column.
+from top to bottom, with ties in vertex order. Without it the default
+keeps vertex order. Use `layout_module = "order"` to put higher-degree
+nodes first. The same option gives hubs the inner slots of their own
+disc or orders them by angle within each radial band.
+
+For these layouts `hide_others = TRUE` hides the nodes labelled `Others`
+in the `group_by` column after placement. `drop_others = TRUE` removes
+them before placement. Keep at least one group visible.
 
 ```{r linear-columns, fig.width=8, fig.height=4.8, fig.cap="Modules in columns, ordered by node name"}
 module_colours <- grDevices::hcl.colors(length(unique(get_graph_nodes(g)$Modularity)),
@@ -427,13 +433,16 @@ runs from zero to the grid maximum, set to one. Each node contributes
 in proportion to `weight`. Omit it to count all nodes equally.
 `bandwidth` is the Gaussian standard deviation in layout units.
 Changing it affects the surface and leaves the coordinates unchanged.
-For fixed overlap prevention, set a numeric `overlap_span_mm` in the
-network call.
+The saved network also supplies the group and text settings. Pass
+`node_label = NULL` to omit labels. Add network layers by specifying
+their usual options, for example `edge_alpha = .15` or
+`module_outline = TRUE`. With automatic overlap prevention, draw
+`net$plot` first to reuse its last displayed positions. Set a numeric
+`overlap_span_mm` in the network call to make them independent of the
+graphics device.
 
 ```{r saved-density, fig.cap="Relative density weighted by strength on the same layout"}
-surface <- ggnetview_density(net, weight = "Strength", node_label = "top1",
-                             node_label_size = "Strength", node_label_size_range = c(2, 4),
-                             return_layout = TRUE)
+surface <- ggnetview_density(net, weight = "Strength", return_layout = TRUE)
 stopifnot(identical(surface$layout_data, net$layout_data))
 surface$plot + no_key
 ```

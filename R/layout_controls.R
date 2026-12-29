@@ -23,7 +23,7 @@
                                   overlap_padding, overlap_span_mm, iterations, gravity,
                                   scaling_ratio, linlog, strong_gravity,
                                   node_order = NULL, center_module = NULL, core_by = NULL,
-                                  center = TRUE) {
+                                  center = TRUE, layout_module = "random", shrink = 1) {
   .ggnv_layout_number(module_strength, "module_strength")
   .ggnv_layout_flag(prevent_overlap, "prevent_overlap")
   .ggnv_layout_number(overlap_padding, "overlap_padding")
@@ -47,7 +47,15 @@
       extra[[arg]] <- value
     }
   }
-  if (layout %in% .ggnv_position_layouts) extra$group_by <- group_by
+  if (layout %in% .ggnv_position_layouts) {
+    extra$group_by <- group_by
+    extra$layout_module <- layout_module
+    # The generators know the exact bands and anchors before rotation.
+    if (layout %in% c("core_periphery", "circular_modules_centered")) {
+      extra$module_strength <- module_strength
+      extra$shrink <- shrink
+    }
+  }
   if (layout == "core_periphery") extra$center <- center
   if (!is.null(iterations)) {
     if (!layout %in% c("forceatlas2", "fr", "fr1", "fr2", "kk", "stress", "WGCNA",
@@ -73,6 +81,15 @@
          "specific to layout 'forceatlas2'.", call. = FALSE)
   }
   extra
+}
+
+# Use the existing degree-first convention only inside a fixed column,
+# disc or band. The native positions already keep group members adjacent.
+.ggnv_position_key <- function(graph_obj, layout_module) {
+  if (layout_module != "order") return(NULL)
+  degree <- igraph::vertex_attr(graph_obj, "Degree")
+  if (is.null(degree)) degree <- igraph::degree(graph_obj)
+  dplyr::desc(degree)
 }
 
 #' Identify the groups eligible for module attraction
@@ -144,19 +161,23 @@
 
 # Keep a module's local frame. Increasing attraction acts more strongly on
 # outlying nodes than on its core, unlike the uniform shrink multiplier.
+.ggnv_attract_offsets <- function(delta, strength) {
+  if (strength > 0) {
+    distance <- sqrt(rowSums(delta^2))
+    if (max(distance) > 0) {
+      delta <- delta / (1 + strength * distance / max(distance))
+    }
+  }
+  delta
+}
+
 .ggnv_contract_groups <- function(xy, group, strength, shrink) {
   members <- which(group > 0L)
   for (rows in split(members, group[members])) {
     if (length(rows) < 2L) next
     pos <- xy[rows, , drop = FALSE]
     centre <- colMeans(pos)
-    delta <- sweep(pos, 2L, centre)
-    if (strength > 0) {
-      distance <- sqrt(rowSums(delta^2))
-      if (max(distance) > 0) {
-        delta <- delta / (1 + strength * distance / max(distance))
-      }
-    }
+    delta <- .ggnv_attract_offsets(sweep(pos, 2L, centre), strength)
     xy[rows, ] <- sweep(delta * shrink, 2L, centre, "+")
   }
   xy
@@ -165,10 +186,11 @@
 # Unwrap each occupied arc across its largest gap, so that a group straddling
 # -pi and pi stays together. For a complete evenly spaced ring, use its
 # first point as the cut to make the result equivariant to rotating the plot.
-.ggnv_contract_arcs <- function(xy, groups, strength, shrink) {
+.ggnv_contract_arcs <- function(xy, groups, strength, shrink, band = NULL) {
   radius <- sqrt(rowSums(xy^2))
   active <- which(groups > 0L & radius > 0)
-  ring <- interaction(signif(radius[active], 12L), groups[active], drop = TRUE)
+  ring <- if (is.null(band)) signif(radius[active], 12L) else band[active]
+  ring <- interaction(ring, groups[active], drop = TRUE)
   for (i in split(active, ring)) {
     if (length(i) < 2L) next
     a <- atan2(xy[i, 2], xy[i, 1])
@@ -334,14 +356,15 @@
   if (layout %in% c("forceatlas2", .ggnv_position_layouts) || module_strength > 0) {
     .ggnv_layout_number(shrink, "shrink")
     xy <- as.matrix(d[, c("x", "y")])
-    if (module_strength > 0 || shrink != 1) {
+    if (!layout %in% c("core_periphery", "circular_modules_centered") &&
+        (module_strength > 0 || shrink != 1)) {
       groups <- .ggnv_layout_groups(d, group_by)
       # Self-arranging and block layouts keep their assigned module regions.
       if (layout == "forceatlas2") {
         # The solver already applied the module springs.
         if (module_strength > 0) reserve_groups <- groups
         strength <- 0
-      } else if (layout %in% c("multirings", "core_periphery")) {
+      } else if (layout == "multirings") {
         xy <- .ggnv_contract_arcs(xy, groups, module_strength, shrink)
         strength <- 0
         shrink <- 1
@@ -349,8 +372,8 @@
         xy <- .ggnv_relax_modules(xy, groups, placed, module_strength)
         reserve_groups <- groups
         strength <- 0
-      } else if (layout %in% .ggnv_position_layouts) {
-        # Each column or disc is already defined by group_by.
+      } else if (layout == "multipartite_linear") {
+        # Each column is already defined by group_by.
         strength <- module_strength
       } else if (layout %in% c("WGCNA", "circlepack") ||
                  grepl("partite|^circular_modules_|^consensus_module_", layout)) {
