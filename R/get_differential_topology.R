@@ -106,6 +106,15 @@ get_differential_topology <- function(mat, group_info, groups = NULL,
   second <- estimate(which(labels == groups[2L]))
   difference <- second - first
   observed <- abs(difference)
+  # Allow for rounding in path averages and eigenvector calculations.
+  # Cohesion scales with abundance, so a fixed absolute tolerance would
+  # turn all differences into ties when abundances are in very small units.
+  tolerance <- 1e-12 * pmax(1, observed)
+  if (!design$settings$transfrom.method %in% c("center", "scale")) {
+    cohesion <- names(first) %in% c("Cohension_Positive", "Cohension_Negative")
+    tolerance[cohesion] <- 1e-12 * pmax(abs(first[cohesion]), abs(second[cohesion]),
+                                        observed[cohesion])
+  }
 
   # Keep the sampling stream unchanged when the contrast is reversed.
   original <- which(labels == labels[1L])
@@ -129,8 +138,7 @@ get_differential_topology <- function(mat, group_info, groups = NULL,
     delta <- if (identical(idx, original)) observed else abs(estimate(idx) - estimate(-idx))
     ok <- is.finite(observed) & is.finite(delta)
     valid <- valid + mult * ok
-    # Allow for rounding in path averages and eigenvector calculations.
-    exceed <- exceed + mult * (ok & delta >= observed - 1e-12 * pmax(1, observed))
+    exceed <- exceed + mult * (ok & delta >= observed - tolerance)
   }
   offset <- as.integer(!exact)
   p <- rep(NA_real_, length(valid))

@@ -120,6 +120,32 @@ test_that("topology controls reject ambiguous or invalid values", {
   }
 })
 
+test_that("feature and sample IDs remain data when calculating cohesion", {
+  m <- .topology_draw_matrix()
+  run <- function(x) get_network_stability(
+    x, bootstrap = 2, topology = TRUE, topology.bootstrap = 1,
+    r.threshold = .35, p.threshold = .5, proc = "none"
+  )
+  original <- run(m)
+  # These are valid identifiers even when they have special meanings to
+  # rownames_to_column() and tibble's name repair.
+  rownames(m)[1:4] <- c("ASV", "..1", "...", "ASV_to")
+  colnames(m)[1:4] <- c("ASV", "..1", "...", "Groups")
+  renamed <- run(m)
+  expect_equal(renamed$topology, original$topology)
+  expect_equal(renamed$topology_draws, original$topology_draws)
+  expect_identical(renamed$node_info$name, rownames(m))
+  g <- suppressMessages(build_graph_from_mat(
+    m, r.threshold = .35, p.threshold = .5, proc = "none"
+  ))
+  for (fn in list(get_network_topology, get_network_topology_parallel)) {
+    static <- fn(g, mat = m, r.threshold = .35, p.threshold = .5,
+                 proc = "none", bootstrap = 1)
+    expect_equal(static$topology$Target_network, original$topology$Target_network,
+                 tolerance = 1e-10)
+  }
+})
+
 test_that("rarefaction and removal simulations use the original RNG order", {
   set.seed(12)
   mat <- matrix(sample(0:23, 16 * 12, replace = TRUE), 16,

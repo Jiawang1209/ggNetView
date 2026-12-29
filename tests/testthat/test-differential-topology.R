@@ -94,3 +94,21 @@ test_that("empty topology and invalid comparisons do not produce spurious tests"
   expect_error(get_differential_topology(z$m, z$g, topology.bootstrap = -1), "bootstrap")
   expect_error(get_differential_topology(z$m, z$g, topology.p.threshold = 2), "threshold")
 })
+
+test_that("changing abundance units preserves the exact cohesion test", {
+  m <- rbind(a = 1:6, b = 2:7, c = 3:8, d = 2 * (6:1))
+  colnames(m) <- paste0("s", 1:6)
+  meta <- data.frame(Sample = colnames(m), Group = rep(c("A", "B"), each = 3))
+  compare <- function(x) {
+    tab <- get_differential_topology(
+      x, meta, cor.method = "spearman", permutations = 20,
+      topology.bootstrap = 0, topology.proc = "none"
+    )$topology
+    tab$p_value[tab$Topology %in% c("Cohension_Positive", "Cohension_Negative")]
+  }
+  # With fixed within-group ranks, only the two extreme assignments
+  # attain the observed absolute difference in mean abundance.
+  expected <- rep(2 / choose(6, 3), 2)
+  expect_equal(compare(m), expected)
+  expect_equal(compare(m * 1e-15), expected)
+})

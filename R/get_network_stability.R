@@ -42,13 +42,22 @@ get_network_sensitivity <- function(mat, transfrom.method = "none",
                                   method, cor.method, proc, module.method, seed)
   .ggnv_local_seed(seed)
   pairs <- .ggnv_stability_pairs(design$mat, design)
+  # Each cutoff should match a standalone fit, including the random
+  # stream after any rarefaction and before spin-glass clustering.
+  if (design$settings$module.method == "Spinglass") {
+    cluster_state <- get(".Random.seed", envir = globalenv(), inherits = FALSE)
+  }
   edges <- .ggnv_stability_edges(design, pairs)
   edges$n_selected <- 0L
   summaries <- nodes <- vector("list", length(r.threshold))
   for (k in seq_along(r.threshold)) {
-    fit <- .ggnv_stability_fit(design, pairs, r.threshold[k])
+    if (k > 1L && design$settings$module.method == "Spinglass") {
+      assign(".Random.seed", cluster_state, envir = globalenv())
+    }
+    cutoff <- unname(r.threshold[k])
+    fit <- .ggnv_stability_fit(design, pairs, cutoff)
     summaries[[k]] <- fit$summary
-    nodes[[k]] <- data.frame(r.threshold = r.threshold[k], fit$nodes)
+    nodes[[k]] <- data.frame(r.threshold = cutoff, fit$nodes)
     edges$n_selected <- edges$n_selected + fit$selected
   }
   structure(list(summary = do.call(rbind, summaries), node_info = do.call(rbind, nodes),

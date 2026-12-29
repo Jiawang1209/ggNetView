@@ -47,6 +47,23 @@ test_that("the full test family precedes both filters and boundaries match the b
   expect_equal(c$edge_info$n_selected[i], 1L)
 })
 
+test_that("spin-glass communities do not depend on earlier cutoffs in a scan", {
+  set.seed(192)
+  m <- matrix(rnorm(2 * 12 * 24), 12)[, 25:48]
+  dimnames(m) <- list(LETTERS[1:12], letters[1:24])
+  scan <- function(thresholds) get_network_sensitivity(
+    m, r.threshold = thresholds, module.method = "Spinglass",
+    p.threshold = 1, proc = "none", seed = 1115
+  )
+  before <- .Random.seed
+  alone <- scan(.05)
+  expect_no_warning(both <- scan(c(low = 0, high = .05)))
+  expect_identical(.Random.seed, before)
+  expect_equal(both$summary$modules[2], alone$summary$modules)
+  expect_identical(both$node_info$Modularity[both$node_info$r.threshold == .05],
+                   alone$node_info$Modularity)
+})
+
 test_that("resampling rebuilds each graph and compares membership only within a draw", {
   mat <- .stability_matrix()
   set.seed(209)

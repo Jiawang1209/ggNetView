@@ -44,10 +44,19 @@ NULL
     return(list(cohension_position = NA_real_, cohension_negative = NA_real_))
   }
 
-  ASV_Correlation <- network.raw %>%
-    as.data.frame() %>%
-    tibble::rownames_to_column(var = "ASV") %>%
-    tidyr::pivot_longer(cols = -ASV, values_to = "Correlation", names_to = "ASV_to") %>%
+  # Keep both sets of IDs as values. Passing them through tibble column
+  # names would reject legal IDs such as "ASV", "..." or "..1". Preserve
+  # the original row-major order for the subsequent means.
+  long_table <- function(x, key, value) {
+    x <- as.data.frame(x)
+    out <- tibble::tibble(ASV = rep(rownames(x), each = ncol(x)),
+                          id = rep(names(x), times = nrow(x)),
+                          measurement = as.vector(t(x)))
+    names(out)[2:3] <- c(key, value)
+    out
+  }
+
+  ASV_Correlation <- long_table(network.raw, "ASV_to", "Correlation") %>%
     dplyr::filter(ASV != ASV_to) %>%
     dplyr::filter(Correlation != 0) %>%
     dplyr::group_by(ASV) %>%
@@ -58,10 +67,7 @@ NULL
     dplyr::distinct(ASV, .keep_all = TRUE) %>%
     dplyr::select(1, 4, 5, 6)
 
-  relative_abundance_df <- mat %>%
-    as.data.frame() %>%
-    tibble::rownames_to_column(var = "ASV") %>%
-    tidyr::pivot_longer(cols = -ASV, values_to = "relative_abundance", names_to = "Groups") %>%
+  relative_abundance_df <- long_table(mat, "Groups", "relative_abundance") %>%
     dplyr::group_by(ASV) %>%
     dplyr::summarise(mean_relative_abundance = mean(relative_abundance))
 
