@@ -36,33 +36,39 @@ To install the latest version from GitHub, choose **one** of the following comma
 
 **With devtools**
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
-if (!requireNamespace(
-  "devtools",     # Check for the GitHub installer
-  quietly = TRUE  # Suppress package loading messages
-)) {
-  install.packages("devtools")  # Install it only if missing
+# Check quietly for devtools and install it only if needed.
+if (!requireNamespace("devtools", quietly = TRUE)) {
+  install.packages("devtools")
 }
+
 devtools::install_github(
   "Jiawang1209/ggNetView",  # GitHub owner and repository
-  upgrade = "never"         # Leave installed dependencies at their current versions
+  upgrade = "never"         # Skip dependency upgrades
 )
 ```
+
+</td></tr></table>
 
 **With remotes**
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
-if (!requireNamespace(
-  "remotes",      # Check for the GitHub installer
-  quietly = TRUE  # Suppress package loading messages
-)) {
-  install.packages("remotes")  # Install it only if missing
+# Check quietly for remotes and install it only if needed.
+if (!requireNamespace("remotes", quietly = TRUE)) {
+  install.packages("remotes")
 }
+
 remotes::install_github(
   "Jiawang1209/ggNetView",  # GitHub owner and repository
-  upgrade = "never"         # Leave installed dependencies at their current versions
+  upgrade = "never"         # Skip dependency upgrades
 )
 ```
+
+</td></tr></table>
 
 <details>
 
@@ -73,6 +79,8 @@ Install dependencies separately or add optional tools
 
 To prepare an R library in advance, install any missing dependencies from CRAN. If WGCNA reports missing Bioconductor dependencies, install `impute` and `preprocessCore` with BiocManager first.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 cran_pkgs <- c(  # Required CRAN packages
   "dplyr", "FNN", "future", "future.apply", "ggforce", "ggnewscale",
@@ -81,26 +89,40 @@ cran_pkgs <- c(  # Required CRAN packages
   "Rcpp", "RcppArmadillo", "readr", "rlang", "scales", "scatterpie",
   "stringr", "tibble", "tidygraph", "tidyr", "vegan", "WGCNA"
 )
+
 new_pkgs <- setdiff(
   cran_pkgs,                      # Required packages
   rownames(installed.packages())  # Exclude packages already installed
 )
-if (length(new_pkgs)) install.packages(new_pkgs)  # Install missing packages
+
+if (length(new_pkgs)) {
+  install.packages(new_pkgs)  # Install only the missing packages
+}
 ```
+
+</td></tr></table>
 
 The following packages support optional analyses, vignettes and tests. This README uses `ragg` to render the plots in Examples 5 and 10–13.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
-optional <- c(  # Packages for optional analyses, documentation and tests
+optional <- c(  # Additional tools for analysis, documentation and tests
   "boot", "devtools", "dynamicTreeCut", "Hmisc", "influential", "qgraph",
   "RobustRankAggreg", "knitr", "ragg", "rmarkdown", "testthat"
 )
+
 missing_pkgs <- setdiff(
   optional,                       # Optional packages
   rownames(installed.packages())  # Exclude packages already installed
 )
-if (length(missing_pkgs)) install.packages(missing_pkgs)  # Install missing packages
+
+if (length(missing_pkgs)) {
+  install.packages(missing_pkgs)  # Install only the missing packages
+}
 ```
+
+</td></tr></table>
 
 </details>
 
@@ -137,6 +159,8 @@ These four builders support `"cor"`, `"WGCNA"`, `"Hmisc"`, `"SPARCC"` and `"Spie
 
 For example, the bundled protein interaction data have separate tables for proteins and interactions. Keep all proteins in the node table, even those without an interaction.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 data(
   "ppi_example",         # Protein annotations and interactions
@@ -147,6 +171,8 @@ ppi_graph <- ggNetView::build_graph_from_node_edge(
   edge = ppi_example$ppi          # Interaction endpoints and weights
 )
 ```
+
+</td></tr></table>
 
 ### Specialized inputs and plots
 
@@ -161,98 +187,98 @@ ppi_graph <- ggNetView::build_graph_from_node_edge(
 
 ### Load the packages
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 library(ggplot2)     # Plot and export the figures
-library(ggnewscale)  # Use separate color scales for different layers
+library(ggnewscale)  # Use separate color scales for layers
 library(ggNetView)   # Load the network functions and datasets
-#>
-#>                                                ░██               ░██
-#>                                                ░██
-#>  ░████████  ░████████ ░████████   ░███████  ░████████ ░██    ░██ ░██ ░███████  ░██    ░██    ░██
-#> ░██    ░██ ░██    ░██ ░██    ░██ ░██    ░██    ░██    ░██    ░██ ░██░██    ░██ ░██    ░██    ░██
-#> ░██    ░██ ░██    ░██ ░██    ░██ ░█████████    ░██     ░██  ░██  ░██░█████████  ░██  ░████  ░██
-#> ░██   ░███ ░██   ░███ ░██    ░██ ░██           ░██      ░██░██   ░██░██          ░██░██ ░██░██
-#>  ░█████░██  ░█████░██ ░██    ░██  ░███████      ░████    ░███    ░██ ░███████     ░███   ░███
-#>        ░██        ░██
-#>  ░███████   ░███████
-#>
-#>   Liu, Y., & Wang, C. (2026). ggNetView: An R package for reproducible
-#>   biological network analysis and visualization.
-#>   Methods in Ecology and Evolution, 17, 3405–3417.
-#>   https://doi.org/10.1111/2041-210x.70446
-#>
-#> Version: 0.5.0
-#>
-#>   Authors:     Yue Liu, Chao Wang
-#>   Maintainer:  Yue Liu <yueliu@iae.ac.cn>
-#>
-#>   Manual:      https://jiawang1209.github.io/ggNetView-manual/
-#>   GitHub:      https://github.com/Jiawang1209/ggNetView
-#>   Bug Reports: https://github.com/Jiawang1209/ggNetView/issues
-#>
-#>   Type citation('ggNetView') for the reference and BibTeX entry.
 ```
+
+</td></tr></table>
 
 ### Inspect the data
 
 The three abundance tables show raw counts, rarefied counts and relative abundance after rarefaction. The graph uses `otu_rare_relative`.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 data("otu_tab")    # Raw feature counts
 otu_tab[1:5, 1:5]  # Preview the first five rows and columns
-#>        KO1  KO2  KO3  KO4  KO5
-#> ASV_1 1113 1968  816 1372 1062
-#> ASV_2 1922 1227 2355 2218 2885
-#> ASV_3  568  460  899  902 1226
-#> ASV_4 1433  400  535  759 1287
-#> ASV_6  882  673  819  888 1475
 ```
+
+</td></tr></table>
+
+    #>        KO1  KO2  KO3  KO4  KO5
+    #> ASV_1 1113 1968  816 1372 1062
+    #> ASV_2 1922 1227 2355 2218 2885
+    #> ASV_3  568  460  899  902 1226
+    #> ASV_4 1433  400  535  759 1287
+    #> ASV_6  882  673  819  888 1475
+
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2</pre></td><td valign="top" style="padding:0;border:0">
 
 ``` r
 data("otu_rare")    # Counts after rarefaction
 otu_rare[1:5, 1:5]  # Preview the first five rows and columns
-#>        KO1  KO2  KO3  KO4  KO5
-#> ASV_1  992 1636  604 1084  806
-#> ASV_2 1725 1018 1814 1743 2196
-#> ASV_3  520  389  687  701  932
-#> ASV_4 1280  328  425  580 1004
-#> ASV_6  794  557  633  706 1142
 ```
+
+</td></tr></table>
+
+    #>        KO1  KO2  KO3  KO4  KO5
+    #> ASV_1  992 1636  604 1084  806
+    #> ASV_2 1725 1018 1814 1743 2196
+    #> ASV_3  520  389  687  701  932
+    #> ASV_4 1280  328  425  580 1004
+    #> ASV_6  794  557  633  706 1142
+
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2</pre></td><td valign="top" style="padding:0;border:0">
 
 ``` r
 data("otu_rare_relative")    # Relative abundances after rarefaction
 otu_rare_relative[1:5, 1:5]  # Preview the first five rows and columns
-#>              KO1        KO2        KO3        KO4        KO5
-#> ASV_1 0.03306667 0.05453333 0.02013333 0.03613333 0.02686667
-#> ASV_2 0.05750000 0.03393333 0.06046667 0.05810000 0.07320000
-#> ASV_3 0.01733333 0.01296667 0.02290000 0.02336667 0.03106667
-#> ASV_4 0.04266667 0.01093333 0.01416667 0.01933333 0.03346667
-#> ASV_6 0.02646667 0.01856667 0.02110000 0.02353333 0.03806667
 ```
 
+</td></tr></table>
+
+    #>              KO1        KO2        KO3        KO4        KO5
+    #> ASV_1 0.03306667 0.05453333 0.02013333 0.03613333 0.02686667
+    #> ASV_2 0.05750000 0.03393333 0.06046667 0.05810000 0.07320000
+    #> ASV_3 0.01733333 0.01296667 0.02290000 0.02336667 0.03106667
+    #> ASV_4 0.04266667 0.01093333 0.01416667 0.01933333 0.03346667
+    #> ASV_6 0.02646667 0.01856667 0.02110000 0.02353333 0.03806667
+
 The first column of `tax_tab`, `OTUID`, matches the row names of the abundance table.
+
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2</pre></td><td valign="top" style="padding:0;border:0">
 
 ``` r
 data("tax_tab")    # Taxonomy keyed by feature ID
 tax_tab[1:5, 1:5]  # Preview the first five rows and columns
-#> # A tibble: 5 × 5
-#>   OTUID  Kingdom  Phylum          Class          Order
-#>   <chr>  <chr>    <chr>           <chr>          <chr>
-#> 1 ASV_2  Archaea  Thaumarchaeota  Unassigned     Nitrososphaerales
-#> 2 ASV_3  Bacteria Verrucomicrobia Spartobacteria Unassigned
-#> 3 ASV_31 Bacteria Actinobacteria  Actinobacteria Actinomycetales
-#> 4 ASV_27 Archaea  Thaumarchaeota  Unassigned     Nitrososphaerales
-#> 5 ASV_9  Bacteria Unassigned      Unassigned     Unassigned
 ```
+
+</td></tr></table>
+
+    #> # A tibble: 5 × 5
+    #>   OTUID  Kingdom  Phylum          Class          Order
+    #>   <chr>  <chr>    <chr>           <chr>          <chr>
+    #> 1 ASV_2  Archaea  Thaumarchaeota  Unassigned     Nitrososphaerales
+    #> 2 ASV_3  Bacteria Verrucomicrobia Spartobacteria Unassigned
+    #> 3 ASV_31 Bacteria Actinobacteria  Actinobacteria Actinomycetales
+    #> 4 ASV_27 Archaea  Thaumarchaeota  Unassigned     Nitrososphaerales
+    #> 5 ASV_9  Bacteria Unassigned      Unassigned     Unassigned
 
 ### Build the graph
 
 Keep pairs with an absolute Pearson correlation of at least 0.7 and a Benjamini–Hochberg adjusted p-value below 0.05. The argument name `transfrom.method` follows the package API. Use `"none"` here because the input already contains relative abundances.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 obj <- build_graph_from_mat(
   mat = otu_rare_relative,    # Features in rows, samples in columns
-  transfrom.method = "none",  # Use the relative abundances as supplied
+  transfrom.method = "none",  # Keep the supplied relative abundances
   method = "WGCNA",           # Compute correlations with WGCNA
   cor.method = "pearson",     # Use Pearson correlations
   proc = "BH",                # Control the false discovery rate with BH
@@ -262,51 +288,62 @@ obj <- build_graph_from_mat(
 )
 
 obj
-#> # A tbl_graph: 1951 nodes and 8732 edges
-#> #
-#> # An undirected simple graph with 120 components
-#> #
-#> # Node Data: 1,951 × 14 (active)
-#>    name   modularity modularity2 modularity3 Modularity Degree Strength Kingdom Phylum
-#>    <chr>  <fct>      <ord>       <chr>       <ord>       <dbl>    <dbl> <chr>   <chr>
-#>  1 ASV_9… 1          1           1           1              57     49.7 Bacter… Prote…
-#>  2 ASV_7… 1          1           1           1              55     46.4 Bacter… Acido…
-#>  3 ASV_2… 1          1           1           1              53     46.6 Bacter… Prote…
-#>  4 ASV_6… 1          1           1           1              51     42.7 Bacter… Actin…
-#>  5 ASV_7… 1          1           1           1              51     44.9 Bacter… Acido…
-#>  6 ASV_1… 1          1           1           1              50     43.8 Bacter… Acido…
-#>  7 ASV_5… 1          1           1           1              49     43.6 Bacter… Unass…
-#>  8 ASV_6… 1          1           1           1              49     43.7 Bacter… Prote…
-#>  9 ASV_6… 1          1           1           1              49     42.9 Bacter… Verru…
-#> 10 ASV_1… 1          1           1           1              49     43.6 Bacter… Prote…
-#> # ℹ 1,941 more rows
-#> # ℹ 5 more variables: Class <chr>, Order <chr>, Family <chr>, Genus <chr>,
-#> #   Species <chr>
-#> #
-#> # Edge Data: 8,732 × 5
-#>    from    to weight correlation corr_direction
-#>   <int> <int>  <dbl>       <dbl> <chr>
-#> 1  1656  1703  0.793       0.793 Positive
-#> 2   782   787  0.895       0.895 Positive
-#> 3   395   787  0.864       0.864 Positive
-#> # ℹ 8,729 more rows
 ```
+
+</td></tr></table>
+
+<details><summary>Show R output</summary>
+
+    #> # A tbl_graph: 1951 nodes and 8732 edges
+    #> #
+    #> # An undirected simple graph with 120 components
+    #> #
+    #> # Node Data: 1,951 × 14 (active)
+    #>    name   modularity modularity2 modularity3 Modularity Degree Strength Kingdom Phylum
+    #>    <chr>  <fct>      <ord>       <chr>       <ord>       <dbl>    <dbl> <chr>   <chr>
+    #>  1 ASV_9… 1          1           1           1              57     49.7 Bacter… Prote…
+    #>  2 ASV_7… 1          1           1           1              55     46.4 Bacter… Acido…
+    #>  3 ASV_2… 1          1           1           1              53     46.6 Bacter… Prote…
+    #>  4 ASV_6… 1          1           1           1              51     42.7 Bacter… Actin…
+    #>  5 ASV_7… 1          1           1           1              51     44.9 Bacter… Acido…
+    #>  6 ASV_1… 1          1           1           1              50     43.8 Bacter… Acido…
+    #>  7 ASV_5… 1          1           1           1              49     43.6 Bacter… Unass…
+    #>  8 ASV_6… 1          1           1           1              49     43.7 Bacter… Prote…
+    #>  9 ASV_6… 1          1           1           1              49     42.9 Bacter… Verru…
+    #> 10 ASV_1… 1          1           1           1              49     43.6 Bacter… Prote…
+    #> # ℹ 1,941 more rows
+    #> # ℹ 5 more variables: Class <chr>, Order <chr>, Family <chr>, Genus <chr>,
+    #> #   Species <chr>
+    #> #
+    #> # Edge Data: 8,732 × 5
+    #>    from    to weight correlation corr_direction
+    #>   <int> <int>  <dbl>       <dbl> <chr>
+    #> 1  1656  1703  0.793       0.793 Positive
+    #> 2   782   787  0.895       0.895 Positive
+    #> 3   395   787  0.864       0.864 Positive
+    #> # ℹ 8,729 more rows
+
+</details>
 
 ### Plot the network
 
 Both plots use `layout_module = "adjacent"` to keep nodes from the same module close together. The first uses `layout = "gephi"` to place nodes on concentric rings.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 p1 <- ggNetView(
-  graph_obj = obj,             # Use the graph built from relative abundances
+  graph_obj = obj,             # Network from relative abundances
   layout = "gephi",            # Arrange positions on concentric rings
-  layout_module = "adjacent",  # Place nodes from the same module together
-  group_by = "Modularity",     # Group nodes by their module assignments
+  layout_module = "adjacent",  # Keep nodes from each module together
+  group_by = "Modularity",     # Group nodes by module ID
+  center = FALSE,              # Allow a random starting point
+  shrink = 0.9,                # Retain 90% of each module's spread
+
   node_fill = "Modularity",    # Color nodes by module
-  node_size_range = c(1, 5),   # Map degree to this range of point sizes
-  center = FALSE,              # Allow a random starting position
-  node_jitter = FALSE,         # Keep positions free of random offsets
-  shrink = 0.9,                # Keep 90% of the within-module spread
+  node_size_range = c(1, 5),   # Scale point size by degree
+  node_jitter = FALSE,         # Skip random position offsets
+
   edge_alpha = 0.2,            # Keep edges faint so nodes stand out
   edge_color = "#d9d9d9"       # Draw the edges in light gray
 )
@@ -314,21 +351,27 @@ p1 <- ggNetView(
 p1
 ```
 
+</td></tr></table>
+
 <img src="man/figures/README-unnamed-chunk-8-1.png" alt="Network with nodes colored by module and gray edges" width="100%" style="display: block; margin: auto;" />
 
 Change only `layout` to `"pack"` to arrange the same nodes in a compact disk. The colors still identify the same modules. See the [layout gallery](https://jiawang1209.github.io/ggNetView/articles/layout-gallery.html) for more options.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 p1_pack <- ggNetView(
-  graph_obj = obj,             # Use the graph built from relative abundances
+  graph_obj = obj,             # Network from relative abundances
   layout = "pack",             # Fill a disk with node positions
-  layout_module = "adjacent",  # Place nodes from the same module together
-  group_by = "Modularity",     # Group nodes by their module assignments
+  layout_module = "adjacent",  # Keep nodes from each module together
+  group_by = "Modularity",     # Group nodes by module ID
+  center = FALSE,              # Allow a random starting point
+  shrink = 0.9,                # Retain 90% of each module's spread
+
   node_fill = "Modularity",    # Color nodes by module
-  node_size_range = c(1, 5),   # Map degree to this range of point sizes
-  center = FALSE,              # Allow a random starting position
-  node_jitter = FALSE,         # Keep positions free of random offsets
-  shrink = 0.9,                # Keep 90% of the within-module spread
+  node_size_range = c(1, 5),   # Scale point size by degree
+  node_jitter = FALSE,         # Skip random position offsets
+
   edge_alpha = 0.2,            # Keep edges faint so nodes stand out
   edge_color = "#d9d9d9"       # Draw the edges in light gray
 )
@@ -336,9 +379,13 @@ p1_pack <- ggNetView(
 p1_pack
 ```
 
+</td></tr></table>
+
 <img src="man/figures/README-pack-adjacent-1.png" alt="Network packed into a disk with neighboring nodes from the same module shown in the same color" width="100%" style="display: block; margin: auto;" />
 
 Save the two plots as separate PDFs in the `Output` directory.
+
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19</pre></td><td valign="top" style="padding:0;border:0">
 
 ``` r
 dir.create(
@@ -346,12 +393,14 @@ dir.create(
   recursive = TRUE,     # Create missing parent directories
   showWarnings = FALSE  # Stay quiet if the directory already exists
 )
+
 ggsave(
   filename = "Output/p1.pdf",  # Save the plot as a PDF
   plot = p1,                   # Export the ring layout
   height = 10,                 # Page height in inches
   width = 10                   # Page width in inches
 )
+
 ggsave(
   filename = "Output/p1_pack.pdf",  # Save the plot as a PDF
   plot = p1_pack,                   # Export the packed disk
@@ -360,11 +409,15 @@ ggsave(
 )
 ```
 
+</td></tr></table>
+
 ### Shared colors for ForceAtlas2 and WGCNA
 
 The next two layouts use the same 1,951 nodes, 8,732 edges and module assignments as the ring and disk layouts above. Run this block once to give each module the same color in both plots.
 
 The 15 main modules each have a distinct color. Edges within a module share its color, so you can follow the gray-blue links between groups. Gray nodes belong to smaller modules grouped under `Others`.
+
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28&#10;29&#10;30&#10;31&#10;32</pre></td><td valign="top" style="padding:0;border:0">
 
 ``` r
 module_colors <- setNames(
@@ -375,6 +428,7 @@ module_colors <- setNames(
   ),
   c(1:15, "Others")  # Match the palette to the group names
 )
+
 link_colors <- c(
   module_colors,       # Match edges within each group to its nodes
   between = "#465F7B"  # Draw links between groups in gray-blue
@@ -385,43 +439,51 @@ links <- igraph::as_edgelist(
   obj,           # Read the original network
   names = FALSE  # Return numeric vertex indices
 )
-module <- as.character(igraph::V(obj)$Modularity)  # Read the module IDs as text
-left <- module[links[, 1]]  # Group at the first endpoint of each edge
-right <- module[links[, 2]]  # Group at the second endpoint of each edge
+module <- as.character(igraph::V(obj)$Modularity)  # Module ID per node
+left <- module[links[, 1]]                         # First endpoint
+right <- module[links[, 2]]                        # Second endpoint
+
 module_graph <- igraph::set_edge_attr(
   obj,              # Read the original network
   "link_group",     # Name the new edge attribute
   value = ifelse(   # Set one color group per edge
-    left == right,  # Check whether the endpoint groups match
+    left == right,  # Compare endpoint groups
     left,           # Use the shared group ID if they match
-    "between"       # Otherwise use the between-group color
+    "between"       # Otherwise use the cross-group color
   )
 )
 ```
+
+</td></tr></table>
 
 ### ForceAtlas2 and automatic node spacing
 
 In ForceAtlas2, connected nodes attract each other and all nodes repel each other. The [shared colors](#shared-colors-for-forceatlas2-and-wgcna) let you follow connections between the densely linked parts of each module.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28&#10;29&#10;30&#10;31</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 p_fa2 <- ggNetView(
   graph_obj = module_graph,           # Use the graph with edge color groups
-  layout = "forceatlas2",             # Position nodes using attraction and repulsion
+  layout = "forceatlas2",             # Balance attraction and repulsion
   seed = 28,                          # Reproduce the initial node positions
   iterations = 800,                   # Run 800 force updates
-  strong_gravity = TRUE,              # Increase the pull with distance from the origin
+  strong_gravity = TRUE,              # Pull distant nodes inward more strongly
   gravity = 0.125,                    # Control the strength of the inward pull
-  group_by = "Modularity",            # Group nodes by their module assignments
-  module_strength = 0.25,             # Gently pull nodes toward their module centers
+  group_by = "Modularity",            # Group nodes by module ID
+  module_strength = 0.25,             # Pull nodes toward their module centers
+
   node_fill = "Modularity",           # Color nodes by module
   node_fill_values = module_colors,   # Match colors to module IDs
-  node_size_range = c(0.75, 2.15),    # Map degree to this range of point sizes
-  node_color = "white",               # Separate adjacent colors with white borders
+  node_size_range = c(0.75, 2.15),    # Scale point size by degree
+  node_color = "white",               # Use white borders between nodes
   node_stroke = 0.16,                 # Set the width of the node borders
-  edge_color = "link_group",          # Color edges by the groups at their endpoints
+
+  edge_color = "link_group",          # Color links by their endpoint groups
   edge_color_values = link_colors,    # Use the shared edge palette
   edge_width = 0.16,                  # Set the line width for all edges
   edge_alpha = 0.16,                  # Keep edges faint so nodes stand out
+
   prevent_overlap = TRUE,             # Separate nodes when the plot is drawn
   overlap_padding = 0.25              # Leave a 0.25 mm gap between node borders
 ) +
@@ -434,28 +496,35 @@ p_fa2 <- ggNetView(
 p_fa2
 ```
 
+</td></tr></table>
+
 <img src="man/figures/README-forceatlas2-1.png" alt="ForceAtlas2 layout with nodes sized by degree, colored links within modules and gray-blue links between groups" width="100%" style="display: block; margin: auto;" />
 
 `module_strength = 0.25` adds a gentle pull toward the center of each assigned module. Try `0.5` for tighter groups or `0` to let the layout ignore module labels. See `?forceatlas2` for gravity, repulsion and LinLog settings.
 
 You can also use `prevent_overlap = TRUE` with other layouts. After any jitter, ggNetView uses the panel dimensions, node sizes and strokes to separate nodes. Here the requested gap is 0.25 mm. Saving the same plot at a new size recalculates that spacing without repeating the simulation.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 ggsave(
   filename = "Output/forceatlas2-small.pdf",  # Save the plot as a PDF
-  plot = p_fa2,                              # Export the same ForceAtlas2 plot
-  height = 12,                               # Set the page height
-  width = 12,                                # Set the page width
-  units = "cm"                               # Interpret both dimensions in centimeters
+  plot = p_fa2,                               # Reuse the ForceAtlas2 plot
+  height = 12,                                # Set the page height
+  width = 12,                                 # Set the page width
+  units = "cm"                                # Use centimeters for both sides
 )
+
 ggsave(
   filename = "Output/forceatlas2-large.pdf",  # Save the plot as a PDF
-  plot = p_fa2,                              # Export the same ForceAtlas2 plot
-  height = 18,                               # Set the page height
-  width = 18,                                # Set the page width
-  units = "cm"                               # Interpret both dimensions in centimeters
+  plot = p_fa2,                               # Reuse the ForceAtlas2 plot
+  height = 18,                                # Set the page height
+  width = 18,                                 # Set the page width
+  units = "cm"                                # Use centimeters for both sides
 )
 ```
+
+</td></tr></table>
 
 Leave `overlap_span_mm` unset for automatic spacing. If the panel is too small, reduce `node_size_range` or enlarge the output. See `?ggNetView` for fixed coordinates and `return_layout`.
 
@@ -463,18 +532,49 @@ Leave `overlap_span_mm` unset for automatic spacing. If the panel is too small, 
 
 Use `multipartite_linear` for one column per group and `circular_modules_centered` to keep one group in the middle. With `core_periphery`, high-scoring nodes appear near the centre and ties share a radius. Keep the returned layout to draw a density map at the same coordinates.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28&#10;29&#10;30&#10;31&#10;32&#10;33&#10;34&#10;35&#10;36&#10;37</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
-ggNetView(obj, layout = "multipartite_linear", node_order = "name",
-          edge_curve = TRUE, node_size_range = c(1, 3))
-ggNetView(obj, layout = "circular_modules_centered", inner_shrink = 0.75,
-          module_label = "M", module_label_layout = "above",
-          network_outline = FALSE, module_label_size = 3)
-net <- ggNetView(obj, layout = "core_periphery", core_by = "Strength",
-                 node_size = "Strength", node_label = "top1",
-                 node_label_size = "Strength", return_layout = TRUE)
-net$plot
-ggnetview_density(net, weight = "Strength")
+# Arrange each module in a column.
+ggNetView(
+  obj,                             # Reuse the network from Example 1
+  layout = "multipartite_linear",  # Draw one column per group
+  node_order = "name",             # Sort names from top to bottom
+  edge_curve = TRUE,               # Curve links between columns
+  node_size_range = c(1, 3)        # Scale point size by degree
+)
+
+# Place the largest module in the center.
+ggNetView(
+  obj,                                   # Keep the same nodes and edges
+  layout = "circular_modules_centered",  # Surround the center with modules
+  inner_shrink = 0.75,                   # Tighten each group inside its disk
+  module_label = "M",                    # Prefix each module ID with M
+  module_label_layout = "above",         # Put titles above the modules
+  network_outline = FALSE,               # Omit the outer network circle
+  module_label_size = 3                  # Set the title size in mm
+)
+
+# Use the same positions for the network and the density map.
+net <- ggNetView(
+  obj,                           # Use the original network
+  layout = "core_periphery",     # Place high scores near the center
+  core_by = "Strength",          # Rank nodes by strength
+  node_size = "Strength",        # Give stronger nodes larger points
+  node_label = "top1",           # Label a top-degree node in each module
+  node_label_size = "Strength",  # Scale text size by strength
+  return_layout = TRUE           # Keep the plot and its coordinates
+)
+
+net$plot  # Draw the network before reusing its positions
+
+ggnetview_density(
+  net,                 # Reuse the core-periphery coordinates
+  weight = "Strength"  # Let stronger nodes contribute more density
+)
 ```
+
+</td></tr></table>
 
 The density map reuses the grouping, labels and positions in `net`. Use `node_label = NULL` to hide the labels or add a network layer with `ggnetview_density(net, weight = "Strength", edge_alpha = 0.15)`. When using automatic node separation, draw `net$plot` first or set a fixed `overlap_span_mm` in `ggNetView()`.
 
@@ -486,24 +586,29 @@ Use `layout = "WGCNA"` to lay out each module independently and pack the modules
 
 This example reuses the [same graph and colors](#shared-colors-for-forceatlas2-and-wgcna). You can use this layout with a graph built from a feature matrix, even without a WGCNA results file.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28&#10;29&#10;30</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 p_wgcna <- ggNetView(
-  graph_obj = module_graph,           # Reuse the network from the ForceAtlas2 plot
+  graph_obj = module_graph,           # Reuse the ForceAtlas2 input graph
   layout = "WGCNA",                   # Lay out each module in its own disk
-  layout_module = "order",            # Match nodes to disks in module size order
-  group_by = "Modularity",            # Use the existing module assignments
-  seed = 1115,                        # Reproduce the layout inside each disk
-  inner_shrink = 0.95,                # Leave a little space around each group
+  layout_module = "order",            # Assign larger modules to larger disks
+  group_by = "Modularity",            # Keep the original module assignments
+  seed = 1115,                        # Repeat the layout inside each disk
+  inner_shrink = 0.95,                # Leave space inside each disk
   angle = 38,                         # Rotate the packed disks by 38 degrees
+
   node_fill = "Modularity",           # Color nodes by module
-  node_fill_values = module_colors,   # Keep module colors consistent across plots
-  node_size_range = c(0.75, 2.15),    # Use the same degree scale as ForceAtlas2
-  node_color = "white",               # Separate neighboring nodes with white borders
+  node_fill_values = module_colors,   # Match the ForceAtlas2 palette
+  node_size_range = c(0.75, 2.15),    # Match the ForceAtlas2 size scale
+  node_color = "white",               # Use white borders between nodes
   node_stroke = 0.16,                 # Set the width of the node borders
-  edge_color = "link_group",          # Distinguish links within and between modules
+
+  edge_color = "link_group",          # Distinguish cross-group links
   edge_color_values = link_colors,    # Use the shared edge palette
   edge_width = 0.16,                  # Set the line width for all edges
   edge_alpha = 0.13,                  # Soften the edges inside dense disks
+
   prevent_overlap = TRUE,             # Separate nodes when the plot is drawn
   overlap_padding = 0.32              # Leave a 0.32 mm gap between node borders
 ) +
@@ -516,34 +621,45 @@ p_wgcna <- ggNetView(
 p_wgcna
 ```
 
+</td></tr></table>
+
 <img src="man/figures/README-wgcna-order-1.png" alt="WGCNA layout with modules packed by size, gray-blue edges between modules and smaller modules grouped in gray" width="100%" style="display: block; margin: auto;" />
 
 ### Module outlines
 
 `ggNetView()` leaves module outlines off by default. Set `module_outline = TRUE` to draw the default **spline** boundary around each eligible module. In this plot, edge colors show the sign of the correlation and labels identify modules.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 p2 <- ggNetView(
-  graph_obj = obj,                # Use the graph built from relative abundances
+  graph_obj = obj,                # Network from relative abundances
   layout = "gephi",               # Arrange positions on concentric rings
-  layout_module = "adjacent",     # Place nodes from the same module together
-  group_by = "Modularity",        # Group nodes by their module assignments
+  layout_module = "adjacent",     # Keep nodes from each module together
+  group_by = "Modularity",        # Group nodes by module ID
+  center = FALSE,                 # Allow a random starting point
+  shrink = 0.9,                   # Retain 90% of each module's spread
+
   node_fill = "Modularity",       # Color nodes by module
-  node_size_range = c(1, 5),      # Map degree to this range of point sizes
-  center = FALSE,                 # Allow a random starting position
-  node_jitter = TRUE,             # Add small random offsets to node positions
-  node_jitter_sd = 0.15,          # Set the standard deviation of the offsets
+  node_size_range = c(1, 5),      # Scale point size by degree
+  node_jitter = TRUE,             # Add small offsets to node positions
+  node_jitter_sd = 0.15,          # Set the spread of the offsets
+
   edge_color = "corr_direction",  # Color edges by correlation sign
-  shrink = 0.9,                   # Keep 90% of the within-module spread
   edge_alpha = 0.2,               # Keep edges faint so nodes stand out
-  module_outline = TRUE,          # Draw a boundary around each main module
+
+  module_outline = TRUE,          # Outline each main module
   module_label = TRUE             # Show the module names
 )
 
 p2
 ```
 
+</td></tr></table>
+
 <img src="man/figures/README-unnamed-chunk-9-1.png" alt="Labeled modules with spline boundaries and edges colored by correlation sign" width="100%" style="display: block; margin: auto;" />
+
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6</pre></td><td valign="top" style="padding:0;border:0">
 
 ``` r
 ggsave(
@@ -554,6 +670,8 @@ ggsave(
 )
 ```
 
+</td></tr></table>
+
 | `module_outline_method` | Boundary | Tuning |
 |----|----|----|
 | `"spline"` (default) | A smooth curve around each module | `module_outline_q` sets the radial quantile |
@@ -562,20 +680,25 @@ ggsave(
 
 `module_outline_expand` scales each polygon about its centroid. Set it to `1` to keep the boundaries estimated jointly by `"mascarade"`. Larger values can make neighboring outlines overlap. The dashed lines trace dense regions, so some nodes can fall outside their module’s outline.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 ggNetView(
-  graph_obj = obj,                      # Use the graph built from relative abundances
+  graph_obj = obj,                      # Network from relative abundances
   layout = "gephi",                     # Arrange positions on concentric rings
-  layout_module = "adjacent",           # Place nodes from the same module together
+  layout_module = "adjacent",           # Keep nodes from each module together
+
   node_size_range = c(1, 4),            # Keep dense groups of nodes readable
-  module_outline = TRUE,                # Draw a boundary around each main module
-  module_outline_method = "mascarade",  # Estimate boundaries for all modules together
+  module_outline = TRUE,                # Outline each main module
+  module_outline_method = "mascarade",  # Estimate all module boundaries jointly
   module_outline_expand = 1,            # Leave the joint boundaries unscaled
   module_outline_linetype = 2,          # Use dashed boundaries
-  module_outline_width = 0.65,          # Use a fine line between adjacent modules
-  module_outline_alpha = 0.25           # Keep the nodes visible through the fill
+  module_outline_width = 0.65,          # Use thin outlines between modules
+  module_outline_alpha = 0.25           # Keep nodes visible through the fill
 )
 ```
+
+</td></tr></table>
 
 <img src="man/figures/README-mascarade-outline-1.png" alt="Joint module boundaries drawn with dashed lines using mascarade" width="100%" style="display: block; margin: auto;" />
 
@@ -585,29 +708,38 @@ ggNetView(
 
 Keep the module labels and boundaries while mapping the node fill to `Phylum`.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 p3 <- ggNetView(
-  graph_obj = obj,                   # Use the graph built from relative abundances
+  graph_obj = obj,                   # Network from relative abundances
   layout = "gephi",                  # Arrange positions on concentric rings
-  layout_module = "adjacent",        # Place nodes from the same module together
-  group_by = "Modularity",           # Group nodes by their module assignments
+  layout_module = "adjacent",        # Keep nodes from each module together
+  group_by = "Modularity",           # Group nodes by module ID
+  center = FALSE,                    # Allow a random starting point
+  shrink = 0.9,                      # Retain 90% of each module's spread
+
   node_fill = "Phylum",              # Color nodes by phylum
-  node_size_range = c(1, 5),         # Map degree to this range of point sizes
-  center = FALSE,                    # Allow a random starting position
-  node_jitter = TRUE,                # Add small random offsets to node positions
-  node_jitter_sd = 0.15,             # Set the standard deviation of the offsets
+  node_size_range = c(1, 5),         # Scale point size by degree
+  node_jitter = TRUE,                # Add small offsets to node positions
+  node_jitter_sd = 0.15,             # Set the spread of the offsets
+
   edge_color = "corr_direction",     # Color edges by correlation sign
-  shrink = 0.9,                      # Keep 90% of the within-module spread
   edge_alpha = 0.2,                  # Keep edges faint so nodes stand out
-  module_outline = TRUE,             # Draw a boundary around each main module
-  module_outline_method = "spline",  # Fit a smooth curve to each module
+
+  module_outline = TRUE,             # Outline each main module
+  module_outline_method = "spline",  # Smooth each module outline
   module_label = TRUE                # Show the module names
 )
 
 p3
 ```
 
+</td></tr></table>
+
 <img src="man/figures/README-unnamed-chunk-10-1.png" alt="Nodes filled by phylum within labeled modules" width="100%" style="display: block; margin: auto;" />
+
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6</pre></td><td valign="top" style="padding:0;border:0">
 
 ``` r
 ggsave(
@@ -618,32 +750,43 @@ ggsave(
 )
 ```
 
+</td></tr></table>
+
 Map both the fill and the border of each node to `Phylum`.
+
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23</pre></td><td valign="top" style="padding:0;border:0">
 
 ``` r
 p4 <- ggNetView(
-  graph_obj = obj,                   # Use the graph built from relative abundances
+  graph_obj = obj,                   # Network from relative abundances
   layout = "gephi",                  # Arrange positions on concentric rings
-  layout_module = "adjacent",        # Place nodes from the same module together
-  group_by = "Modularity",           # Group nodes by their module assignments
+  layout_module = "adjacent",        # Keep nodes from each module together
+  group_by = "Modularity",           # Group nodes by module ID
+  center = FALSE,                    # Allow a random starting point
+  shrink = 0.9,                      # Retain 90% of each module's spread
+
   node_fill = "Phylum",              # Color nodes by phylum
   node_color = "Phylum",             # Match the border to the phylum
-  node_size_range = c(1, 5),         # Map degree to this range of point sizes
-  center = FALSE,                    # Allow a random starting position
-  node_jitter = TRUE,                # Add small random offsets to node positions
-  node_jitter_sd = 0.15,             # Set the standard deviation of the offsets
+  node_size_range = c(1, 5),         # Scale point size by degree
+  node_jitter = TRUE,                # Add small offsets to node positions
+  node_jitter_sd = 0.15,             # Set the spread of the offsets
+
   edge_color = "corr_direction",     # Color edges by correlation sign
-  shrink = 0.9,                      # Keep 90% of the within-module spread
   edge_alpha = 0.2,                  # Keep edges faint so nodes stand out
-  module_outline = TRUE,             # Draw a boundary around each main module
-  module_outline_method = "spline",  # Fit a smooth curve to each module
+
+  module_outline = TRUE,             # Outline each main module
+  module_outline_method = "spline",  # Smooth each module outline
   module_label = TRUE                # Show the module names
 )
 
 p4
 ```
 
+</td></tr></table>
+
 <img src="man/figures/README-unnamed-chunk-11-1.png" alt="Node fills and borders colored by phylum" width="100%" style="display: block; margin: auto;" />
+
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6</pre></td><td valign="top" style="padding:0;border:0">
 
 ``` r
 ggsave(
@@ -654,34 +797,45 @@ ggsave(
 )
 ```
 
+</td></tr></table>
+
 ### Label high-degree nodes
 
 Use `node_label = "top1"` to label one node with the highest degree in each group. `module_label` controls the module labels independently.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 p5 <- ggNetView(
-  graph_obj = obj,                   # Use the graph built from relative abundances
+  graph_obj = obj,                   # Network from relative abundances
   layout = "gephi",                  # Arrange positions on concentric rings
-  layout_module = "adjacent",        # Place nodes from the same module together
-  group_by = "Modularity",           # Group nodes by their module assignments
+  layout_module = "adjacent",        # Keep nodes from each module together
+  group_by = "Modularity",           # Group nodes by module ID
+  center = FALSE,                    # Allow a random starting point
+  shrink = 0.9,                      # Retain 90% of each module's spread
+
   node_fill = "Modularity",          # Color nodes by module
-  node_size_range = c(1, 5),         # Map degree to this range of point sizes
-  center = FALSE,                    # Allow a random starting position
-  node_jitter = TRUE,                # Add small random offsets to node positions
-  node_jitter_sd = 0.15,             # Set the standard deviation of the offsets
+  node_size_range = c(1, 5),         # Scale point size by degree
+  node_jitter = TRUE,                # Add small offsets to node positions
+  node_jitter_sd = 0.15,             # Set the spread of the offsets
+
   edge_color = "corr_direction",     # Color edges by correlation sign
-  shrink = 0.9,                      # Keep 90% of the within-module spread
   edge_alpha = 0.2,                  # Keep edges faint so nodes stand out
-  module_outline = TRUE,             # Draw a boundary around each main module
-  module_outline_method = "spline",  # Fit a smooth curve to each module
+
+  module_outline = TRUE,             # Outline each main module
+  module_outline_method = "spline",  # Smooth each module outline
   module_label = TRUE,               # Show the module names
-  node_label = "top1"                # Label the highest-degree node in each module
+  node_label = "top1"                # Label each module's top-degree node
 )
 
 p5
 ```
 
+</td></tr></table>
+
 <img src="man/figures/README-unnamed-chunk-12-1.png" alt="Module labels and one highest-degree node label per group" width="100%" style="display: block; margin: auto;" />
+
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6</pre></td><td valign="top" style="padding:0;border:0">
 
 ``` r
 ggsave(
@@ -692,37 +846,66 @@ ggsave(
 )
 ```
 
+</td></tr></table>
+
 ### Circular dendrogram
 
 Use `layout = "dendrogram"` to show a hierarchy. In this example, follow a branch from **Proteins** through module **A** to protein **A1**. The 104 branches record membership. The 200 protein interactions in `ppi_module$ppi` stay in the original dataset.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28&#10;29&#10;30&#10;31&#10;32&#10;33&#10;34&#10;35&#10;36&#10;37&#10;38&#10;39&#10;40&#10;41&#10;42&#10;43&#10;44&#10;45&#10;46&#10;47&#10;48</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 library(ggNetView)
-data("ppi_module")
-members <- ppi_module$annotation
-groups <- unique(members$Modularity)
+
+data("ppi_module")  # Protein interactions and module assignments
+
+members <- ppi_module$annotation      # One row per protein
+groups <- unique(members$Modularity)  # One branch per module
 
 # Each row points from a parent to a child.
 branches <- rbind(
-  data.frame(from = "Proteins", to = groups),             # Root to modules
-  data.frame(from = members$Modularity, to = members$node) # Modules to proteins
+  data.frame(
+    from = "Proteins",  # Start at the root
+    to = groups         # Connect it to every module
+  ),
+  data.frame(
+    from = members$Modularity,  # Start at each protein's module
+    to = members$node           # End at its protein ID
+  )
 )
+
 vertices <- data.frame(
   name = c("Proteins", groups, members$node),       # Unique node IDs
-  type = c("Proteins", groups, members$Modularity)  # Color proteins by module
+  type = c("Proteins", groups, members$Modularity)  # Color by module
 )
+
 tree <- tidygraph::tbl_graph(
-  nodes = vertices, edges = branches, directed = TRUE, node_key = "name"
+  nodes = vertices,   # Root, modules and proteins
+  edges = branches,   # Parent-child relationships
+  directed = TRUE,    # Follow each branch from parent to child
+  node_key = "name"   # Match edge endpoints to node IDs
 )
-stopifnot(igraph::is_tree(tree, mode = "out"))  # Check that edges point away from one root
+
+# Check that every branch points away from a single root.
+stopifnot(igraph::is_tree(tree, mode = "out"))
 
 ggNetView(
-  tree, layout = "dendrogram",
-  node_color_values = c(Proteins = "#304358", A = "#10669E", B = "#B85814",
-                        C = "#007D66", D = "#BD3455"),
-  node_alpha = 0.28, edge_alpha = 0.34
-) + ggplot2::theme(legend.position = "none")
+  tree,                    # Use the membership tree
+  layout = "dendrogram",   # Place protein leaves on the outer circle
+  node_color_values = c(   # Match the palette to the node types
+    Proteins = "#304358",
+    A = "#10669E",
+    B = "#B85814",
+    C = "#007D66",
+    D = "#BD3455"
+  ),
+  node_alpha = 0.28,       # Soften the nodes
+  edge_alpha = 0.34        # Keep overlapping branches visible
+) +
+  ggplot2::theme(legend.position = "none")  # Hide the color legend
 ```
+
+</td></tr></table>
 
 <img src="man/figures/README-dendrogram-1.png" alt="Circular tree with four modules A to D containing 10, 20, 30 and 40 proteins respectively" width="100%" style="display: block; margin: auto;" />
 
@@ -732,72 +915,95 @@ If you already have a parent–child table, you can skip `vertices` and use `tid
 
 Select module `"1"` from `obj` in Example 1 and inspect the components returned by `get_subgraph()`.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 Sub_module_1 <- get_subgraph(
-  graph_obj = obj,     # Use the graph built from relative abundances
-  select_module = "1"  # Extract the nodes and edges of module 1
+  graph_obj = obj,     # Reuse the network from Example 1
+  select_module = "1"  # Keep module 1 and its internal edges
 )
-#>    Module Number
-#> 1       1    357
-#> 2       4    268
-#> 3       3    142
-#> 4       6    124
-#> 5       2     96
-#> 6       5     96
-#> 7       7     91
-#> 8       9     80
-#> 9       8     78
-#> 10     12     68
-#> 11     10     67
-#> 12     14     52
-#> 13     15     50
-#> 14     13     37
-#> 15     11     34
-#> 16 Others    311
-
-names(Sub_module_1)  # Inspect the components of the extracted subgraph
-#> [1] "sub_graph_all"    "stat_module"      "sub_graph_select"
 ```
+
+</td></tr></table>
+
+<details><summary>Show R output</summary>
+
+    #>    Module Number
+    #> 1       1    357
+    #> 2       4    268
+    #> 3       3    142
+    #> 4       6    124
+    #> 5       2     96
+    #> 6       5     96
+    #> 7       7     91
+    #> 8       9     80
+    #> 9       8     78
+    #> 10     12     68
+    #> 11     10     67
+    #> 12     14     52
+    #> 13     15     50
+    #> 14     13     37
+    #> 15     11     34
+    #> 16 Others    311
+
+</details>
+
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1</pre></td><td valign="top" style="padding:0;border:0">
+
+``` r
+names(Sub_module_1)  # Inspect the returned components
+```
+
+</td></tr></table>
+
+    #> [1] "sub_graph_all"    "stat_module"      "sub_graph_select"
 
 ## Example 3. Species and environmental variables
 
 Use `gglink_heatmaps()` to link eight species variables to four groups of environmental variables. These two tables have samples in rows. This example uses Pearson correlations and displays the first plot with straight links.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
-data("Envdf_4st")  # Environmental measurements for the species table
-data("Spedf")      # Samples in rows and species in columns
+data("Envdf_4st")  # Environmental variables by sample
+data("Spedf")      # Species measurements by sample
 ```
+
+</td></tr></table>
+
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27</pre></td><td valign="top" style="padding:0;border:0">
 
 ``` r
 out1 <- gglink_heatmaps(
   env = Envdf_4st,                  # Environmental measurements by sample
   spec = Spedf,                     # Species measurements by sample
-  env_select = list(                # Assign columns to heatmap panels
+  env_select = list(                # Group environmental columns by panel
     Env01 = 1:14,                   # Upper-right panel
     Env02 = 15:28,                  # Lower-right panel
     Env03 = 29:42,                  # Upper-left panel
     Env04 = 43:56                   # Lower-left panel
   ),
-  spec_select = list(               # Choose the species to plot at the center
-    Spec01 = 1:8                    # Use the first eight species columns
+  spec_select = list(               # Choose species for the central network
+    Spec01 = 1:8                    # Select the first eight species
   ),
-  relation_method = "correlation",  # Correlate species with each variable
+
+  relation_method = "correlation",  # Link each species to each variable
   spec_layout = "circle_outline",   # Arrange the species on a circle
   cor.method = "pearson",           # Use Pearson correlations
-  cor.use = "pairwise",             # Use complete observations for each pair
-  HeatmapLabelOrient = 45,          # Rotate column labels by 45 degrees
-  r = 6,                            # Set the radius of the species circle
-  distance = 1,                     # Gap between the network and heatmaps
-  orientation = c(                  # Place panels in the order of env_select
-    "top_right",                    # Position of Env01
-    "bottom_right",                 # Position of Env02
-    "top_left",                     # Position of Env03
-    "bottom_left"                   # Position of Env04
+  cor.use = "pairwise",             # Use available samples for each pair
+
+  HeatmapLabelOrient = 45,          # Tilt column labels by 45 degrees
+  r = 6,                            # Set the species circle radius
+  distance = 1,                     # Leave a gap around the network
+  orientation = c(                  # Match the order of env_select
+    "top_right", "bottom_right", "top_left", "bottom_left"
   )
 )
 
 out1[[1]]  # Show straight links
 ```
+
+</td></tr></table>
 
 <img src="man/figures/README-unnamed-chunk-15-1.png" alt="Pearson correlations between species and four groups of environmental variables" width="100%" style="display: block; margin: auto;" />
 
@@ -805,42 +1011,47 @@ out1[[1]]  # Show straight links
 
 Reuse `Envdf_4st` and `Spedf` from Example 3. Keep links with p-values at or below 0.05, choose a color scale for each environmental block and display the second plot with curved links.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28&#10;29&#10;30&#10;31&#10;32&#10;33&#10;34&#10;35</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 out2 <- gglink_heatmaps(
   env = Envdf_4st,                  # Environmental measurements by sample
   spec = Spedf,                     # Species measurements by sample
-  env_select = list(                # Assign columns to heatmap panels
+  env_select = list(                # Group environmental columns by panel
     Env01 = 1:14,                   # Upper-right panel
     Env03 = 29:40,                  # Upper-left panel
     Env04 = 43:50                   # Lower-left panel
   ),
-  spec_select = list(               # Choose the species to plot at the center
-    Spec01 = 1:8                    # Use the first eight species columns
+  spec_select = list(               # Choose species for the central network
+    Spec01 = 1:8                    # Select the first eight species
   ),
-  relation_method = "correlation",  # Correlate species with each variable
+
+  relation_method = "correlation",  # Link each species to each variable
   spec_layout = "circle_outline",   # Arrange the species on a circle
   cor.method = "pearson",           # Use Pearson correlations
-  cor.use = "pairwise",             # Use complete observations for each pair
-  drop_nonsig = TRUE,               # Show only links with p <= 0.05
-  HeatmapColorBar = list(           # Low and high colors in panel order
+  cor.use = "pairwise",             # Use available samples for each pair
+  drop_nonsig = TRUE,               # Draw only links with p <= 0.05
+
+  HeatmapColorBar = list(           # Set low and high colors for each panel
     c("#2166ac", "#b2182b"),        # Color range for Env01
     c("#1b7837", "#762a83"),        # Color range for Env03
     c("#4393c3", "#d6604d")         # Color range for Env04
   ),
   HeatmapPointFill = "#8c6bb1",     # Color link endpoints on the heatmaps
   CorePointFill = "#225ea8",        # Color the central species nodes
-  HeatmapLabelOrient = 45,          # Rotate column labels by 45 degrees
-  r = 6,                            # Set the radius of the species circle
-  distance = 1,                     # Gap between the network and heatmaps
-  orientation = c(                  # Place panels in the order of env_select
-    "top_right",                    # Position of Env01
-    "top_left",                     # Position of Env03
-    "bottom_left"                   # Position of Env04
+
+  HeatmapLabelOrient = 45,          # Tilt column labels by 45 degrees
+  r = 6,                            # Set the species circle radius
+  distance = 1,                     # Leave a gap around the network
+  orientation = c(                  # Match the order of env_select
+    "top_right", "top_left", "bottom_left"
   )
 )
 
 out2[[2]]  # Show curved links
 ```
+
+</td></tr></table>
 
 <img src="man/figures/README-unnamed-chunk-16-1.png" alt="Curved links for significant correlations with three environmental groups" width="100%" style="display: block; margin: auto;" />
 
@@ -848,184 +1059,219 @@ out2[[2]]  # Show curved links
 
 Build a network with a 0.75 correlation cutoff. The first two plots compare `center = TRUE` and `center = FALSE`. With adjacent placement, this changes where the first module starts.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28&#10;29&#10;30&#10;31&#10;32</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 data("otu_rare_relative")  # Relative abundances after rarefaction
 data("tax_tab")            # Taxonomy keyed by feature ID
-data("Envdf_4st_2")        # Environmental measurements for the network samples
+data("Envdf_4st_2")        # Environmental data for the same samples
 
 graph_obj <- build_graph_from_mat(
   mat = otu_rare_relative,        # Features in rows, samples in columns
-  transfrom.method = "none",      # Use the relative abundances as supplied
-  node_annotation = tax_tab,      # Match feature IDs in the first taxonomy column
+  transfrom.method = "none",      # Keep the original relative abundances
+  node_annotation = tax_tab,      # Match feature IDs to tax_tab$OTUID
+
   p.threshold = 0.05,             # Require an adjusted p-value below 0.05
   r.threshold = 0.75,             # Minimum absolute correlation for an edge
   method = "WGCNA",               # Compute correlations with WGCNA
-  proc = "BH",                    # Control the false discovery rate with BH
-  module.method = "Fast_greedy",  # Detect modules by greedy modularity optimization
+  proc = "BH",                    # Control the false discovery rate
+
+  module.method = "Fast_greedy",  # Find modules by greedy optimization
   top_modules = 15,               # Keep the 15 largest modules distinct
-  seed = 1115                     # Make module detection reproducible
+  seed = 1115                     # Reproduce module assignments
 )
 
-graph_obj
-#> # A tbl_graph: 1951 nodes and 8732 edges
-#> #
-#> # An undirected simple graph with 120 components
-#> #
-#> # Node Data: 1,951 × 14 (active)
-#>    name   modularity modularity2 modularity3 Modularity Degree Strength Kingdom Phylum
-#>    <chr>  <fct>      <ord>       <chr>       <ord>       <dbl>    <dbl> <chr>   <chr>
-#>  1 ASV_9… 1          1           1           1              57     49.7 Bacter… Prote…
-#>  2 ASV_7… 1          1           1           1              55     46.4 Bacter… Acido…
-#>  3 ASV_2… 1          1           1           1              53     46.6 Bacter… Prote…
-#>  4 ASV_6… 1          1           1           1              51     42.7 Bacter… Actin…
-#>  5 ASV_7… 1          1           1           1              51     44.9 Bacter… Acido…
-#>  6 ASV_1… 1          1           1           1              50     43.8 Bacter… Acido…
-#>  7 ASV_5… 1          1           1           1              49     43.6 Bacter… Unass…
-#>  8 ASV_6… 1          1           1           1              49     43.7 Bacter… Prote…
-#>  9 ASV_6… 1          1           1           1              49     42.9 Bacter… Verru…
-#> 10 ASV_1… 1          1           1           1              49     43.6 Bacter… Prote…
-#> # ℹ 1,941 more rows
-#> # ℹ 5 more variables: Class <chr>, Order <chr>, Family <chr>, Genus <chr>,
-#> #   Species <chr>
-#> #
-#> # Edge Data: 8,732 × 5
-#>    from    to weight correlation corr_direction
-#>   <int> <int>  <dbl>       <dbl> <chr>
-#> 1  1656  1703  0.793       0.793 Positive
-#> 2   782   787  0.895       0.895 Positive
-#> 3   395   787  0.864       0.864 Positive
-#> # ℹ 8,729 more rows
+graph_obj  # Inspect the network before analysis
 
-# Start near the center.
+# Place the first module near the center.
 p_sub <- ggNetView(
-  graph_obj = graph_obj,       # Use the network built above
-  layout = "gephi",            # Arrange positions on concentric rings
+  graph_obj = graph_obj,       # Reuse the network built above
+  layout = "gephi",            # Place nodes on concentric rings
   center = TRUE,               # Start the first module near the center
-  layout_module = "adjacent",  # Place nodes from the same module together
-  group_by = "Modularity",     # Group nodes by their module assignments
+  layout_module = "adjacent",  # Keep nodes from each module together
+  group_by = "Modularity",     # Keep the original module assignments
   node_fill = "Modularity"     # Color nodes by module
 )
 
 p_sub
 ```
 
+</td></tr></table>
+
 <img src="man/figures/README-unnamed-chunk-17-1.png" alt="Network with a central starting position" width="100%" style="display: block; margin: auto;" />
 
-``` r
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11</pre></td><td valign="top" style="padding:0;border:0">
 
-# Allow a different starting position.
+``` r
+# Change only the starting position.
 p_sub2 <- ggNetView(
-  graph_obj = graph_obj,       # Use the network built above
-  layout = "gephi",            # Arrange positions on concentric rings
-  center = FALSE,              # Allow a random starting position
-  layout_module = "adjacent",  # Place nodes from the same module together
-  group_by = "Modularity",     # Group nodes by their module assignments
+  graph_obj = graph_obj,       # Reuse the network built above
+  layout = "gephi",            # Place nodes on concentric rings
+  center = FALSE,              # Start the first module at random
+  layout_module = "adjacent",  # Keep nodes from each module together
+  group_by = "Modularity",     # Keep the original module assignments
   node_fill = "Modularity"     # Color nodes by module
 )
 
 p_sub2
 ```
 
+</td></tr></table>
+
 <img src="man/figures/README-unnamed-chunk-17-2.png" alt="Network with a random starting position" width="100%" style="display: block; margin: auto;" />
+
+<details><summary>Show R output</summary>
+
+    #> # A tbl_graph: 1951 nodes and 8732 edges
+    #> #
+    #> # An undirected simple graph with 120 components
+    #> #
+    #> # Node Data: 1,951 × 14 (active)
+    #>    name   modularity modularity2 modularity3 Modularity Degree Strength Kingdom Phylum
+    #>    <chr>  <fct>      <ord>       <chr>       <ord>       <dbl>    <dbl> <chr>   <chr>
+    #>  1 ASV_9… 1          1           1           1              57     49.7 Bacter… Prote…
+    #>  2 ASV_7… 1          1           1           1              55     46.4 Bacter… Acido…
+    #>  3 ASV_2… 1          1           1           1              53     46.6 Bacter… Prote…
+    #>  4 ASV_6… 1          1           1           1              51     42.7 Bacter… Actin…
+    #>  5 ASV_7… 1          1           1           1              51     44.9 Bacter… Acido…
+    #>  6 ASV_1… 1          1           1           1              50     43.8 Bacter… Acido…
+    #>  7 ASV_5… 1          1           1           1              49     43.6 Bacter… Unass…
+    #>  8 ASV_6… 1          1           1           1              49     43.7 Bacter… Prote…
+    #>  9 ASV_6… 1          1           1           1              49     42.9 Bacter… Verru…
+    #> 10 ASV_1… 1          1           1           1              49     43.6 Bacter… Prote…
+    #> # ℹ 1,941 more rows
+    #> # ℹ 5 more variables: Class <chr>, Order <chr>, Family <chr>, Genus <chr>,
+    #> #   Species <chr>
+    #> #
+    #> # Edge Data: 8,732 × 5
+    #>    from    to weight correlation corr_direction
+    #>   <int> <int>  <dbl>       <dbl> <chr>
+    #> 1  1656  1703  0.793       0.793 Positive
+    #> 2   782   787  0.895       0.895 Positive
+    #> 3   395   787  0.864       0.864 Positive
+    #> # ℹ 8,729 more rows
+
+</details>
 
 Both plots use `module_strength = 0.5` to bring nodes closer to their own module centers. Then `module_outline_method = "mascarade"` estimates all module boundaries together. These settings affect only the plot.
 
 `res[[1]]` shows correlations between module eigengenes (first principal components) and environmental variables with straight links. `res2[[2]]` shows Mantel test results with curved links. By default, each Mantel test compares distances based on all features in one module with distances for one environmental variable. Both `res[[3]]` and `res2[[3]]` contain the full results before significance filtering.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28&#10;29&#10;30&#10;31&#10;32&#10;33&#10;34&#10;35&#10;36&#10;37&#10;38&#10;39&#10;40&#10;41&#10;42&#10;43&#10;44&#10;45&#10;46&#10;47&#10;48&#10;49&#10;50</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
-# Correlations with module eigengenes
+# Correlate each module's first principal component with the environment.
 res <- ggnetview_modularity_heatmaps(
-  graph_obj = graph_obj,                # Use the network built above
+  graph_obj = graph_obj,                # Reuse the network built above
   env = Envdf_4st_2,                    # Environmental measurements by sample
-  otu_mat = otu_rare_relative,          # Feature abundances for the same samples
-  env_select = list(                    # Assign columns to heatmap panels
+  otu_mat = otu_rare_relative,          # Match sample columns to rows of env
+  env_select = list(                    # Group environmental columns by panel
     Env01 = 1:14,                       # Upper-right panel
     Env02 = 15:28,                      # Lower-right panel
     Env03 = 29:42,                      # Upper-left panel
     Env04 = 43:56                       # Lower-left panel
   ),
-  drop_nonsig = TRUE,                   # Show only links with p <= 0.05
+
+  drop_nonsig = TRUE,                   # Draw only links with p <= 0.05
   r = 35,                               # Set the radius of the central network
-  distance = 5,                         # Gap between the network and heatmaps
-  HeatmapLabelOrient = 45,              # Rotate column labels by 45 degrees
-  HeatmapLabelSize = 4,                 # Keep long variable names inside the figure
-  module_index = "eigengene",           # Use each module's first principal component
-  relation_method = "correlation",      # Correlate eigengenes with each variable
-  HeatmapColorBar = list(               # Low and high colors in panel order
+  distance = 5,                         # Leave a gap around the network
+  HeatmapLabelOrient = 45,              # Tilt column labels by 45 degrees
+  HeatmapLabelSize = 4,                 # Use small labels for long names
+
+  module_index = "eigengene",           # Use PC1 for each module
+  relation_method = "correlation",      # Link eigengenes to each variable
+
+  HeatmapColorBar = list(               # Set low and high colors for each panel
     c("#2166ac", "#b2182b"),            # Color range for Env01
     c("#1b7837", "#762a83"),            # Color range for Env02
     c("#4393c3", "#d6604d"),            # Color range for Env03
     c("#92c5de", "#f4a582")             # Color range for Env04
   ),
-  layout = "gephi",                     # Arrange positions on concentric rings
-  layout_module = "adjacent",           # Place nodes from the same module together
-  k_nn = 12,                            # Check 12 neighbors during adjacent placement
-  module_strength = 0.5,                # Bring nodes closer to their module centers
+
+  layout = "gephi",                     # Place nodes on concentric rings
+  layout_module = "adjacent",           # Keep nodes from each module together
+  k_nn = 12,                            # Use the 12 nearest layout positions
+  module_strength = 0.5,                # Favor tighter module groups
   shrink = 0.65,                        # Keep 65% of the within-module spread
-  node_jitter = TRUE,                   # Add small random offsets to node positions
-  node_jitter_sd = 0.1,                 # Set the standard deviation of the offsets
-  node_size = 2,                        # Use small points in densely packed groups
-  node_stroke = 0.25,                   # Set the width of the node borders
-  module_outline = TRUE,                # Draw a boundary around each main module
-  module_outline_method = "mascarade",  # Estimate boundaries for all modules together
+
+  node_jitter = TRUE,                   # Add small random offsets to nodes
+  node_jitter_sd = 0.1,                 # Set the jitter standard deviation
+  node_size = 2,                        # Use one size for all nodes
+  node_stroke = 0.25,                   # Give nodes a thin border
+
+  module_outline = TRUE,                # Outline each main module
+  module_outline_method = "mascarade",  # Estimate all module boundaries jointly
   module_outline_expand = 1,            # Leave the joint boundaries unscaled
-  module_outline_width = 0.65,          # Set the width of the module boundaries
-  HeatmapScale = 1.5,                   # Scale the heatmap layout by 1.5
-  network_outline = TRUE,               # Draw a circle around the entire network
-  module_label = FALSE                  # Leave room for the environmental links
+  module_outline_width = 0.65,          # Use thin outlines between modules
+
+  HeatmapScale = 1.5,                   # Enlarge the heatmaps by 50%
+  network_outline = TRUE,               # Circle the entire network
+  module_label = FALSE                  # Hide labels to leave room for links
 )
 
 res[[1]]  # Show correlations with straight links
 ```
 
+</td></tr></table>
+
 <img src="man/figures/README-module-heatmaps-1.png" alt="Environmental correlations with module eigengenes" width="100%" style="display: block; margin: auto;" />
 
-``` r
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28&#10;29&#10;30&#10;31&#10;32&#10;33&#10;34&#10;35&#10;36&#10;37&#10;38&#10;39&#10;40&#10;41&#10;42&#10;43&#10;44&#10;45&#10;46&#10;47&#10;48&#10;49&#10;50</pre></td><td valign="top" style="padding:0;border:0">
 
-# Mantel tests with module abundance
+``` r
+# Compare distances computed from all features in each module.
 res2 <- ggnetview_modularity_heatmaps(
-  graph_obj = graph_obj,                # Use the network built above
+  graph_obj = graph_obj,                # Reuse the network built above
   env = Envdf_4st_2,                    # Environmental measurements by sample
-  otu_mat = otu_rare_relative,          # Feature abundances for the same samples
-  env_select = list(                    # Assign columns to heatmap panels
+  otu_mat = otu_rare_relative,          # Match sample columns to rows of env
+  env_select = list(                    # Group environmental columns by panel
     Env01 = 1:14,                       # Upper-right panel
     Env02 = 15:28,                      # Lower-right panel
     Env03 = 29:42,                      # Upper-left panel
     Env04 = 43:56                       # Lower-left panel
   ),
-  drop_nonsig = TRUE,                   # Show only links with p <= 0.05
+
+  drop_nonsig = TRUE,                   # Draw only links with p <= 0.05
   r = 35,                               # Set the radius of the central network
-  distance = 5,                         # Gap between the network and heatmaps
-  HeatmapLabelOrient = 45,              # Rotate column labels by 45 degrees
-  HeatmapLabelSize = 4,                 # Keep long variable names inside the figure
-  module_index = "abundance",           # Use totals for the module summary
-  relation_method = "mantel",           # Compare distances using all module features
-  HeatmapColorBar = list(               # Low and high colors in panel order
+  distance = 5,                         # Leave a gap around the network
+  HeatmapLabelOrient = 45,              # Tilt column labels by 45 degrees
+  HeatmapLabelSize = 4,                 # Use small labels for long names
+
+  module_index = "abundance",           # Sum abundances for the module summary
+  relation_method = "mantel",           # Compare sample distance matrices
+
+  HeatmapColorBar = list(               # Set low and high colors for each panel
     c("#2166ac", "#b2182b"),            # Color range for Env01
     c("#1b7837", "#762a83"),            # Color range for Env02
     c("#4393c3", "#d6604d"),            # Color range for Env03
     c("#92c5de", "#f4a582")             # Color range for Env04
   ),
-  layout = "gephi",                     # Arrange positions on concentric rings
-  layout_module = "adjacent",           # Place nodes from the same module together
-  k_nn = 12,                            # Check 12 neighbors during adjacent placement
-  module_strength = 0.5,                # Bring nodes closer to their module centers
+
+  layout = "gephi",                     # Place nodes on concentric rings
+  layout_module = "adjacent",           # Keep nodes from each module together
+  k_nn = 12,                            # Use the 12 nearest layout positions
+  module_strength = 0.5,                # Favor tighter module groups
   shrink = 0.65,                        # Keep 65% of the within-module spread
-  node_jitter = TRUE,                   # Add small random offsets to node positions
-  node_jitter_sd = 0.1,                 # Set the standard deviation of the offsets
-  node_size = 2,                        # Use small points in densely packed groups
-  node_stroke = 0.25,                   # Set the width of the node borders
-  module_outline = TRUE,                # Draw a boundary around each main module
-  module_outline_method = "mascarade",  # Estimate boundaries for all modules together
+
+  node_jitter = TRUE,                   # Add small random offsets to nodes
+  node_jitter_sd = 0.1,                 # Set the jitter standard deviation
+  node_size = 2,                        # Use one size for all nodes
+  node_stroke = 0.25,                   # Give nodes a thin border
+
+  module_outline = TRUE,                # Outline each main module
+  module_outline_method = "mascarade",  # Estimate all module boundaries jointly
   module_outline_expand = 1,            # Leave the joint boundaries unscaled
-  module_outline_width = 0.65,          # Set the width of the module boundaries
-  HeatmapScale = 1.5,                   # Scale the heatmap layout by 1.5
-  network_outline = TRUE,               # Draw a circle around the entire network
-  module_label = FALSE                  # Leave room for the environmental links
+  module_outline_width = 0.65,          # Use thin outlines between modules
+
+  HeatmapScale = 1.5,                   # Enlarge the heatmaps by 50%
+  network_outline = TRUE,               # Circle the entire network
+  module_label = FALSE                  # Hide labels to leave room for links
 )
 
 res2[[2]]  # Show Mantel results with curved links
 ```
+
+</td></tr></table>
 
 <img src="man/figures/README-module-heatmaps-2.png" alt="Module Mantel tests with curved links" width="100%" style="display: block; margin: auto;" />
 
@@ -1033,96 +1279,120 @@ res2[[2]]  # Show Mantel results with curved links
 
 `ggNetView_multi_link()` uses `otu_sample` to split the samples from Example 1 into groups. It builds a network for each group and arranges the networks around a circle. The first call preserves their relative sizes. Inspect `out1$info` for module overlap across groups.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28&#10;29&#10;30&#10;31&#10;32&#10;33</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 data("otu_sample")  # Sample IDs and their group assignments
 
 out1 <- ggNetView_multi_link(
   mat = otu_rare_relative,        # Features in rows, samples in columns
   group_info = otu_sample,        # Match each sample to its network group
-  transfrom.method = "none",      # Use the relative abundances as supplied
+  transfrom.method = "none",      # Keep the original relative abundances
+
   r.threshold = 0.7,              # Minimum absolute correlation for an edge
   p.threshold = 0.05,             # Require an adjusted p-value below 0.05
   method = "WGCNA",               # Compute correlations with WGCNA
   cor.method = "pearson",         # Use Pearson correlations
-  proc = "BH",                    # Control the false discovery rate with BH
-  module.method = "Fast_greedy",  # Detect modules by greedy modularity optimization
-  layout_module = "adjacent",     # Place nodes from the same module together
+  proc = "BH",                    # Control the false discovery rate
+
+  module.method = "Fast_greedy",  # Find modules by greedy optimization
+  layout_module = "adjacent",     # Keep nodes from each module together
   center = TRUE,                  # Start the first module near the center
   top_modules = 15,               # Keep the 15 largest modules distinct
-  layout = "gephi",               # Arrange positions on concentric rings
+  layout = "gephi",               # Place nodes on concentric rings
   shrink = 0.5,                   # Keep 50% of the within-module spread
+
   scale_groups = FALSE,           # Preserve relative network sizes
-  node_jitter = TRUE,             # Add small random offsets to node positions
-  node_jitter_sd = 0.3,           # Set the standard deviation of the offsets
-  anchor_dist = 30,               # Set the radius of the circle of group centers
-  group_label_offset = 4,         # Leave room for labels above each group
-  seed = 1115,                    # Make the group layouts reproducible
+  node_jitter = TRUE,             # Add small random offsets to nodes
+  node_jitter_sd = 0.3,           # Set the jitter standard deviation
+
+  anchor_dist = 30,               # Set the radius of the group circle
+  group_label_offset = 4,         # Position labels above the groups
+  seed = 1115,                    # Reproduce the group layouts
   orientation = "up",             # Orient the layout upward
   angle = 0                       # Apply no additional rotation
 )
 
-p1 <- out1[["p"]]  # Extract the plot at the original group scales
+p1 <- out1[["p"]]  # Extract the plot with relative sizes
 p1
 ```
 
+</td></tr></table>
+
 <img src="man/figures/README-unnamed-chunk-18-1.png" alt="Linked group networks retaining their relative sizes" width="100%" style="display: block; margin: auto;" />
 
-``` r
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1</pre></td><td valign="top" style="padding:0;border:0">
 
+``` r
 out1$info  # Inspect module overlap across groups
-#> # A tibble: 18 × 11
-#>    modA   modB   overlap sizeA sizeB overlap_coef  pvalue   FDR Group    GroupA GroupB
-#>    <chr>  <chr>    <int> <int> <int>        <dbl>   <dbl> <dbl> <chr>    <chr>  <chr>
-#>  1 1      3            2    15     7        0.286 0.0307  1     KO_to_OE KO     OE
-#>  2 49     6            1     4     3        0.333 0.0333  1     KO_to_OE KO     OE
-#>  3 2      8            2    20     3        0.667 0.00867 0.984 KO_to_OE KO     OE
-#>  4 7      8            1     4     3        0.333 0.0333  1     KO_to_OE KO     OE
-#>  5 11     9            2    13     5        0.4   0.0115  0.984 KO_to_OE KO     OE
-#>  6 49     11           1     4     4        0.25  0.0443  1     KO_to_OE KO     OE
-#>  7 5      15           2    29     3        0.667 0.0182  1     KO_to_OE KO     OE
-#>  8 Others Others     179   219   276        0.817 0.00896 0.984 KO_to_OE KO     OE
-#>  9 1      55           4    28    27        0.148 0.0452  1     KO_to_WT KO     WT
-#> 10 2      2            4    30    22        0.182 0.0286  1     KO_to_WT KO     WT
-#> 11 97     2            2     8    22        0.25  0.0387  1     KO_to_WT KO     WT
-#> 12 1      1            5    28    24        0.208 0.00568 0.647 KO_to_WT KO     WT
-#> 13 4      4            2    18    11        0.182 0.0488  1     KO_to_WT KO     WT
-#> 14 3      6            2    18     8        0.25  0.0264  1     KO_to_WT KO     WT
-#> 15 8      16           2    11     7        0.286 0.00759 0.647 KO_to_WT KO     WT
-#> 16 Others Others     231   309   378        0.748 0.00660 0.647 KO_to_WT KO     WT
-#> 17 3      55           2     6    12        0.333 0.0233  1     OE_to_WT OE     WT
-#> 18 9      9            1     3     2        0.5   0.0215  1     OE_to_WT OE     WT
 ```
 
+</td></tr></table>
+
+<details><summary>Show R output</summary>
+
+    #> # A tibble: 18 × 11
+    #>    modA   modB   overlap sizeA sizeB overlap_coef  pvalue   FDR Group    GroupA GroupB
+    #>    <chr>  <chr>    <int> <int> <int>        <dbl>   <dbl> <dbl> <chr>    <chr>  <chr>
+    #>  1 1      3            2    15     7        0.286 0.0307  1     KO_to_OE KO     OE
+    #>  2 49     6            1     4     3        0.333 0.0333  1     KO_to_OE KO     OE
+    #>  3 2      8            2    20     3        0.667 0.00867 0.984 KO_to_OE KO     OE
+    #>  4 7      8            1     4     3        0.333 0.0333  1     KO_to_OE KO     OE
+    #>  5 11     9            2    13     5        0.4   0.0115  0.984 KO_to_OE KO     OE
+    #>  6 49     11           1     4     4        0.25  0.0443  1     KO_to_OE KO     OE
+    #>  7 5      15           2    29     3        0.667 0.0182  1     KO_to_OE KO     OE
+    #>  8 Others Others     179   219   276        0.817 0.00896 0.984 KO_to_OE KO     OE
+    #>  9 1      55           4    28    27        0.148 0.0452  1     KO_to_WT KO     WT
+    #> 10 2      2            4    30    22        0.182 0.0286  1     KO_to_WT KO     WT
+    #> 11 97     2            2     8    22        0.25  0.0387  1     KO_to_WT KO     WT
+    #> 12 1      1            5    28    24        0.208 0.00568 0.647 KO_to_WT KO     WT
+    #> 13 4      4            2    18    11        0.182 0.0488  1     KO_to_WT KO     WT
+    #> 14 3      6            2    18     8        0.25  0.0264  1     KO_to_WT KO     WT
+    #> 15 8      16           2    11     7        0.286 0.00759 0.647 KO_to_WT KO     WT
+    #> 16 Others Others     231   309   378        0.748 0.00660 0.647 KO_to_WT KO     WT
+    #> 17 3      55           2     6    12        0.333 0.0233  1     OE_to_WT OE     WT
+    #> 18 9      9            1     3     2        0.5   0.0215  1     OE_to_WT OE     WT
+
+</details>
+
 Set `scale_groups = TRUE` to put the groups on a common scale. The smaller anchor distance, label offset and jitter match the new scale.
+
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28&#10;29&#10;30</pre></td><td valign="top" style="padding:0;border:0">
 
 ``` r
 out2 <- ggNetView_multi_link(
   mat = otu_rare_relative,        # Features in rows, samples in columns
   group_info = otu_sample,        # Match each sample to its network group
-  transfrom.method = "none",      # Use the relative abundances as supplied
+  transfrom.method = "none",      # Keep the original relative abundances
+
   r.threshold = 0.7,              # Minimum absolute correlation for an edge
   p.threshold = 0.05,             # Require an adjusted p-value below 0.05
   method = "WGCNA",               # Compute correlations with WGCNA
   cor.method = "pearson",         # Use Pearson correlations
-  proc = "BH",                    # Control the false discovery rate with BH
-  module.method = "Fast_greedy",  # Detect modules by greedy modularity optimization
-  layout_module = "adjacent",     # Place nodes from the same module together
+  proc = "BH",                    # Control the false discovery rate
+
+  module.method = "Fast_greedy",  # Find modules by greedy optimization
+  layout_module = "adjacent",     # Keep nodes from each module together
   center = TRUE,                  # Start the first module near the center
   top_modules = 15,               # Keep the 15 largest modules distinct
-  layout = "gephi",               # Arrange positions on concentric rings
+  layout = "gephi",               # Place nodes on concentric rings
   shrink = 0.5,                   # Keep 50% of the within-module spread
-  scale_groups = TRUE,            # Normalize the networks to a common scale
-  node_jitter = TRUE,             # Add small random offsets to node positions
-  node_jitter_sd = 0.01,          # Set the standard deviation of the offsets
-  anchor_dist = 1,                # Set the radius of the circle of group centers
-  seed = 1115,                    # Make the group layouts reproducible
+
+  scale_groups = TRUE,            # Put all groups on the same scale
+  node_jitter = TRUE,             # Add small random offsets to nodes
+  node_jitter_sd = 0.01,          # Set the jitter standard deviation
+
+  anchor_dist = 1,                # Set the radius of the group circle
+  seed = 1115,                    # Reproduce the group layouts
   orientation = "up",             # Orient the layout upward
   angle = 0                       # Apply no additional rotation
 )
 
-p2 <- out2[["p"]]  # Extract the plot at the common scale
+p2 <- out2[["p"]]  # Extract the plot with a common scale
 p2
 ```
+
+</td></tr></table>
 
 <img src="man/figures/README-unnamed-chunk-19-1.png" alt="Linked group networks on a common scale" width="100%" style="display: block; margin: auto;" />
 
@@ -1130,128 +1400,143 @@ p2
 
 This network uses a Bonferroni correction. Pass the same abundance matrix, thresholds and correction to `get_network_topology()` to calculate cohesion, robustness and stability. The random-network comparison leaves some of these fields empty by design.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28&#10;29&#10;30</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 graph_obj <- build_graph_from_mat(
   mat = otu_rare_relative,    # Features in rows, samples in columns
-  transfrom.method = "none",  # Use the relative abundances as supplied
+  transfrom.method = "none",  # Keep the original relative abundances
   method = "WGCNA",           # Compute correlations with WGCNA
-  proc = "bonferroni",        # Adjust p-values with Bonferroni correction
+
+  proc = "bonferroni",        # Apply the Bonferroni correction
   r.threshold = 0.7,          # Minimum absolute correlation for an edge
   p.threshold = 0.05,         # Require an adjusted p-value below 0.05
-  node_annotation = tax_tab,  # Match feature IDs in the first taxonomy column
+
+  node_annotation = tax_tab,  # Match feature IDs to tax_tab$OTUID
   top_modules = 15,           # Keep the 15 largest modules distinct
-  seed = 1115                 # Make module detection reproducible
+  seed = 1115                 # Reproduce module assignments
 )
 
-graph_obj
-#> # A tbl_graph: 236 nodes and 924 edges
-#> #
-#> # An undirected simple graph with 33 components
-#> #
-#> # Node Data: 236 × 14 (active)
-#>    name   modularity modularity2 modularity3 Modularity Degree Strength Kingdom Phylum
-#>    <chr>  <fct>      <ord>       <chr>       <ord>       <dbl>    <dbl> <chr>   <chr>
-#>  1 ASV_1… 6          6           6           6              29     28.3 Bacter… Gemma…
-#>  2 ASV_1… 6          6           6           6              28     27.4 Bacter… Verru…
-#>  3 ASV_6… 6          6           6           6              27     26.5 Bacter… Prote…
-#>  4 ASV_7… 6          6           6           6              27     26.5 Bacter… Actin…
-#>  5 ASV_9… 6          6           6           6              27     26.2 Bacter… Acido…
-#>  6 ASV_1… 6          6           6           6              27     26.5 Bacter… Actin…
-#>  7 ASV_1… 6          6           6           6              27     26.5 Bacter… Prote…
-#>  8 ASV_1… 6          6           6           6              27     26.3 Bacter… Acido…
-#>  9 ASV_2… 6          6           6           6              27     26.5 Bacter… Bacte…
-#> 10 ASV_2… 6          6           6           6              27     26.4 Bacter… Bacte…
-#> # ℹ 226 more rows
-#> # ℹ 5 more variables: Class <chr>, Order <chr>, Family <chr>, Genus <chr>,
-#> #   Species <chr>
-#> #
-#> # Edge Data: 924 × 5
-#>    from    to weight correlation corr_direction
-#>   <int> <int>  <dbl>       <dbl> <chr>
-#> 1   182   183  0.959       0.959 Positive
-#> 2   182   184  0.941       0.941 Positive
-#> 3   182   185  0.940       0.940 Positive
-#> # ℹ 921 more rows
+graph_obj  # Inspect the network before analysis
 
 topology_with_mat <- get_network_topology(
-  graph_obj = graph_obj,      # Use the network built above
+  graph_obj = graph_obj,      # Reuse the network built above
   mat = otu_rare_relative,    # Features in rows, samples in columns
-  transfrom.method = "none",  # Use the relative abundances as supplied
+  transfrom.method = "none",  # Keep the original relative abundances
   method = "WGCNA",           # Compute correlations with WGCNA
-  proc = "bonferroni",        # Adjust p-values with Bonferroni correction
+
+  proc = "bonferroni",        # Apply the Bonferroni correction
   r.threshold = 0.7,          # Match the cutoff used to build the graph
   p.threshold = 0.05,         # Require an adjusted p-value below 0.05
+
   bootstrap = 100             # Run 100 robustness and random-network trials
 )
 
-topology_with_mat
-#> $topology
-#> # A tibble: 24 × 3
-#>    Topology            Target_network Random_nerwork
-#>    <chr>                        <dbl>          <dbl>
-#>  1 Node                      236            236
-#>  2 Edge                      924            924
-#>  3 Degree                      7.83           7.83
-#>  4 Distance                    1.53           2.87
-#>  5 Diameter                    5              5.11
-#>  6 Density                     0.0333         0.0333
-#>  7 Transitivity_global         0.849          0.0330
-#>  8 Transitivity_local          0.809          0.0336
-#>  9 Betweenness                 3.56         220.
-#> 10 Betweenness_edge            2.63          86.1
-#> # ℹ 14 more rows
-#>
-#> $Robustness
-#>    Proportion.removed remain.mean   remain.sd    remain.se   weighted
-#> 1                0.05  0.93894068 0.006736051 0.0006736051   weighted
-#> 2                0.10  0.87703390 0.008235367 0.0008235367   weighted
-#> 3                0.15  0.82266949 0.010712392 0.0010712392   weighted
-#> 4                0.20  0.76203390 0.013052837 0.0013052837   weighted
-#> 5                0.25  0.70402542 0.013048043 0.0013048043   weighted
-#> 6                0.30  0.64381356 0.013068112 0.0013068112   weighted
-#> 7                0.35  0.58542373 0.015351419 0.0015351419   weighted
-#> 8                0.40  0.53025424 0.014862819 0.0014862819   weighted
-#> 9                0.45  0.47394068 0.017006569 0.0017006569   weighted
-#> 10               0.50  0.42279661 0.017083231 0.0017083231   weighted
-#> 11               0.55  0.36605932 0.019139188 0.0019139188   weighted
-#> 12               0.60  0.31377119 0.018934170 0.0018934170   weighted
-#> 13               0.65  0.26504237 0.016164591 0.0016164591   weighted
-#> 14               0.70  0.21809322 0.016388331 0.0016388331   weighted
-#> 15               0.75  0.16758475 0.015323690 0.0015323690   weighted
-#> 16               0.80  0.12334746 0.014364862 0.0014364862   weighted
-#> 17               0.85  0.07881356 0.015843037 0.0015843037   weighted
-#> 18               0.90  0.04635593 0.011675496 0.0011675496   weighted
-#> 19               0.95  0.01347458 0.008588939 0.0008588939   weighted
-#> 20               1.00  0.00000000 0.000000000 0.0000000000   weighted
-#> 21               0.05  0.93877119 0.007084582 0.0007084582 unweighted
-#> 22               0.10  0.87728814 0.009894707 0.0009894707 unweighted
-#> 23               0.15  0.82177966 0.009911189 0.0009911189 unweighted
-#> 24               0.20  0.76169492 0.013495506 0.0013495506 unweighted
-#> 25               0.25  0.70389831 0.013212479 0.0013212479 unweighted
-#> 26               0.30  0.64474576 0.014223075 0.0014223075 unweighted
-#> 27               0.35  0.58618644 0.014962542 0.0014962542 unweighted
-#> 28               0.40  0.53211864 0.015718690 0.0015718690 unweighted
-#> 29               0.45  0.47762712 0.018078695 0.0018078695 unweighted
-#> 30               0.50  0.42050847 0.015057993 0.0015057993 unweighted
-#> 31               0.55  0.36686441 0.018069664 0.0018069664 unweighted
-#> 32               0.60  0.31233051 0.017058956 0.0017058956 unweighted
-#> 33               0.65  0.26661017 0.019761901 0.0019761901 unweighted
-#> 34               0.70  0.21406780 0.018331729 0.0018331729 unweighted
-#> 35               0.75  0.17063559 0.018374961 0.0018374961 unweighted
-#> 36               0.80  0.12317797 0.017838089 0.0017838089 unweighted
-#> 37               0.85  0.08114407 0.015429840 0.0015429840 unweighted
-#> 38               0.90  0.04597458 0.010593220 0.0010593220 unweighted
-#> 39               0.95  0.01440678 0.008602021 0.0008602021 unweighted
-#> 40               1.00  0.00000000 0.000000000 0.0000000000 unweighted
+topology_with_mat  # Compare observed and random networks
 ```
+
+</td></tr></table>
+
+<details><summary>Show R output</summary>
+
+    #> # A tbl_graph: 236 nodes and 924 edges
+    #> #
+    #> # An undirected simple graph with 33 components
+    #> #
+    #> # Node Data: 236 × 14 (active)
+    #>    name   modularity modularity2 modularity3 Modularity Degree Strength Kingdom Phylum
+    #>    <chr>  <fct>      <ord>       <chr>       <ord>       <dbl>    <dbl> <chr>   <chr>
+    #>  1 ASV_1… 6          6           6           6              29     28.3 Bacter… Gemma…
+    #>  2 ASV_1… 6          6           6           6              28     27.4 Bacter… Verru…
+    #>  3 ASV_6… 6          6           6           6              27     26.5 Bacter… Prote…
+    #>  4 ASV_7… 6          6           6           6              27     26.5 Bacter… Actin…
+    #>  5 ASV_9… 6          6           6           6              27     26.2 Bacter… Acido…
+    #>  6 ASV_1… 6          6           6           6              27     26.5 Bacter… Actin…
+    #>  7 ASV_1… 6          6           6           6              27     26.5 Bacter… Prote…
+    #>  8 ASV_1… 6          6           6           6              27     26.3 Bacter… Acido…
+    #>  9 ASV_2… 6          6           6           6              27     26.5 Bacter… Bacte…
+    #> 10 ASV_2… 6          6           6           6              27     26.4 Bacter… Bacte…
+    #> # ℹ 226 more rows
+    #> # ℹ 5 more variables: Class <chr>, Order <chr>, Family <chr>, Genus <chr>,
+    #> #   Species <chr>
+    #> #
+    #> # Edge Data: 924 × 5
+    #>    from    to weight correlation corr_direction
+    #>   <int> <int>  <dbl>       <dbl> <chr>
+    #> 1   182   183  0.959       0.959 Positive
+    #> 2   182   184  0.941       0.941 Positive
+    #> 3   182   185  0.940       0.940 Positive
+    #> # ℹ 921 more rows
+    #> $topology
+    #> # A tibble: 24 × 3
+    #>    Topology            Target_network Random_nerwork
+    #>    <chr>                        <dbl>          <dbl>
+    #>  1 Node                      236            236
+    #>  2 Edge                      924            924
+    #>  3 Degree                      7.83           7.83
+    #>  4 Distance                    1.53           2.87
+    #>  5 Diameter                    5              5.11
+    #>  6 Density                     0.0333         0.0333
+    #>  7 Transitivity_global         0.849          0.0330
+    #>  8 Transitivity_local          0.809          0.0336
+    #>  9 Betweenness                 3.56         220.
+    #> 10 Betweenness_edge            2.63          86.1
+    #> # ℹ 14 more rows
+    #>
+    #> $Robustness
+    #>    Proportion.removed remain.mean   remain.sd    remain.se   weighted
+    #> 1                0.05  0.93894068 0.006736051 0.0006736051   weighted
+    #> 2                0.10  0.87703390 0.008235367 0.0008235367   weighted
+    #> 3                0.15  0.82266949 0.010712392 0.0010712392   weighted
+    #> 4                0.20  0.76203390 0.013052837 0.0013052837   weighted
+    #> 5                0.25  0.70402542 0.013048043 0.0013048043   weighted
+    #> 6                0.30  0.64381356 0.013068112 0.0013068112   weighted
+    #> 7                0.35  0.58542373 0.015351419 0.0015351419   weighted
+    #> 8                0.40  0.53025424 0.014862819 0.0014862819   weighted
+    #> 9                0.45  0.47394068 0.017006569 0.0017006569   weighted
+    #> 10               0.50  0.42279661 0.017083231 0.0017083231   weighted
+    #> 11               0.55  0.36605932 0.019139188 0.0019139188   weighted
+    #> 12               0.60  0.31377119 0.018934170 0.0018934170   weighted
+    #> 13               0.65  0.26504237 0.016164591 0.0016164591   weighted
+    #> 14               0.70  0.21809322 0.016388331 0.0016388331   weighted
+    #> 15               0.75  0.16758475 0.015323690 0.0015323690   weighted
+    #> 16               0.80  0.12334746 0.014364862 0.0014364862   weighted
+    #> 17               0.85  0.07881356 0.015843037 0.0015843037   weighted
+    #> 18               0.90  0.04635593 0.011675496 0.0011675496   weighted
+    #> 19               0.95  0.01347458 0.008588939 0.0008588939   weighted
+    #> 20               1.00  0.00000000 0.000000000 0.0000000000   weighted
+    #> 21               0.05  0.93877119 0.007084582 0.0007084582 unweighted
+    #> 22               0.10  0.87728814 0.009894707 0.0009894707 unweighted
+    #> 23               0.15  0.82177966 0.009911189 0.0009911189 unweighted
+    #> 24               0.20  0.76169492 0.013495506 0.0013495506 unweighted
+    #> 25               0.25  0.70389831 0.013212479 0.0013212479 unweighted
+    #> 26               0.30  0.64474576 0.014223075 0.0014223075 unweighted
+    #> 27               0.35  0.58618644 0.014962542 0.0014962542 unweighted
+    #> 28               0.40  0.53211864 0.015718690 0.0015718690 unweighted
+    #> 29               0.45  0.47762712 0.018078695 0.0018078695 unweighted
+    #> 30               0.50  0.42050847 0.015057993 0.0015057993 unweighted
+    #> 31               0.55  0.36686441 0.018069664 0.0018069664 unweighted
+    #> 32               0.60  0.31233051 0.017058956 0.0017058956 unweighted
+    #> 33               0.65  0.26661017 0.019761901 0.0019761901 unweighted
+    #> 34               0.70  0.21406780 0.018331729 0.0018331729 unweighted
+    #> 35               0.75  0.17063559 0.018374961 0.0018374961 unweighted
+    #> 36               0.80  0.12317797 0.017838089 0.0017838089 unweighted
+    #> 37               0.85  0.08114407 0.015429840 0.0015429840 unweighted
+    #> 38               0.90  0.04597458 0.010593220 0.0010593220 unweighted
+    #> 39               0.95  0.01440678 0.008602021 0.0008602021 unweighted
+    #> 40               1.00  0.00000000 0.000000000 0.0000000000 unweighted
+
+</details>
 
 ## Example 8. Zi-Pi node roles
 
 Return to `obj` from Example 1. The within-module degree z-score (Zi) and participation coefficient (Pi) separate peripheral nodes, connectors, module hubs and network hubs. The role counts show why the upper-right quadrant is empty for this dataset.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28&#10;29&#10;30&#10;31&#10;32&#10;33&#10;34&#10;35&#10;36&#10;37</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
-nodes_bulk <- get_graph_nodes(obj)      # Get the original node attributes
-adj_mat    <- get_graph_adjacency(obj)  # Read the corresponding adjacency matrix
+nodes_bulk <- get_graph_nodes(obj)      # Read node attributes from Example 1
+adj_mat <- get_graph_adjacency(obj)     # Get the matching adjacency matrix
 
 role_palette <- c(
   "Peripherals" = "#377eb8",  # Low Zi and low Pi
@@ -1263,11 +1548,13 @@ role_palette <- c(
 zp <- ggnetview_zipi(
   nodes_bulk = nodes_bulk,        # Node table with IDs, modules and degrees
   z_bulk_mat = adj_mat,           # Treat nonzero entries as edges
-  modularity_col = "Modularity",  # Column containing module assignments
-  degree_col = "Degree",          # Validate degrees in the node table
-  zi_threshold = 2.5,             # Within-module degree cutoff for hubs
-  pi_threshold = 0.62,            # Participation cutoff for cross-module roles
-  na.rm = FALSE,                  # Keep nodes with undefined Zi or Pi
+  modularity_col = "Modularity",  # Read module IDs from this column
+  degree_col = "Degree",          # Check the supplied degree column
+
+  zi_threshold = 2.5,             # Zi cutoff for hubs
+  pi_threshold = 0.62,            # Pi cutoff for cross-module roles
+  na.rm = FALSE,                  # Keep undefined scores in the result
+
   point_colors = role_palette,    # Color points by their assigned roles
   bg_colors = c(                  # Shade the four role regions
     "Peripherals" = "#f0f0f0",    # Low Zi and low Pi
@@ -1276,24 +1563,26 @@ zp <- ggnetview_zipi(
     "Network hubs" = "#fee8c8"    # High Zi and high Pi
   ),
   label_colors = role_palette,    # Match role labels to their point colors
-  label_size = 5,                 # Set the size of the four role labels
-  bg_alpha = 0.35                 # Control the opacity of the shaded regions
+  label_size = 5,                 # Set the role label size
+  bg_alpha = 0.35                 # Keep the backgrounds translucent
 )
 
-class(zp)  # Check the result type
-#> [1] "list"
-
+class(zp)            # Check the result type
 names(zp)            # Locate the data and plot components
-#> [1] "data" "plot"
 table(zp$data$type)  # Count nodes assigned to each role
-#>
-#>  Peripherals   Connectors  Module hubs Network hubs
-#>         1901            8           42            0
 
 zp$plot  # Display the four node roles
 ```
 
+</td></tr></table>
+
 <img src="man/figures/README-unnamed-chunk-21-1.png" alt="Node roles classified by within-module degree and participation coefficient" width="100%" style="display: block; margin: auto;" />
+
+    #> [1] "list"
+    #> [1] "data" "plot"
+    #>
+    #>  Peripherals   Connectors  Module hubs Network hubs
+    #>         1901            8           42            0
 
 ## Example 9. Selecting a correlation threshold
 
@@ -1301,19 +1590,24 @@ zp$plot  # Display the four node roles
 
 Use `out$chosen_threshold` as a candidate for `r.threshold` in `build_graph_from_mat()`. Check the scores in `out$scores` before choosing a cutoff for your own data.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 out <- ggNetView_RMT(
   mat = otu_rare_relative,     # Features in rows, samples in columns
-  transfrom.method = "none",   # Use the relative abundances as supplied
-  method = "WGCNA",            # Estimate the correlation matrix with WGCNA
+  transfrom.method = "none",   # Keep the original relative abundances
+  method = "WGCNA",            # Compute correlations with WGCNA
   cor.method = "pearson",      # Use Pearson correlations
+
   unfold.method = "gaussian",  # Unfold eigenvalues with a Gaussian kernel
-  bandwidth = "nrd0",          # Select the density bandwidth with nrd0
-  nr.fit.points = 20,          # Used only for spline unfolding
-  discard.outliers = TRUE,     # Remove outlying eigenvalues using the IQR
-  discard.zeros = TRUE,        # Drop rows and columns with no remaining links
+  bandwidth = "nrd0",          # Use the nrd0 bandwidth rule
+  nr.fit.points = 20,          # Only used for spline unfolding
+
+  discard.outliers = TRUE,     # Use the IQR to filter eigenvalue outliers
+  discard.zeros = TRUE,        # Drop features with no remaining links
   min.mat.dim = 40,            # Stop when fewer than 40 features remain
-  max.ev.spacing = 3,          # Limit the spacing range used to score the fit
+  max.ev.spacing = 3,          # Score eigenvalue spacings up to 3
+
   save_plots = FALSE,          # Skip diagnostic PNG files
   out_dir = "RMT_plots",       # Destination if plot saving is enabled
   verbose = TRUE,              # Report scan progress in the R console
@@ -1321,68 +1615,131 @@ out <- ggNetView_RMT(
 )
 
 out$chosen_threshold  # Read the candidate absolute correlation cutoff
-#> [1] 0.82
 ```
+
+</td></tr></table>
+
+    #> [1] 0.82
 
 ## Example 10. Comparing family removal across networks
 
 Which bacterial or archaeal family has the largest effect on connectivity in each network? Select the 80 most abundant ASVs across all 18 samples, then build a separate network for each group. Each group has six samples. The unadjusted edge filter makes this an exploratory comparison.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28&#10;29&#10;30&#10;31&#10;32&#10;33&#10;34&#10;35&#10;36&#10;37&#10;38&#10;39</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 library(ggNetView)
 library(ggplot2)
-data("otu_rare_relative")
-data("otu_sample")
-data("tax_tab")
 
+data("otu_rare_relative")  # ASVs by sample
+data("otu_sample")         # Sample IDs and group labels
+data("tax_tab")            # Taxonomy for each ASV
+
+# Select the same 80 ASVs for all three groups.
 mat <- as.matrix(otu_rare_relative)
 mat <- mat[order(rowSums(mat), decreasing = TRUE)[1:80], , drop = FALSE]
 taxa <- tax_tab[tax_tab$OTUID %in% rownames(mat), ]
 groups <- c("WT", "KO", "OE")
 
-graphs <- setNames(lapply(groups, function(group) {
-  ids <- otu_sample$Sample[otu_sample$Group == group]
-  build_graph_from_mat(
-    mat = mat[, ids, drop = FALSE],
-    method = "cor", cor.method = "spearman",
-    r.threshold = 0.6, p.threshold = 0.05, proc = "none",
-    node_annotation = taxa, module.method = "Fast_greedy", seed = 1115
-  )
-}), groups)
+# Build one network per group and name it after the group.
+graphs <- setNames(
+  lapply(groups, function(group) {
+    ids <- otu_sample$Sample[otu_sample$Group == group]
+
+    build_graph_from_mat(
+      mat = mat[, ids, drop = FALSE],  # Use this group's six samples
+      method = "cor",                  # Estimate correlations with psych
+      cor.method = "spearman",         # Correlate ranks across samples
+      r.threshold = 0.6,               # Require an absolute correlation >= 0.6
+      p.threshold = 0.05,              # Retain pairs with raw P < 0.05
+      proc = "none",                   # Skip multiple testing correction
+      node_annotation = taxa,          # Attach family names to nodes
+      module.method = "Fast_greedy",   # Detect modules by modularity gain
+      seed = 1115                      # Reproduce the network fit
+    )
+  }),
+  groups
+)
 
 removal <- get_network_perturbation(
-  graph_obj_list = graphs,
-  strategy = "group", group_by = "Family", target = "all"
+  graph_obj_list = graphs,  # Start with the three intact networks
+  strategy = "group",       # Remove all nodes in one group at a time
+  group_by = "Family",      # Group nodes by taxonomic family
+  target = "all"            # Test each family separately
 )
 ```
 
+</td></tr></table>
+
 Each removal starts from the intact group network. The table in `removal$topology` gives the number of removed nodes (`n_removed`) and the values before and after removal. Plot `relative_loss` to compare changes against each network’s own starting value. A positive value means connectivity fell. A negative value means it rose.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28&#10;29&#10;30&#10;31&#10;32&#10;33&#10;34&#10;35&#10;36&#10;37&#10;38&#10;39&#10;40&#10;41&#10;42&#10;43&#10;44&#10;45&#10;46&#10;47&#10;48&#10;49&#10;50&#10;51&#10;52&#10;53&#10;54&#10;55&#10;56&#10;57&#10;58&#10;59&#10;60&#10;61</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
-loss <- subset(removal$topology, metric == "Natural_connectivity" & status == "ok")
-loss$network <- factor(loss$network, levels = groups)
-loss$family <- reorder(loss$target, loss$relative_loss, max)  # Largest drop first
-pct <- scales::label_percent(accuracy = 0.1)
+# Compare only successful removals for the same topology metric.
+loss <- subset(
+  removal$topology,
+  metric == "Natural_connectivity" & status == "ok"
+)
+loss$network <- factor(loss$network, levels = groups)         # WT, KO, then OE
+loss$family <- reorder(loss$target, loss$relative_loss, max)  # Largest first
+pct <- scales::label_percent(accuracy = 0.1)                  # One decimal
 
 p_loss <- ggplot(loss, aes(relative_loss, family, colour = network)) +
-  facet_grid(cols = vars(network)) +
-  geom_vline(xintercept = 0, colour = "grey65", linewidth = 0.4) +
-  geom_segment(aes(x = 0, xend = relative_loss, yend = family), linewidth = 1.1) +
-  geom_point(size = 3) +
-  geom_text(aes(label = pct(relative_loss)), hjust = 0, nudge_x = 0.018,
-            size = 3.5, colour = "#22384A") +
-  scale_colour_manual(values = c(WT = "#1667A3", KO = "#C95028", OE = "#008374")) +
-  scale_x_continuous(labels = scales::label_percent(), breaks = (0:3) / 10,
-                     expand = expansion(add = c(0.02, 0.13))) +
-  labs(x = "Relative loss of natural connectivity after family removal", y = NULL) +
-  theme_minimal(base_size = 12) +
-  theme(legend.position = "none", panel.grid.minor = element_blank(),
-        axis.title.x = element_text(margin = margin(t = 8)),
-        panel.grid.major.y = element_blank(), strip.text = element_text(face = "bold"),
-        axis.text = element_text(colour = "#22384A"))
+  facet_grid(cols = vars(network)) +  # One panel per network
+  geom_vline(
+    xintercept = 0,     # Mark unchanged connectivity
+    colour = "grey65",  # Keep the baseline neutral across groups
+    linewidth = 0.4     # Use a finer line than the loss segments
+  ) +
+  geom_segment(
+    aes(
+      x = 0,                 # Start from intact connectivity
+      xend = relative_loss,  # End at the loss after removal
+      yend = family          # Stay on the same family row
+    ),
+    linewidth = 1.1          # Draw a thicker line than the baseline
+  ) +
+  geom_point(size = 3) +  # Mark the endpoint of each segment
+  geom_text(
+    aes(label = pct(relative_loss)),  # Show each change as a percentage
+    hjust = 0,                        # Align the left edge of each label
+    nudge_x = 0.018,                  # Leave a gap after the point
+    size = 3.5,                       # Set label size in mm
+    colour = "#22384A"                # Use dark text in every panel
+  ) +
+  scale_colour_manual(
+    values = c(  # Match colors to the three network names
+      WT = "#1667A3",
+      KO = "#C95028",
+      OE = "#008374"
+    )
+  ) +
+  scale_x_continuous(
+    labels = scales::label_percent(),        # Format the axis as percentages
+    breaks = (0:3) / 10,                     # Mark 0%, 10%, 20% and 30%
+    expand = expansion(add = c(0.02, 0.13))  # Reserve space for labels
+  ) +
+  labs(
+    x = "Relative loss of natural connectivity after family removal",
+    y = NULL  # Family names identify the rows
+  ) +
+  theme_minimal(base_size = 12) +  # Set the base font size in points
+  theme(
+    legend.position = "none",                     # Group names are in titles
+    panel.grid.minor = element_blank(),           # Keep major grid lines
+    axis.title.x = element_text(
+      margin = margin(t = 8)                      # Pad below tick labels
+    ),
+    panel.grid.major.y = element_blank(),         # Hide horizontal grid lines
+    strip.text = element_text(face = "bold"),     # Emphasize network names
+    axis.text = element_text(colour = "#22384A")  # Match percentage labels
+  )
 
 p_loss
 ```
+
+</td></tr></table>
 
 <img src="man/figures/README-family-removal-1.png" alt="Relative loss of natural connectivity after removing one family at a time. Loss is greatest for Nitrososphaeraceae in WT and OE and Gaiellaceae in KO." width="100%" style="display: block; margin: auto;" />
 
@@ -1396,50 +1753,111 @@ If we had collected fewer samples, which edges would we recover? Would the same 
 
 Use the bundled `otu_NatureWater` table. Convert counts to relative abundances using each sample’s full total, then keep the same 100 most abundant features for every fit.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 library(ggNetView)
 library(ggplot2)
-data("otu_NatureWater")
 
+data("otu_NatureWater")  # ASV counts with one sample per column
+
+# Divide by each sample's total before selecting the 100 most abundant ASVs.
 counts <- as.matrix(otu_NatureWater)
-rel <- sweep(counts, 2, colSums(counts), "/")  # Normalize before selecting features
+rel <- sweep(counts, 2, colSums(counts), "/")
 water <- rel[order(rowMeans(rel), decreasing = TRUE)[1:100], , drop = FALSE]
 ```
 
+</td></tr></table>
+
 Keep the absolute Spearman correlation cutoff at 0.35 and the BH-adjusted P value below 0.05. Each of the 100 draws takes 948 of the 1,186 samples without replacement. This example treats columns as independent. For repeated measurements, resample at the level of the independent experimental unit.
+
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22</pre></td><td valign="top" style="padding:0;border:0">
 
 ``` r
 stable <- get_network_stability(
-  mat = water, method = "WGCNA", cor.method = "spearman",
-  r.threshold = 0.35, p.threshold = 0.05, proc = "BH",
-  bootstrap = 100, fraction = 0.8, replace = FALSE, seed = 1115
+  mat = water,              # Use the same 100 ASVs in every draw
+  method = "WGCNA",         # Estimate pairwise correlations with WGCNA
+  cor.method = "spearman",  # Correlate ranks across samples
+  r.threshold = 0.35,       # Require an absolute correlation >= 0.35
+  p.threshold = 0.05,       # Require an adjusted P value below 0.05
+  proc = "BH",              # Adjust for multiple tests within each fit
+  bootstrap = 100,          # Rebuild the network 100 times
+  fraction = 0.8,           # Use 80% of the sample columns per draw
+  replace = FALSE,          # Sample without replacement
+  seed = 1115               # Reproduce the same subsamples
 )
 
-edges <- subset(stable$edge_info, selected)  # Edges in the full network
-c(full_network = nrow(edges),
-  recovered_at_least_90_pct = sum(edges$selection_frequency >= 0.90, na.rm = TRUE))
-#>              full_network recovered_at_least_90_pct
-#>                       309                       258
+# Count full-network edges that recur in at least 90% of valid draws.
+edges <- subset(stable$edge_info, selected)
+c(
+  full_network = nrow(edges),       # Count all full-sample edges
+  recovered_at_least_90_pct = sum(  # Count the subset above the benchmark
+    edges$selection_frequency >= 0.90,
+    na.rm = TRUE  # Exclude edges with no valid draws
+  )
+)
 ```
+
+</td></tr></table>
+
+    #>              full_network recovered_at_least_90_pct
+    #>                       309                       258
 
 `ggnetview_stability()` returns a ggplot. Highlight the least frequently recovered edge from the full network and track the eight nodes with the highest full-sample degrees.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28&#10;29&#10;30&#10;31&#10;32&#10;33&#10;34&#10;35&#10;36&#10;37&#10;38&#10;39&#10;40&#10;41&#10;42&#10;43&#10;44&#10;45&#10;46&#10;47</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
+# Highlight the least frequently recovered edge from the full network.
 least <- edges[which.min(edges$selection_frequency), ]
-p_edges <- ggnetview_stability(stable, metric = "edges") +
-  geom_hline(yintercept = 0.90, linetype = "dotted", colour = "#45647C") +
-  geom_point(data = least, shape = 21, fill = "#CB5426", size = 3) +
-  geom_text(data = least, aes(label = sprintf("%s / %s   %.0f%%", from, to,
-                                            100 * selection_frequency)),
-            hjust = 1, nudge_x = -0.03, colour = "#A23D1B") +
-  labs(title = "Edge recurrence", x = "Full-sample Spearman correlation")
 
-p_ranks <- ggnetview_stability(stable, metric = "rank", top_n = 8) +
+p_edges <- ggnetview_stability(
+  stable,           # Reuse the subsampling results
+  metric = "edges"  # Plot selection frequency against correlation
+) +
+  geom_hline(
+    yintercept = 0.90,    # Mark the 90% recurrence benchmark
+    linetype = "dotted",  # Distinguish it from correlation cutoffs
+    colour = "#45647C"    # Use a muted reference line
+  ) +
+  geom_point(
+    data = least,      # Highlight just this pair
+    shape = 21,        # Use a circle with a separate fill
+    fill = "#CB5426",  # Mark the selected pair in orange
+    size = 3           # Enlarge its point
+  ) +
+  geom_text(
+    data = least,  # Label only the highlighted pair
+    aes(
+      label = sprintf(
+        "%s / %s   %.0f%%",  # Show both ASVs and their edge frequency
+        from, to, 100 * selection_frequency
+      )
+    ),
+    hjust = 1,          # Right-align the label
+    nudge_x = -0.03,    # Place it to the left of the point
+    colour = "#A23D1B"  # Match the orange highlight
+  ) +
+  labs(
+    title = "Edge recurrence",
+    x = "Full-sample Spearman correlation"
+  )
+
+p_ranks <- ggnetview_stability(
+  stable,           # Use the same draws as the edge plot
+  metric = "rank",  # Compare degree ranks across subsamples
+  top_n = 8         # Take the eight highest full-sample degrees
+) +
   labs(title = "Degree ranks across subsamples") +
-  theme(legend.position = "bottom")
+  theme(legend.position = "bottom")  # Place the ASV key below the plot
 
-patchwork::wrap_plots(p_edges, p_ranks, widths = c(1.15, 1))
+patchwork::wrap_plots(
+  p_edges, p_ranks,
+  widths = c(1.15, 1)  # Give the edge label more space
+)
 ```
+
+</td></tr></table>
 
 <img src="man/figures/README-sample-stability-1.png" alt="ASV37 and ASV47 are connected in 45 percent of subsamples. The degree ranks of ASV17 and ASV19 vary less than those of ASV68 and ASV77." width="100%" style="display: block; margin: auto;" />
 
@@ -1450,43 +1868,88 @@ patchwork::wrap_plots(p_edges, p_ranks, widths = c(1.15, 1))
 
 Keep all samples and the same `water` matrix from [Example 11](#example-11-checking-edge-and-node-stability). Change only the absolute correlation cutoff. The scan estimates correlations once, applies the same BH adjustment across all 4,950 pairs and drops isolated nodes at each cutoff.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 scan <- get_network_sensitivity(
-  mat = water, method = "WGCNA", cor.method = "spearman",
-  r.threshold = seq(0.25, 0.50, by = 0.05),
-  p.threshold = 0.05, proc = "BH", seed = 1115
+  mat = water,                               # Keep all samples from Example 11
+  method = "WGCNA",                          # Estimate correlations once
+  cor.method = "spearman",                   # Correlate ranks across samples
+  r.threshold = seq(0.25, 0.50, by = 0.05),  # Test six absolute cutoffs
+  p.threshold = 0.05,                        # Keep adjusted P < 0.05
+  proc = "BH",                               # Adjust across all 4,950 pairs
+  seed = 1115                                # Reproduce module detection
 )
-scan$summary[, c("r.threshold", "nodes", "edges", "components", "highest_nodes")]
-#>   r.threshold nodes edges components highest_nodes
-#> 1        0.25   100   909          1         ASV17
-#> 2        0.30    96   545          1         ASV17
-#> 3        0.35    91   309          1         ASV17
-#> 4        0.40    80   165          1         ASV19
-#> 5        0.45    68    82          5         ASV19
-#> 6        0.50    43    39          8         ASV19
+
+# Inspect network size, connectivity and leading nodes at each cutoff.
+scan$summary[, c(
+  "r.threshold", "nodes", "edges", "components", "highest_nodes"
+)]
 ```
+
+</td></tr></table>
+
+    #>   r.threshold nodes edges components highest_nodes
+    #> 1        0.25   100   909          1         ASV17
+    #> 2        0.30    96   545          1         ASV17
+    #> 3        0.35    91   309          1         ASV17
+    #> 4        0.40    80   165          1         ASV19
+    #> 5        0.45    68    82          5         ASV19
+    #> 6        0.50    43    39          8         ASV19
 
 Plot the edge count beside the ranks of the two nodes that each reach first place. The numbers next to the points give each node’s degree. Tied nodes share a rank.
 
-``` r
-p_count <- ggplot(scan$summary, aes(r.threshold, edges)) +
-  geom_col(width = 0.032, fill = "#1667A3") +
-  scale_x_continuous(breaks = scan$summary$r.threshold) +
-  geom_text(aes(label = edges), vjust = -0.5, colour = "#213E4D") +
-  scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
-  labs(title = "Edges retained", x = "Absolute correlation threshold", y = "Edges") +
-  theme_classic(base_size = 12)
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28&#10;29&#10;30&#10;31&#10;32&#10;33&#10;34&#10;35&#10;36&#10;37&#10;38&#10;39&#10;40&#10;41&#10;42&#10;43&#10;44&#10;45</pre></td><td valign="top" style="padding:0;border:0">
 
-p_hubs <- ggnetview_stability(scan, metric = "rank", top_n = 2) +
-  geom_text(aes(label = Degree, vjust = ifelse(rank == 1, -1, 2)),
-            colour = "#213E4D", show.legend = FALSE) +
-  scale_x_continuous(breaks = scan$summary$r.threshold) +
-  coord_cartesian(ylim = c(0.8, 2.2)) +
+``` r
+# Count the edges retained at each cutoff.
+p_count <- ggplot(scan$summary, aes(r.threshold, edges)) +
+  geom_col(
+    width = 0.032,    # Leave space between adjacent cutoffs
+    fill = "#1667A3"  # Use a single color for edge counts
+  ) +
+  scale_x_continuous(
+    breaks = scan$summary$r.threshold  # Mark all six tested cutoffs
+  ) +
+  geom_text(
+    aes(label = edges),  # Print the edge count above each bar
+    vjust = -0.5,        # Lift the count above the bar
+    colour = "#213E4D"   # Use dark text on white
+  ) +
+  scale_y_continuous(
+    expand = expansion(mult = c(0, 0.12))  # Leave room above the tallest bar
+  ) +
+  labs(
+    title = "Edges retained",
+    x = "Absolute correlation threshold",
+    y = "Edges"
+  ) +
+  theme_classic(base_size = 12)  # Use a 12-point base font
+
+p_hubs <- ggnetview_stability(
+  scan,             # Reuse all six network fits
+  metric = "rank",  # Track degree ranks as the cutoff changes
+  top_n = 2         # Choose two nodes by their best rank across cutoffs
+) +
+  geom_text(
+    aes(
+      label = Degree,                   # Report the neighbor count
+      vjust = ifelse(rank == 1, -1, 2)  # Label rank 1 above and rank 2 below
+    ),
+    colour = "#213E4D",  # Match the edge count labels
+    show.legend = FALSE  # Keep text out of the node legend
+  ) +
+  scale_x_continuous(
+    breaks = scan$summary$r.threshold  # Mark all six tested cutoffs
+  ) +
+  coord_cartesian(ylim = c(0.8, 2.2)) +  # Focus on the first two ranks
   labs(title = "Degree rank and neighbor count") +
-  theme(legend.position = "bottom")
+  theme(legend.position = "bottom")  # Place the ASV key below the plot
 
 patchwork::wrap_plots(p_count, p_hubs)
 ```
+
+</td></tr></table>
 
 <img src="man/figures/README-cutoff-sensitivity-1.png" alt="Stricter correlation cutoffs reduce the edge count from 909 to 39. ASV19 overtakes ASV17 between cutoffs of 0.35 and 0.40." width="100%" style="display: block; margin: auto;" />
 
@@ -1498,81 +1961,180 @@ See `vignette("network-comparison", package = "ggNetView")` for edge statistics 
 
 Do the same ASVs show different associations in WT and KO? Select the 20 ASVs with the highest mean relative abundance across the 12 samples before comparing groups. For each of the 190 pairs, `get_differential_network()` computes the Spearman correlation in KO minus the correlation in WT.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 library(ggNetView)
 library(ggplot2)
-data("otu_rare_relative")
-data("otu_sample")
 
-groups <- c("WT", "KO")
+data("otu_rare_relative")  # ASVs by sample
+data("otu_sample")         # Sample IDs and group labels
+
+# Select the 20 most abundant ASVs across both groups together.
+groups <- c("WT", "KO")  # Reference group first
 ids <- otu_sample$Sample[otu_sample$Group %in% groups]
 otu <- as.matrix(otu_rare_relative[, ids, drop = FALSE])
 otu <- otu[order(rowMeans(otu), decreasing = TRUE)[1:20], , drop = FALSE]
 
 delta <- get_differential_network(
-  mat = otu, group_info = otu_sample, groups = groups,
-  cor.method = "spearman", proc = "BH", p.threshold = 0.05,
-  permutations = 999, bootstrap = 499, seed = 1115
+  mat = otu,                # Use the same 20 ASVs in WT and KO
+  group_info = otu_sample,  # Match sample IDs to their groups
+  groups = groups,          # Subtract WT correlations from KO correlations
+  cor.method = "spearman",  # Correlate ranks within each group
+  proc = "BH",              # Adjust across all 190 pairs
+  p.threshold = 0.05,       # Flag adjusted P values below 0.05
+  permutations = 999,       # Allow all 924 distinct label assignments
+  bootstrap = 499,          # Estimate intervals from 499 resamples
+  seed = 1115               # Reproduce the bootstrap draws
 )
-tests <- delta$edge_info
+
+tests <- delta$edge_info  # Keep all tested pairs, including nonsignificant ones
 delta$sample_counts
-#> WT KO
-#>  6  6
 delta$settings[c("permutation_type", "permutations")]
-#> $permutation_type
-#> [1] "exact"
-#>
-#> $permutations
-#> [1] 924
 ```
+
+</td></tr></table>
+
+    #> WT KO
+    #>  6  6
+    #> $permutation_type
+    #> [1] "exact"
+    #>
+    #> $permutations
+    #> [1] 924
 
 With six samples per group, there are only `choose(12, 6) = 924` ways to assign the labels. The budget of 999 covers all of them, so the test enumerates each assignment once. This assumes sample labels are exchangeable under the null. The 499 bootstrap draws supply separate, pointwise intervals in `tests$ci_low` and `tests$ci_high`.
 
 The scatter plot labels the three largest absolute changes. The network normally shows only pairs that pass the adjusted P value threshold. Use `significant_only = FALSE` with `top_n = 20` for an exploratory view. This display choice leaves all 190 pairs in the Benjamini–Hochberg (BH) correction.
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
-p_scatter <- ggnetview_differential(delta, type = "scatter", top_n = 3) +
-  labs(title = "Correlations in WT and KO", subtitle = NULL)
+p_scatter <- ggnetview_differential(
+  delta,             # Use the WT and KO comparison
+  type = "scatter",  # Plot KO correlations against WT correlations
+  top_n = 3          # Label the three largest absolute changes
+) +
+  labs(
+    title = "Correlations in WT and KO",
+    subtitle = NULL  # Use the shared subtitle for both panels
+  )
 
 net <- ggnetview_differential(
-  delta, type = "network", layout = "circle",
-  significant_only = FALSE, top_n = 20, return_layout = TRUE,
-  node_size_range = c(1.9, 5), node_stroke = 0.3, node_color = "white",
-  edge_width_range = c(0.38, 1.35), edge_alpha = 0.8
+  delta,                             # Reuse the same comparison
+  type = "network",                  # Draw ASVs and their associations
+  layout = "circle",                 # Arrange ASVs on a circle
+  significant_only = FALSE,          # Include nonsignificant pairs for display
+  top_n = 20,                        # Show the 20 largest absolute changes
+  return_layout = TRUE,              # Keep coordinates for the labels
+  node_size_range = c(1.9, 5),       # Scale node size by degree
+  node_stroke = 0.3,                 # Draw a thin border around each node
+  node_color = "white",              # Separate nodes from connecting lines
+  edge_width_range = c(0.38, 1.35),  # Thicken edges with larger changes
+  edge_alpha = 0.8                   # Keep overlapping edges visible
 )
+```
 
-# Place names just outside the circle using the plotted coordinates.
+</td></tr></table>
+
+Use the returned coordinates to place each ASV name just outside the circle.
+
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25</pre></td><td valign="top" style="padding:0;border:0">
+
+``` r
+# Center labels at the poles and align the rest away from the circle.
 xy <- net$layout_data$graph_ly_final
 xy$align <- ifelse(abs(xy$x) < 0.1, 0.5, ifelse(xy$x > 0, 0, 1))
-p_network <- net$plot +
-  ggplot2::geom_text(data = xy, aes(x * 1.115, y * 1.145, label = name, hjust = align),
-            inherit.aes = FALSE, colour = "#18394E", size = 3.15) +
-  expand_limits(x = c(-1.46, 1.46), y = c(-1.27, 1.27)) +
-  labs(title = "Exploratory network of the 20 largest changes", subtitle = NULL) +
-  theme(legend.position = "none")
 
-stopifnot(inherits(p_scatter, "ggplot"), inherits(p_network, "ggplot"))
-panel <- theme(plot.title = element_text(size = 12, face = "bold", colour = "#18394E"))
-p_diff <- patchwork::wrap_plots(p_scatter + panel, p_network + panel,
-                                widths = c(1, 1.13)) +
-  patchwork::plot_annotation(
-    title = sprintf("WT vs KO   |   %d of %d pairs have BH-adjusted P < %.2f",
-                    sum(tests$significant, na.rm = TRUE), nrow(tests), delta$settings$p.threshold),
-    subtitle = sprintf(
-      "WT (n = %d)   /   KO (n = %d)   /   %d ASVs   /   %d assignments   /   Minimum adjusted P = %.3f",
-      delta$sample_counts["WT"], delta$sample_counts["KO"], nrow(otu),
-      delta$settings$permutations, min(tests$p_adjusted, na.rm = TRUE)
+p_network <- net$plot +
+  ggplot2::geom_text(
+    data = xy,  # Use the positions returned by ggNetView
+    aes(
+      x * 1.115, y * 1.145,  # Move labels just outside the circle
+      label = name,          # Show each ASV identifier
+      hjust = align          # Align by side of the circle
     ),
-    caption = "KO minus WT. Orange indicates an increase in correlation and blue a decrease.",
+    inherit.aes = FALSE,  # Use only the mappings above
+    colour = "#18394E",   # Match the panel titles
+    size = 3.15           # Fit the ASV names around the circle
+  ) +
+  expand_limits(
+    x = c(-1.46, 1.46),  # Reserve space for the side labels
+    y = c(-1.27, 1.27)   # Keep the top and bottom labels visible
+  ) +
+  labs(
+    title = "Exploratory network of the 20 largest changes",
+    subtitle = NULL  # Use the shared subtitle for both panels
+  ) +
+  theme(legend.position = "none")  # Explain the colors in the shared caption
+```
+
+</td></tr></table>
+
+Combine the two ggplot2 panels with `patchwork`. The title reports the test result for all 190 pairs.
+
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1&#10;2&#10;3&#10;4&#10;5&#10;6&#10;7&#10;8&#10;9&#10;10&#10;11&#10;12&#10;13&#10;14&#10;15&#10;16&#10;17&#10;18&#10;19&#10;20&#10;21&#10;22&#10;23&#10;24&#10;25&#10;26&#10;27&#10;28&#10;29&#10;30&#10;31&#10;32&#10;33&#10;34&#10;35&#10;36&#10;37&#10;38&#10;39&#10;40&#10;41&#10;42&#10;43&#10;44&#10;45&#10;46&#10;47&#10;48&#10;49&#10;50&#10;51&#10;52&#10;53&#10;54&#10;55&#10;56</pre></td><td valign="top" style="padding:0;border:0">
+
+``` r
+# Check that both panels can be edited with ggplot2.
+stopifnot(inherits(p_scatter, "ggplot"), inherits(p_network, "ggplot"))
+panel <- theme(
+  plot.title = element_text(
+    size = 12,          # Match the two panel titles
+    face = "bold",      # Emphasize each panel heading
+    colour = "#18394E"  # Use the same blue as the ASV labels
+  )
+)
+
+p_diff <- patchwork::wrap_plots(
+  p_scatter + panel,
+  p_network + panel,
+  widths = c(1, 1.13)  # Give the ASV labels extra space
+) +
+  patchwork::plot_annotation(
+    title = sprintf(  # Count significant pairs across all tests
+      "WT vs KO   |   %d of %d pairs have BH-adjusted P < %.2f",
+      sum(tests$significant, na.rm = TRUE),
+      nrow(tests),
+      delta$settings$p.threshold
+    ),
+    subtitle = sprintf(  # Report group sizes and label assignments
+      paste0(
+        "WT (n = %d)   /   KO (n = %d)   /   %d ASVs   /   ",
+        "%d assignments   /   Minimum adjusted P = %.3f"
+      ),
+      delta$sample_counts["WT"],
+      delta$sample_counts["KO"],
+      nrow(otu),
+      delta$settings$permutations,
+      min(tests$p_adjusted, na.rm = TRUE)
+    ),
+    caption = paste0(  # Explain how to read the sign of the change
+      "KO minus WT. Orange indicates an increase in correlation ",
+      "and blue a decrease."
+    ),
     theme = theme(
-      plot.title = element_text(face = "bold", size = 18, colour = "#18394E"),
-      plot.subtitle = element_text(colour = "#526C7C", margin = margin(b = 8)),
-      plot.caption = element_text(colour = "#526C7C", hjust = 0),
-      plot.margin = margin(12, 16, 12, 16)
+      plot.title = element_text(
+        face = "bold",      # Highlight the test result
+        size = 18,          # Make it larger than the panel titles
+        colour = "#18394E"  # Match the color of the panel titles
+      ),
+      plot.subtitle = element_text(
+        colour = "#526C7C",     # Use a lighter color for study details
+        margin = margin(b = 8)  # Leave space above the panels
+      ),
+      plot.caption = element_text(
+        colour = "#526C7C",    # Match the subtitle
+        hjust = 0              # Align the caption with the title
+      ),
+      plot.margin = margin(12, 16, 12, 16)  # Pad the combined plot in points
     )
   )
+
 p_diff
 ```
+
+</td></tr></table>
 
 <img src="man/figures/README-wt-ko-differential-1.png" alt="WT versus KO correlations for 190 ASV pairs and a circular network of the 20 largest absolute changes. No pair passes the BH-adjusted 0.05 threshold." width="100%" style="display: block; margin: auto;" />
 
@@ -1589,67 +2151,72 @@ On the right, thicker edges indicate larger absolute changes. The 20th and 21st 
 R version, platform and packages used for these examples
 </summary>
 
+<table class="readme-code" role="presentation" style="display:table;table-layout:fixed;width:100%"><tr style="border:0"><td valign="top" align="right" aria-hidden="true" style="width:3em;padding:0;border:0;-webkit-user-select:none;user-select:none"><pre style="padding-inline:10px;color:#627387;border-radius:0;border-right:1px solid #dbe2ea">1</pre></td><td valign="top" style="padding:0;border:0">
+
 ``` r
 sessionInfo()  # Record the R session and package versions
-#> R version 4.6.1 (2026-06-24)
-#> Platform: aarch64-apple-darwin23
-#> Running under: macOS Tahoe 26.3.1
-#>
-#> Matrix products: default
-#> BLAS:   /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRblas.0.dylib
-#> LAPACK: /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
-#>
-#> locale:
-#> [1] C.UTF-8/C.UTF-8/C.UTF-8/C/C.UTF-8/C.UTF-8
-#>
-#> time zone: Asia/Shanghai
-#> tzcode source: internal
-#>
-#> attached base packages:
-#> [1] stats     graphics  grDevices utils     datasets  methods   base
-#>
-#> other attached packages:
-#> [1] future_1.70.0    ggNetView_0.5.0  ggnewscale_0.5.2 ggplot2_4.0.3
-#>
-#> loaded via a namespace (and not attached):
-#>   [1] mnormt_2.1.2           deldir_2.0-4           gridExtra_2.3.1
-#>   [4] permute_0.9-10         rlang_1.3.0            magrittr_2.0.5
-#>   [7] otel_0.2.0             matrixStats_1.5.0      compiler_4.6.1
-#>  [10] spatstat.geom_3.8-1    mgcv_1.9-4             systemfonts_1.3.2
-#>  [13] vctrs_0.7.3            polylabelr_1.0.0       stringr_1.6.0
-#>  [16] pkgconfig_2.0.3        fastmap_1.2.0          backports_1.5.1
-#>  [19] labeling_0.4.3         ggraph_2.2.2           utf8_1.2.6
-#>  [22] rmarkdown_2.31         preprocessCore_1.74.0  ragg_1.5.2
-#>  [25] purrr_1.2.2            xfun_0.60              cachem_1.1.0
-#>  [28] goftest_1.2-3          spatstat.utils_3.2-3   tweenr_2.0.3
-#>  [31] psych_2.6.5            parallel_4.6.1         cluster_2.1.8.2
-#>  [34] R6_2.6.1               stringi_1.8.7          RColorBrewer_1.1-3
-#>  [37] spatstat.data_3.1-9    parallelly_1.48.0      spatstat.univar_3.2-0
-#>  [40] rpart_4.1.27           Rcpp_1.1.2             iterators_1.0.14
-#>  [43] knitr_1.51             future.apply_1.20.2    tensor_1.5.1
-#>  [46] WGCNA_1.74             base64enc_0.1-6        FNN_1.1.4.1
-#>  [49] Matrix_1.7-5           splines_4.6.1          nnet_7.3-20
-#>  [52] igraph_2.3.3           tidyselect_1.2.1       rstudioapi_0.19.0
-#>  [55] dichromat_2.0-0.1      abind_1.4-8            yaml_2.3.12
-#>  [58] viridis_0.6.5          vegan_2.7-5            doParallel_1.0.17
-#>  [61] codetools_0.2-20       spatstat.random_3.5-0  spatstat.explore_3.8-1
-#>  [64] listenv_1.0.0          lattice_0.22-9         tibble_3.3.1
-#>  [67] withr_3.0.3            S7_0.2.2               evaluate_1.0.5
-#>  [70] foreign_0.8-91         survival_3.8-6         polyclip_1.10-7
-#>  [73] pillar_1.11.1          checkmate_2.3.4        foreach_1.5.2
-#>  [76] generics_0.1.4         scales_1.4.0           globals_0.19.1
-#>  [79] glue_1.8.1             Hmisc_5.2-6            tools_4.6.1
-#>  [82] data.table_1.18.4      fastcluster_1.3.0      graphlayouts_1.2.4
-#>  [85] tidygraph_1.3.1        grid_4.6.1             impute_1.86.0
-#>  [88] tidyr_1.3.2            colorspace_2.1-3       patchwork_1.3.2
-#>  [91] nlme_3.1-169           ggforce_0.5.0          htmlTable_2.5.0
-#>  [94] Formula_1.2-5          cli_3.6.6              spatstat.sparse_3.2-0
-#>  [97] textshaping_1.0.5      mascarade_0.4.4        viridisLite_0.4.3
-#> [100] dplyr_1.2.1            gtable_0.3.6           dynamicTreeCut_1.63-1
-#> [103] digest_0.6.39          ggrepel_0.9.8          htmlwidgets_1.6.4
-#> [106] farver_2.1.2           memoise_2.0.1          htmltools_0.5.9
-#> [109] lifecycle_1.0.5        MASS_7.3-65
 ```
+
+</td></tr></table>
+
+    #> R version 4.6.1 (2026-06-24)
+    #> Platform: aarch64-apple-darwin23
+    #> Running under: macOS Tahoe 26.3.1
+    #>
+    #> Matrix products: default
+    #> BLAS:   /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRblas.0.dylib
+    #> LAPACK: /Library/Frameworks/R.framework/Versions/4.6/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1
+    #>
+    #> locale:
+    #> [1] C.UTF-8/C.UTF-8/C.UTF-8/C/C.UTF-8/C.UTF-8
+    #>
+    #> time zone: Asia/Shanghai
+    #> tzcode source: internal
+    #>
+    #> attached base packages:
+    #> [1] stats     graphics  grDevices utils     datasets  methods   base
+    #>
+    #> other attached packages:
+    #> [1] future_1.70.0    ggNetView_0.5.0  ggnewscale_0.5.2 ggplot2_4.0.3
+    #>
+    #> loaded via a namespace (and not attached):
+    #>   [1] mnormt_2.1.2           deldir_2.0-4           gridExtra_2.3.1
+    #>   [4] permute_0.9-10         rlang_1.3.0            magrittr_2.0.5
+    #>   [7] otel_0.2.0             matrixStats_1.5.0      compiler_4.6.1
+    #>  [10] spatstat.geom_3.8-1    mgcv_1.9-4             systemfonts_1.3.2
+    #>  [13] vctrs_0.7.3            polylabelr_1.0.0       stringr_1.6.0
+    #>  [16] pkgconfig_2.0.3        fastmap_1.2.0          backports_1.5.1
+    #>  [19] labeling_0.4.3         ggraph_2.2.2           utf8_1.2.6
+    #>  [22] rmarkdown_2.31         preprocessCore_1.74.0  ragg_1.5.2
+    #>  [25] purrr_1.2.2            xfun_0.60              cachem_1.1.0
+    #>  [28] goftest_1.2-3          spatstat.utils_3.2-3   tweenr_2.0.3
+    #>  [31] psych_2.6.5            parallel_4.6.1         cluster_2.1.8.2
+    #>  [34] R6_2.6.1               stringi_1.8.7          RColorBrewer_1.1-3
+    #>  [37] spatstat.data_3.1-9    parallelly_1.48.0      spatstat.univar_3.2-0
+    #>  [40] rpart_4.1.27           Rcpp_1.1.2             iterators_1.0.14
+    #>  [43] knitr_1.51             future.apply_1.20.2    tensor_1.5.1
+    #>  [46] WGCNA_1.74             base64enc_0.1-6        FNN_1.1.4.1
+    #>  [49] Matrix_1.7-5           splines_4.6.1          nnet_7.3-20
+    #>  [52] igraph_2.3.3           tidyselect_1.2.1       rstudioapi_0.19.0
+    #>  [55] dichromat_2.0-0.1      abind_1.4-8            yaml_2.3.12
+    #>  [58] viridis_0.6.5          vegan_2.7-5            doParallel_1.0.17
+    #>  [61] codetools_0.2-20       spatstat.random_3.5-0  spatstat.explore_3.8-1
+    #>  [64] listenv_1.0.0          lattice_0.22-9         tibble_3.3.1
+    #>  [67] withr_3.0.3            S7_0.2.2               evaluate_1.0.5
+    #>  [70] foreign_0.8-91         survival_3.8-6         polyclip_1.10-7
+    #>  [73] pillar_1.11.1          checkmate_2.3.4        foreach_1.5.2
+    #>  [76] generics_0.1.4         scales_1.4.0           globals_0.19.1
+    #>  [79] glue_1.8.1             Hmisc_5.2-6            tools_4.6.1
+    #>  [82] data.table_1.18.4      fastcluster_1.3.0      graphlayouts_1.2.4
+    #>  [85] tidygraph_1.3.1        grid_4.6.1             impute_1.86.0
+    #>  [88] tidyr_1.3.2            colorspace_2.1-3       patchwork_1.3.2
+    #>  [91] nlme_3.1-169           ggforce_0.5.0          htmlTable_2.5.0
+    #>  [94] Formula_1.2-5          cli_3.6.6              spatstat.sparse_3.2-0
+    #>  [97] textshaping_1.0.5      mascarade_0.4.4        viridisLite_0.4.3
+    #> [100] dplyr_1.2.1            gtable_0.3.6           dynamicTreeCut_1.63-1
+    #> [103] digest_0.6.39          ggrepel_0.9.8          htmlwidgets_1.6.4
+    #> [106] farver_2.1.2           memoise_2.0.1          htmltools_0.5.9
+    #> [109] lifecycle_1.0.5        MASS_7.3-65
 
 </details>
 
