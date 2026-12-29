@@ -560,18 +560,20 @@ ggsave(
 | `"kde"` | A density contour that can split into several regions | `module_outline_q` sets coverage and `module_outline_bandwidth` controls smoothing |
 | `"mascarade"` | Boundaries computed jointly by `mascarade::generateMask()`, including separate regions and holes | Ignores the quantile and bandwidth settings |
 
-`module_outline_expand` scales each polygon about its centroid. Use 1 for the original size or 1.1 to move the vertices 10% farther out. The following call opts into `"mascarade"` and draws dashed boundaries.
+`module_outline_expand` scales each polygon about its centroid. Set it to `1` to keep the boundaries estimated jointly by `"mascarade"`. Larger values can make neighboring outlines overlap. The dashed lines trace dense regions, so some nodes can fall outside their module’s outline.
 
 ``` r
 ggNetView(
   graph_obj = obj,                      # Use the graph built from relative abundances
   layout = "gephi",                     # Arrange positions on concentric rings
   layout_module = "adjacent",           # Place nodes from the same module together
+  node_size_range = c(1, 4),            # Keep dense groups of nodes readable
   module_outline = TRUE,                # Draw a boundary around each main module
   module_outline_method = "mascarade",  # Estimate boundaries for all modules together
-  module_outline_expand = 1.1,          # Expand each boundary by 10%
+  module_outline_expand = 1,            # Leave the joint boundaries unscaled
   module_outline_linetype = 2,          # Use dashed boundaries
-  module_outline_width = 1.25           # Set the width of the module boundaries
+  module_outline_width = 0.65,          # Use a fine line between adjacent modules
+  module_outline_alpha = 0.25           # Keep the nodes visible through the fill
 )
 ```
 
