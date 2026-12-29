@@ -80,6 +80,7 @@ test_that("density handles coincident nodes and rejects incompatible inputs", {
   expect_error(ggnetview_density(ggplot2::ggplot()), "return_layout")
   expect_error(ggnetview_density(make_test_wgcna_graph()), "layout")
   expect_error(ggnetview_density(list(layout_data = FALSE)), "graph_ly_final")
+  expect_error(ggnetview_density(list(layout_data = FALSE), show_edges = TRUE), "graph_ly_final")
   repeated <- rbind(one$graph_ly_final, one$graph_ly_final)
   expect_error(ggnetview_density(list(graph_ly_final = repeated)), "unique")
   sparse <- data.frame(name = letters[1:3], x = 0:2, y = 0:2, w = c(0, 1, 0))

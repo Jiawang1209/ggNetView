@@ -236,6 +236,9 @@ ggnetview_density <- function(graph_obj,
          "or its layout_data.", call. = FALSE)
   }
   ld <- if ("graph_ly_final" %in% names(graph_obj)) graph_obj else graph_obj[["layout_data"]]
+  if (!is.list(ld) || !is.data.frame(ld[["graph_ly_final"]])) {
+    stop("Expected a saved layout with a `graph_ly_final` node table.", call. = FALSE)
+  }
   saved <- attr(ld, "ggnv_settings", exact = TRUE)
   if (!direct) {
     inherit <- setdiff(intersect(names(settings), names(saved)), supplied)
@@ -252,7 +255,7 @@ ggnetview_density <- function(graph_obj,
   # A dendrogram uses ggraph's own points, paths and leaf labels. Route
   # both input paths through the saved-coordinate renderer so the density
   # overlays only include the requested layers, even for a raw tree.
-  nodes <- if (is.list(ld)) ld[["graph_ly_final"]]
+  nodes <- ld[["graph_ly_final"]]
   tree <- isTRUE(saved$tree) || (is.null(saved) && inherits(ld[["graph_obj"]], "tbl_graph") &&
     all(c("leaf", ".ggraph.orig_index", "type", "node_size") %in% names(nodes)))
   drawing <- ld
