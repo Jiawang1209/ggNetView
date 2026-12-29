@@ -296,7 +296,9 @@
 #'   `TRUE`: draw labels, legend prefix `"Modularity"`.
 #'   A string: draw labels and use that string as prefix for module text and
 #'   legend labels.
-#' @param module_label_size Numeric (default = 10). Module label size.
+#' @param module_label_size Module label size in millimetres. When omitted,
+#'   boxed titles (`module_label_layout = "above"`) use 4 and all other
+#'   placements use 10.
 #' @param module_label_segment_width Numeric (default = 1). Width of the
 #'   module label leader segment.
 #' @param module_label_segment_alpha Numeric (default = 1). Alpha of the
@@ -306,7 +308,9 @@
 #'   `FALSE`. One of:
 #'   \itemize{
 #'     \item `"above"` draws a boxed title above each group except
-#'       `"Others"`. `module_label_pad` controls the gap as a fraction of
+#'       `"Others"`. Use `module_label = TRUE` or a prefix to show titles.
+#'       `network_outline` independently controls the whole-network circle.
+#'       `module_label_pad` controls the gap as a fraction of
 #'       the group height, with a minimum reference height of one eighth
 #'       of the network span.
 #'     \item `"two_column"` (default): modules whose centroid `x` is left of
@@ -535,7 +539,7 @@ ggNetView <- function(graph_obj,
                       module_label_size = 10,
                       module_label_segment_width = 1,
                       module_label_segment_alpha = 1,
-                      module_label_layout = c("two_column", "two_column_follow", "label_circle"),
+                      module_label_layout = c("two_column", "two_column_follow", "label_circle", "above"),
                       module_label_wrap = NULL,
                       module_label_pad = 0.25,
                       # ---- module outline ---------------------------------
@@ -646,11 +650,11 @@ ggNetView <- function(graph_obj,
 
   layout_module <- match.arg(layout_module)
   module_outline_method <- match.arg(module_outline_method)
-  if (isTRUE(module_label_layout == "above")) {
-    module_label_layout <- "above"
-  } else {
-    module_label_layout <- match.arg(module_label_layout)
+  # Wrappers may forward the entire 0.4.0 default vector explicitly.
+  if (identical(module_label_layout, c("two_column", "two_column_follow", "label_circle"))) {
+    module_label_layout <- "two_column"
   }
+  module_label_layout <- match.arg(module_label_layout)
   .ggnv_layout_flag(node_label_check_overlap, "node_label_check_overlap")
 
   if (!is.null(module_label_wrap)) {
@@ -729,7 +733,11 @@ ggNetView <- function(graph_obj,
   }
 
   above_label <- show_module_label && identical(module_label_layout, "above")
-  if (above_label) show_module_label <- FALSE
+  if (above_label) {
+    # Boxed headings share the panel width with neighbouring groups.
+    if (missing(module_label_size)) module_label_size <- 4
+    show_module_label <- FALSE
+  }
 
   module_label_fun <- function(x) {
     x_chr <- as.character(x)
@@ -1674,7 +1682,9 @@ ggNetView <- function(graph_obj,
       point_layer +
       size_scale_points +
       # the module label / outline blocks below add their own coord_equal()
-      (if (isFALSE(show_module_label) && isFALSE(module_outline)) ggplot2::coord_fixed() else NULL) +
+      (if (isFALSE(show_module_label) && isFALSE(module_outline)) {
+        ggplot2::coord_fixed(clip = if (above_label) "off" else "on")
+      } else NULL) +
       theme_ggnetview() +
       fill_scale_points +
       color_scale_points +

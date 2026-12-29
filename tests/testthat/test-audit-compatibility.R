@@ -20,6 +20,10 @@ test_that("released signatures keep their order and defaults with documented add
       node_order = NULL, center_module = NULL, core_by = NULL
     )))
   }
+  expect_identical(released$ggNetView$module_label_layout,
+                   quote(c("two_column", "two_column_follow", "label_circle")))
+  released$ggNetView$module_label_layout <-
+    quote(c("two_column", "two_column_follow", "label_circle", "above"))
   released$ggNetView <- as.pairlist(c(released$ggNetView, alist(
     node_label_size_range = c(2.5, 6), node_label_family = "", node_label_check_overlap = FALSE
   )))

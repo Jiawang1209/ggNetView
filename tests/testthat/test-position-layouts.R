@@ -173,3 +173,32 @@ test_that("automatic column spacing reserves room before the panel is drawn", {
   on.exit(grDevices::dev.off(), add = TRUE)
   expect_no_warning(print(p))
 })
+
+test_that("above is a public choice and does not turn on the network circle", {
+  choices <- eval(formals(ggNetView)$module_label_layout)
+  expect_identical(choices, c("two_column", "two_column_follow", "label_circle", "above"))
+  expect_identical(formals(ggNetView)$network_outline, FALSE)
+  g <- .position_graph()
+  has_layer <- function(p, cls) any(vapply(p$layers, function(l) inherits(l$geom, cls), logical(1)))
+  for (layout in c("multipartite_linear", "circular_modules_centered", "core_periphery")) {
+    p <- ggNetView(g, layout, module_label = TRUE, module_label_layout = "above",
+                   network_outline = FALSE)
+    expect_true(has_layer(p, "GeomLabel"))
+    expect_equal(p$layers[[length(p$layers)]]$aes_params$size, 4)
+    expect_false(has_layer(p, "GeomMarkCircle"))
+    expect_identical(p$coordinates$clip, "off")
+    expect_no_warning(ggplot2::ggplotGrob(p))
+  }
+  quiet <- ggNetView(g, "pack", module_label_layout = "above", network_outline = FALSE)
+  expect_false(has_layer(quiet, "GeomLabel"))
+  expect_identical(quiet$coordinates$clip, "on")
+  titled <- ggNetView(g, "pack", module_label = TRUE, module_label_layout = "above",
+                      network_outline = TRUE, module_label_size = 6)
+  expect_true(has_layer(titled, "GeomMarkCircle"))
+  expect_true(has_layer(titled, "GeomLabel"))
+  expect_equal(titled$layers[[length(titled$layers)]]$aes_params$size, 6)
+  # Existing wrappers can still forward the full vector of original choices.
+  old <- ggNetView(g, "pack", module_label = TRUE, module_label_layout = choices[1:3])
+  default <- ggNetView(g, "pack", module_label = TRUE)
+  expect_identical(ggplot2::ggplot_build(old)$data, ggplot2::ggplot_build(default)$data)
+})

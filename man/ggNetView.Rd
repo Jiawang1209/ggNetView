@@ -43,7 +43,7 @@ ggNetView(
   module_label_size = 10,
   module_label_segment_width = 1,
   module_label_segment_alpha = 1,
-  module_label_layout = c("two_column", "two_column_follow", "label_circle"),
+  module_label_layout = c("two_column", "two_column_follow", "label_circle", "above"),
   module_label_wrap = NULL,
   module_label_pad = 0.25,
   module_outline = FALSE,
@@ -291,7 +291,9 @@ Controls module text labels and the module legend prefix.
 A string: draw labels and use that string as prefix for module text and
 legend labels.}
 
-\item{module_label_size}{Numeric (default = 10). Module label size.}
+\item{module_label_size}{Module label size in millimetres. When omitted,
+boxed titles (\code{module_label_layout = "above"}) use 4 and all other
+placements use 10.}
 
 \item{module_label_segment_width}{Numeric (default = 1). Width of the
 module label leader segment.}
@@ -304,7 +306,9 @@ Strategy used to place module text labels when \code{module_label} is not
 \code{FALSE}. One of:
 \itemize{
 \item \code{"above"} draws a boxed title above each group except
-\code{"Others"}. \code{module_label_pad} controls the gap as a fraction of
+\code{"Others"}. Use \code{module_label = TRUE} or a prefix to show titles.
+\code{network_outline} independently controls the whole-network circle.
+\code{module_label_pad} controls the gap as a fraction of
 the group height, with a minimum reference height of one eighth
 of the network span.
 \item \code{"two_column"} (default): modules whose centroid \code{x} is left of

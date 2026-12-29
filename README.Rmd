@@ -399,7 +399,8 @@ same coordinates.
 ggNetView(obj, layout = "multipartite_linear", node_order = "name",
           edge_curve = TRUE, node_size_range = c(1, 3))
 ggNetView(obj, layout = "circular_modules_centered", inner_shrink = 0.75,
-          module_label = "M", module_label_layout = "above", module_label_size = 3)
+          module_label = "M", module_label_layout = "above",
+          network_outline = FALSE, module_label_size = 3)
 net <- ggNetView(obj, layout = "core_periphery", core_by = "Strength",
                  node_size = "Strength", return_layout = TRUE)
 net$plot
