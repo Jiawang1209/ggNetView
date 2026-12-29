@@ -10,6 +10,14 @@
 * Compare two independent groups with `get_differential_network()`.
   `ggnetview_differential()` displays group correlations, bootstrap
   intervals or a network of changes.
+* Set `topology = TRUE` in `get_network_stability()` to retain all 24
+  target metrics for the reference network and every draw. Control inner
+  removal simulations independently with `topology.bootstrap` and plot
+  empirical ranges with `ggnetview_stability(metric = "topology")`.
+* Use `get_differential_topology()` to test whole-network differences by
+  permuting sample labels and rebuilding both networks. Edge filtering
+  and adjustment of topology P values are separate. Plot selected metrics
+  with `ggnetview_differential()`.
 * To compare networks in the same frame, pass a saved `ggNetView()`
   result or a table of node names and coordinates to `layout_reference`.
   Each network retains its own edges and node attributes.

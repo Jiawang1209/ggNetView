@@ -57,7 +57,7 @@
 #'   empty edge set is a valid result.
 #' @references Phipson B, Smyth GK (2010). Permutation P-values should
 #'   never be zero. \doi{10.2202/1544-6115.1585}.
-#' @seealso [ggnetview_differential()], [ggNetView()].
+#' @seealso [get_differential_topology()], [ggnetview_differential()], [ggNetView()].
 #' @md
 #' @export
 #' @examples
@@ -98,42 +98,13 @@ get_differential_network <- function(
       !is.finite(conf.level) || conf.level <= 0 || conf.level >= 1) {
     stop("`conf.level` must be strictly between zero and one.", call. = FALSE)
   }
-  if (is.data.frame(mat)) mat <- as.matrix(mat)
-  if (!is.matrix(mat) || !is.numeric(mat) || nrow(mat) < 2L ||
-      is.null(rownames(mat)) || is.null(colnames(mat))) {
-    stop("`mat` must be numeric with at least two named features and named samples.",
-         call. = FALSE)
-  }
+  grouped <- .ggnv_group_samples(mat, group_info, groups)
+  mat <- grouped$mat
   ids <- rownames(mat)
-  if (anyNA(ids) || any(!nzchar(ids)) || anyDuplicated(ids)) {
-    stop("Feature IDs in `mat` must be unique, nonempty and nonmissing.", call. = FALSE)
-  }
-  .ggnv_check_sample_ids(colnames(mat), "Matrix")
-  if (!is.data.frame(group_info) || !all(c("Sample", "Group") %in% names(group_info))) {
-    stop("`group_info` must be a data frame with Sample and Group columns.", call. = FALSE)
-  }
-  samples <- as.character(group_info$Sample)
-  labels <- as.character(group_info$Group)
-  .ggnv_check_sample_ids(samples, "group_info")
-  if (anyNA(labels) || any(!nzchar(labels))) {
-    stop("Group labels must be nonempty and nonmissing.", call. = FALSE)
-  }
-  if (is.null(groups)) groups <- unique(labels)
-  groups <- as.character(groups)
-  if (length(groups) != 2L || anyNA(groups) || any(!nzchar(groups)) ||
-      anyDuplicated(groups) || !all(groups %in% labels)) {
-    stop("Specify exactly two distinct `groups` from group_info$Group.", call. = FALSE)
-  }
-  # A stable ID order makes the draws independent of metadata and column order.
-  selected <- sort(samples[labels %in% groups], method = "radix")
-  if (!all(selected %in% colnames(mat))) {
-    stop("Selected Sample IDs are missing from `mat`.", call. = FALSE)
-  }
-  labels <- labels[match(selected, samples)]
-  counts <- setNames(tabulate(match(labels, groups), 2L), groups)
-  if (any(counts < 3L)) stop("Each group needs at least three samples.", call. = FALSE)
-  mat <- mat[, selected, drop = FALSE]
-  if (any(!is.finite(mat))) stop("Selected data must be finite.", call. = FALSE)
+  labels <- grouped$labels
+  selected <- colnames(mat)
+  groups <- grouped$groups
+  counts <- grouped$counts
   if (8 * choose(nrow(mat), 2) * bootstrap > 2^30) {
     stop("Bootstrap storage exceeds 1 GiB. Reduce `bootstrap` or prespecify fewer features.",
          call. = FALSE)
@@ -181,8 +152,7 @@ get_differential_network <- function(
       if (!exact) {
         idx <- sort(sample.int(n, length(a)))
       } else if (i > 1L) {
-        j <- max(which(idx < last))
-        idx[j:length(a)] <- idx[j] + seq_len(length(a) - j + 1L)
+        idx <- .ggnv_next_assignment(idx, last)
       }
       null <- abs(correlations(idx) - correlations(-idx))
       ok <- tested & is.finite(null)
@@ -237,4 +207,53 @@ get_differential_network <- function(
   g <- igraph::graph_from_data_frame(edges, directed = FALSE, vertices = data.frame(name = ids))
   g <- .ggnv_matrix_modules(g, "Fast_greedy", min(15L, length(ids)))
   igraph::set_graph_attr(g, "ggnv_differential", TRUE)
+}
+
+
+# Shared alignment and contrast order for edge and topology comparisons.
+.ggnv_group_samples <- function(mat, group_info, groups) {
+  if (is.data.frame(mat)) mat <- as.matrix(mat)
+  if (!is.matrix(mat) || !is.numeric(mat) || nrow(mat) < 2L ||
+      is.null(rownames(mat)) || is.null(colnames(mat))) {
+    stop("`mat` must be numeric with at least two named features and named samples.",
+         call. = FALSE)
+  }
+  ids <- rownames(mat)
+  if (anyNA(ids) || any(!nzchar(ids)) || anyDuplicated(ids)) {
+    stop("Feature IDs in `mat` must be unique, nonempty and nonmissing.", call. = FALSE)
+  }
+  .ggnv_check_sample_ids(colnames(mat), "Matrix")
+  if (!is.data.frame(group_info) || !all(c("Sample", "Group") %in% names(group_info))) {
+    stop("`group_info` must be a data frame with Sample and Group columns.", call. = FALSE)
+  }
+  samples <- as.character(group_info$Sample)
+  labels <- as.character(group_info$Group)
+  .ggnv_check_sample_ids(samples, "group_info")
+  if (anyNA(labels) || any(!nzchar(labels))) {
+    stop("Group labels must be nonempty and nonmissing.", call. = FALSE)
+  }
+  if (is.null(groups)) groups <- unique(labels)
+  groups <- as.character(groups)
+  if (length(groups) != 2L || anyNA(groups) || any(!nzchar(groups)) ||
+      anyDuplicated(groups) || !all(groups %in% labels)) {
+    stop("Specify exactly two distinct `groups` from group_info$Group.", call. = FALSE)
+  }
+  # A stable ID order makes the draws independent of metadata and column order.
+  selected <- sort(samples[labels %in% groups], method = "radix")
+  if (!all(selected %in% colnames(mat))) {
+    stop("Selected Sample IDs are missing from `mat`.", call. = FALSE)
+  }
+  labels <- labels[match(selected, samples)]
+  counts <- setNames(tabulate(match(labels, groups), 2L), groups)
+  if (any(counts < 3L)) stop("Each group needs at least three samples.", call. = FALSE)
+  mat <- mat[, selected, drop = FALSE]
+  if (any(!is.finite(mat))) stop("Selected data must be finite.", call. = FALSE)
+  list(mat = mat, labels = labels, groups = groups, counts = counts)
+}
+
+# Advance a k-subset of 1:n in lexicographic order, using O(k) space.
+.ggnv_next_assignment <- function(idx, last) {
+  j <- max(which(idx < last))
+  idx[j:length(idx)] <- idx[j] + seq_len(length(idx) - j + 1L)
+  idx
 }

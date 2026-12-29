@@ -2,7 +2,7 @@
 % Please edit documentation in R/ggnetview_differential.R
 \name{ggnetview_differential}
 \alias{ggnetview_differential}
-\title{Plot differences in correlations between two groups}
+\title{Plot differences in correlations or network topology between two groups}
 \usage{
 ggnetview_differential(
   x,
@@ -10,11 +10,15 @@ ggnetview_differential(
   top_n = NULL,
   significant_only = NULL,
   layout = NULL,
-  ...
+  ...,
+  topology = NULL
 )
 }
 \arguments{
-\item{x}{The result of \code{\link[=get_differential_network]{get_differential_network()}}.}
+\item{x}{The result of \code{\link[=get_differential_network]{get_differential_network()}} or
+\code{\link[=get_differential_topology]{get_differential_topology()}}. For topology results, omit edge options
+and choose measures with \code{topology}. Panel headers show the permutation
+P value after the original adjustment and the number of valid permutations.}
 
 \item{type}{\code{"scatter"} compares group correlations. Points above the
 diagonal have a larger correlation in the second group. A black ring
@@ -36,6 +40,10 @@ to \code{"circle"} unless \code{layout_reference} supplies fixed coordinates.}
 
 \item{...}{Additional \code{\link[=ggNetView]{ggNetView()}} arguments for \code{type = "network"},
 e.g. \code{node_label = "ALL"} or \code{edge_alpha = 0.6}.}
+
+\item{topology}{Character vector of names from \code{x$topology$Topology}
+in display order, as in \code{\link[=ggnetview_stability]{ggnetview_stability()}}. Each panel has its
+own vertical scale. Selection leaves the original P values unchanged.}
 }
 \value{
 A ggplot. With \verb{type = "network", return_layout = TRUE} the

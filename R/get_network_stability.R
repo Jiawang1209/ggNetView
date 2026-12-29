@@ -72,7 +72,25 @@ get_network_sensitivity <- function(mat, transfrom.method = "none",
 #'   Use `TRUE` for an ordinary sample bootstrap.
 #' @param fraction Proportion of columns to draw, rounded down. Defaults to
 #'   0.8 for subsampling and 1 with replacement.
+#' @param topology Compute the [get_network_topology()] target statistics on
+#'   the full network and every draw. Off by default to preserve cost and
+#'   the original result structure.
+#' @param topology.bootstrap Nonnegative integer. Inner node-removal simulations
+#'   per removal fraction and weighting, as in the `bootstrap` argument of
+#'   [get_network_topology()]. Zero skips these simulations and returns missing
+#'   robustness and `Stability` values. Independent of the outer draw count.
+#' @param conf.level Central fraction of finite topology values to report.
+#'   These are empirical resampling ranges, not confidence intervals for
+#'   population parameters.
 #' @details
+#' The graph and transformed abundances from each fit supply its topology.
+#' Computation follows [get_network_topology()], including Fast-greedy
+#' modularity and the original `Stability` indicator (mean of both robustness
+#' scores). The inner simulations start from the specified seed, or from
+#' the state immediately after rarefaction when used.
+#' Random graph comparisons are omitted. Computing all metrics, especially
+#' repeated node deletion, can be expensive for large networks.
+#'
 #' This procedure assumes independent columns. Repeated measurements or
 #' blocked designs require resampling at the independent experimental unit.
 #' Selection frequencies describe this analysis pipeline and do not test
@@ -103,7 +121,12 @@ get_network_sensitivity <- function(mat, transfrom.method = "none",
 #'   Ties receive the smallest rank.
 #' * `sample_index`: original column indices, one column per draw.
 #' * `settings`: correlation, filtering and sampling arguments.
-#' @seealso [ggnetview_stability()]
+#' * With `topology = TRUE`, `topology` reports `Topology`, `Target_network`,
+#'   `mean`, `sd`, `lower`, `upper` and `n_valid`. Summaries use only finite
+#'   draws per metric. With fewer than two valid draws the spread and
+#'   interval are missing. `topology_draws` has one row per replicate,
+#'   aligned with `sample_index` and `summary`.
+#' @seealso [get_differential_topology()], [ggnetview_stability()]
 #' @md
 #' @export
 #' @examples
@@ -120,9 +143,18 @@ get_network_stability <- function(mat, transfrom.method = "none",
                                   proc = "holm", module.method = "Fast_greedy",
                                   bootstrap = 100, replace = FALSE,
                                   fraction = if (replace) 1 else 0.8,
-                                  seed = 1115) {
+                                  seed = 1115, topology = FALSE,
+                                  topology.bootstrap = 100, conf.level = 0.95) {
   design <- .ggnv_stability_input(mat, transfrom.method, r.threshold, p.threshold,
                                   method, cor.method, proc, module.method, seed)
+  if (!is.logical(topology) || length(topology) != 1L || is.na(topology)) {
+    stop("`topology` must be TRUE or FALSE.", call. = FALSE)
+  }
+  .ggnv_check_topology_bootstrap(topology.bootstrap)
+  if (!is.numeric(conf.level) || length(conf.level) != 1L || !is.finite(conf.level) ||
+      conf.level <= 0 || conf.level >= 1) {
+    stop("`conf.level` must be a number between zero and one.", call. = FALSE)
+  }
   if (length(r.threshold) != 1L) {
     stop("Use one `r.threshold`, or get_network_sensitivity() for a scan.", call. = FALSE)
   }
@@ -144,8 +176,12 @@ get_network_stability <- function(mat, transfrom.method = "none",
   }
 
   .ggnv_local_seed(seed)
-  reference <- .ggnv_stability_pairs(design$mat, design)
+  reference <- .ggnv_stability_pairs(design$mat, design, keep_data = topology)
   full <- .ggnv_stability_fit(design, reference, r.threshold)
+  if (topology) {
+    target <- .ggnv_fit_topology(design, reference, full, topology.bootstrap)
+    draws <- matrix(NA_real_, bootstrap, length(target), dimnames = list(NULL, names(target)))
+  }
   edges <- .ggnv_stability_edges(design, reference)
   edges$selected <- full$selected
   # Draw all indices before fitting, so random transformations or clustering
@@ -158,8 +194,9 @@ get_network_stability <- function(mat, transfrom.method = "none",
   summaries <- vector("list", bootstrap)
   for (b in seq_len(bootstrap)) {
     draw <- design$mat[, indices[, b], drop = FALSE]
-    pairs <- .ggnv_stability_pairs(draw, design)
+    pairs <- .ggnv_stability_pairs(draw, design, keep_data = topology)
     fit <- .ggnv_stability_fit(design, pairs, r.threshold)
+    if (topology) draws[b, ] <- .ggnv_fit_topology(design, pairs, fit, topology.bootstrap)
     summaries[[b]] <- data.frame(replicate = b, fit$summary)
     valid <- valid + pairs$valid
     selected <- selected + fit$selected
@@ -193,10 +230,17 @@ get_network_stability <- function(mat, transfrom.method = "none",
   nodes$rank_upper <- q[3L, ]
   settings <- c(design$settings, list(bootstrap = bootstrap, fraction = fraction,
                                       replace = replace, sample_size = size))
-  structure(list(summary = do.call(rbind, summaries), reference = full$summary,
-                 node_info = nodes, edge_info = edges, sample_index = indices,
-                 settings = settings),
-            class = c("ggnetview_stability", "list"))
+  out <- list(summary = do.call(rbind, summaries), reference = full$summary,
+              node_info = nodes, edge_info = edges, sample_index = indices,
+              settings = settings)
+  if (topology) {
+    out$topology <- .ggnv_topology_summary(target, draws, conf.level)
+    out$topology_draws <- data.frame(replicate = seq_len(bootstrap), draws)
+    out$settings$topology <- TRUE
+    out$settings$topology.bootstrap <- topology.bootstrap
+    out$settings$conf.level <- conf.level
+  }
+  structure(out, class = c("ggnetview_stability", "list"))
 }
 
 .ggnv_stability_input <- function(mat, transfrom.method, r.threshold, p.threshold,
@@ -253,7 +297,8 @@ get_network_stability <- function(mat, transfrom.method = "none",
        i = i, j = i + sequence(counts))
 }
 
-.ggnv_stability_pairs <- function(mat, design) {
+.ggnv_stability_pairs <- function(mat, design, keep_data = FALSE) {
+  x <- removal_state <- NULL
   s <- design$settings
   r <- p <- rep(NA_real_, length(design$i))
   if (length(unique(colnames(mat))) >= 3L) {
@@ -263,6 +308,9 @@ get_network_stability <- function(mat, transfrom.method = "none",
     active <- rowSums(mat != 0) > 0L
     if (sum(active) >= 2L) {
       x <- apply_transform_method(mat[active, , drop = FALSE], s$transfrom.method)
+      if (keep_data && s$transfrom.method %in% c("rrarefy", "rrarefy_relative")) {
+        removal_state <- get(".Random.seed", envir = globalenv(), inherits = FALSE)
+      }
       variable <- apply(x, 1L, function(row) all(is.finite(row)) && diff(range(row)) > 0)
       if (sum(variable) >= 2L) {
         active[active] <- variable
@@ -286,7 +334,12 @@ get_network_stability <- function(mat, transfrom.method = "none",
     }
   }
   adjusted <- stats::p.adjust(p, method = s$proc)
-  list(r = r, p = p, adjusted = adjusted, valid = is.finite(r) & is.finite(adjusted))
+  pairs <- list(r = r, p = p, adjusted = adjusted, valid = is.finite(r) & is.finite(adjusted))
+  if (keep_data) {
+    pairs$data <- x
+    pairs$removal_state <- removal_state
+  }
+  pairs
 }
 
 .ggnv_stability_edges <- function(design, pairs) {

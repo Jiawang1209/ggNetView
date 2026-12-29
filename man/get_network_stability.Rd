@@ -16,7 +16,10 @@ get_network_stability(
   bootstrap = 100,
   replace = FALSE,
   fraction = if (replace) 1 else 0.8,
-  seed = 1115
+  seed = 1115,
+  topology = FALSE,
+  topology.bootstrap = 100,
+  conf.level = 0.95
 )
 }
 \arguments{
@@ -69,6 +72,19 @@ Use \code{TRUE} for an ordinary sample bootstrap.}
 
 \item{seed}{Integer (default = 1115).
 Random seed for reproducibility.}
+
+\item{topology}{Compute the \code{\link[=get_network_topology]{get_network_topology()}} target statistics on
+the full network and every draw. Off by default to preserve cost and
+the original result structure.}
+
+\item{topology.bootstrap}{Nonnegative integer. Inner node-removal simulations
+per removal fraction and weighting, as in the \code{bootstrap} argument of
+\code{\link[=get_network_topology]{get_network_topology()}}. Zero skips these simulations and returns missing
+robustness and \code{Stability} values. Independent of the outer draw count.}
+
+\item{conf.level}{Central fraction of finite topology values to report.
+These are empirical resampling ranges, not confidence intervals for
+population parameters.}
 }
 \value{
 A list with the following elements.
@@ -92,6 +108,11 @@ ranks are conditional on presence. \code{rank_lower}, \code{rank_median} and
 Ties receive the smallest rank.
 \item \code{sample_index}: original column indices, one column per draw.
 \item \code{settings}: correlation, filtering and sampling arguments.
+\item With \code{topology = TRUE}, \code{topology} reports \code{Topology}, \code{Target_network},
+\code{mean}, \code{sd}, \code{lower}, \code{upper} and \code{n_valid}. Summaries use only finite
+draws per metric. With fewer than two valid draws the spread and
+interval are missing. \code{topology_draws} has one row per replicate,
+aligned with \code{sample_index} and \code{summary}.
 }
 }
 \description{
@@ -103,6 +124,14 @@ and community detection. For a scan on fixed samples, see
 \code{\link[=get_network_sensitivity]{get_network_sensitivity()}}. For node removal, see \code{\link[=get_network_perturbation]{get_network_perturbation()}}.
 }
 \details{
+The graph and transformed abundances from each fit supply its topology.
+Computation follows \code{\link[=get_network_topology]{get_network_topology()}}, including Fast-greedy
+modularity and the original \code{Stability} indicator (mean of both robustness
+scores). The inner simulations start from the specified seed, or from
+the state immediately after rarefaction when used.
+Random graph comparisons are omitted. Computing all metrics, especially
+repeated node deletion, can be expensive for large networks.
+
 This procedure assumes independent columns. Repeated measurements or
 blocked designs require resampling at the independent experimental unit.
 Selection frequencies describe this analysis pipeline and do not test
@@ -123,5 +152,5 @@ head(stable$edge_info)
 ggnetview_stability(stable)
 }
 \seealso{
-\code{\link[=ggnetview_stability]{ggnetview_stability()}}
+\code{\link[=get_differential_topology]{get_differential_topology()}}, \code{\link[=ggnetview_stability]{ggnetview_stability()}}
 }

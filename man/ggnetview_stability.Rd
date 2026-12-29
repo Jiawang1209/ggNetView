@@ -8,25 +8,33 @@ ggnetview_stability(
   x,
   metric = c("edges", "rank", "nodes", "modules", "components"),
   top_n = 10,
-  color = "#157D78"
+  color = "#157D78",
+  topology = NULL
 )
 }
 \arguments{
 \item{x}{A result from \code{\link[=get_network_sensitivity]{get_network_sensitivity()}} or \code{\link[=get_network_stability]{get_network_stability()}}.}
 
-\item{metric}{Choose \code{"edges"}, \code{"rank"}, \code{"nodes"}, \code{"modules"} or
-\code{"components"}. A scan plots the chosen value against the cutoff.
+\item{metric}{Choose \code{"edges"}, \code{"rank"}, \code{"nodes"}, \code{"modules"},
+\code{"components"} or \code{"topology"}. A scan plots the chosen value against the cutoff.
 For resampling, \code{"edges"} plots selection frequencies against full-sample
 correlations for pairs selected at least once or in the full sample.
 Dashed lines mark the correlation cutoffs. \code{"rank"} shows the median
 and central 95 percent range of observed node ranks, conditional on
-presence. Other metrics show counts across draws with a dashed line
-at the full-sample count.}
+presence. With \code{get_network_stability(topology = TRUE)}, \code{"topology"}
+compares each full-sample value to the mean and central percentile
+range across valid resamples. Other metrics show counts across draws
+with a dashed line at the full-sample count.}
 
 \item{top_n}{Maximum number of nodes in rank plots. Scans choose nodes
 by best rank across cutoffs. Resampling uses the full-sample rank.}
 
 \item{color}{Main plot colour. Rank trajectories use one colour per node.}
+
+\item{topology}{For \code{metric = "topology"}, a character vector of names
+from \code{x$topology$Topology} in display order. The default shows Node, Edge,
+Degree, Density, Transitivity_global and Modularity where available.
+Each panel has its own vertical scale.}
 }
 \value{
 A ggplot object. Add layers or change the theme with \code{+}.

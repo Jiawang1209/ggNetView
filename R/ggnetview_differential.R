@@ -1,9 +1,12 @@
-#' Plot differences in correlations between two groups
+#' Plot differences in correlations or network topology between two groups
 #'
 #' Inspect all estimable pairs in a scatter plot, view bootstrap intervals
 #' for the largest changes, or draw a network with [ggNetView()].
 #'
-#' @param x The result of [get_differential_network()].
+#' @param x The result of [get_differential_network()] or
+#'   [get_differential_topology()]. For topology results, omit edge options
+#'   and choose measures with `topology`. Panel headers show the permutation
+#'   P value after the original adjustment and the number of valid permutations.
 #' @param type `"scatter"` compares group correlations. Points above the
 #'   diagonal have a larger correlation in the second group. A black ring
 #'   marks pairs passing the adjusted P value threshold. `"interval"` requires
@@ -20,6 +23,9 @@
 #'   to `"circle"` unless `layout_reference` supplies fixed coordinates.
 #' @param ... Additional [ggNetView()] arguments for `type = "network"`,
 #'   e.g. `node_label = "ALL"` or `edge_alpha = 0.6`.
+#' @param topology Character vector of names from `x$topology$Topology`
+#'   in display order, as in [ggnetview_stability()]. Each panel has its
+#'   own vertical scale. Selection leaves the original P values unchanged.
 #' @returns A ggplot. With `type = "network", return_layout = TRUE` the
 #'   result follows the [ggNetView()] return convention.
 #' @md
@@ -36,7 +42,24 @@
 #'                        top_n = 8, node_label = "ALL")
 ggnetview_differential <- function(
     x, type = c("scatter", "interval", "network"), top_n = NULL,
-    significant_only = NULL, layout = NULL, ...) {
+    significant_only = NULL, layout = NULL, ..., topology = NULL) {
+  if (inherits(x, "ggnetview_differential_topology")) {
+    if (!missing(type) || !is.null(top_n) || !is.null(significant_only) ||
+        !is.null(layout) || ...length()) {
+      stop("Topology comparisons take `x` and `topology` only. Omit edge plotting options.",
+           call. = FALSE)
+    }
+    d <- .ggnv_topology_panels(x$topology, topology)
+    proc <- x$settings$topology.proc
+    label <- if (proc == "none") "Raw P" else paste(proc, "P")
+    p <- ifelse(is.finite(d$p_adjusted), sprintf("%.3g", d$p_adjusted), "NA")
+    details <- paste0(label, " = ", p, "   (n = ", d$valid_permutations, ")")
+    return(.ggnv_topology_plot(d, d$group1, d$group2, x$groups, details, "#CA5430",
+                               "n counts valid permutations. Each panel has its own scale."))
+  }
+  if (!is.null(topology)) {
+    stop("Use `topology` with a get_differential_topology() result.", call. = FALSE)
+  }
   type <- match.arg(type)
   if (!is.list(x) || !inherits(x$graph, "tbl_graph") ||
       !is.data.frame(x$edge_info) || length(x$groups) != 2L ||

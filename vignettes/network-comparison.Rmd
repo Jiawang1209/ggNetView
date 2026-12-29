@@ -158,6 +158,77 @@ ggnetview_differential(
 ) + theme(legend.position = "none")
 ```
 
+## How much does the topology vary across samples?
+
+Set `topology = TRUE` to retain the 24 target metrics from
+`get_network_topology()` for the reference graph and every draw. There
+are two independent repeat counts. The outer `bootstrap` resamples
+sample columns. Inside each fit, `topology.bootstrap` controls node removal
+at each fraction for both weighting schemes. The row named `Stability`
+retains its original meaning, the average of both robustness estimates.
+Use zero inner simulations to skip those three values.
+
+The example below uses small budgets to keep the tutorial quick.
+Increase them for an analysis and check how the estimates change.
+
+```{r topology-stability, fig.height=5.5}
+ts <- get_network_stability(
+  mat = water, method = "WGCNA", cor.method = "spearman",
+  r.threshold = 0.35, p.threshold = 0.05, proc = "BH",
+  bootstrap = 5, fraction = 0.8, replace = FALSE,
+  topology = TRUE, topology.bootstrap = 3, seed = 1115
+)
+measures <- c("Node", "Edge", "Density", "Modularity",
+              "Network_efficiency", "Stability")
+ts$topology[ts$topology$Topology %in% measures, ]
+ggnetview_stability(ts, metric = "topology", topology = measures)
+```
+
+The reference value uses all samples. The mean, standard deviation and
+central range describe the finite resampled values of each metric. Check
+`n_valid` before interpreting the range. Follow the same draw across
+statistics with `ts$topology_draws` and recover its sample columns with
+`ts$sample_index`. Random comparison graphs are unnecessary for this
+calculation. To verify reference values, match the inner simulation budget
+when calling the original function.
+
+```{r topology-check}
+original <- get_network_topology(
+  graph_obj = g35, mat = water, method = "WGCNA", cor.method = "spearman",
+  r.threshold = 0.35, p.threshold = 0.05, proc = "BH",
+  bootstrap = 3, seed = 1115
+)
+stopifnot(identical(ts$topology$Topology, original$topology$Topology))
+all.equal(ts$topology$Target_network, original$topology$Target_network)
+```
+
+## Which whole-network properties differ between groups?
+
+Use the same 20 features and sample metadata as in the WT and KO edge
+example. For this exploratory demonstration each fit uses a raw edge P
+value cutoff and the same correlation cutoff. The separate
+`topology.proc` setting corrects the 24 tests of network statistics.
+
+```{r group-topology, fig.height=5.5}
+dt <- get_differential_topology(
+  mat = m, group_info = otu_sample, groups = c("WT", "KO"),
+  method = "WGCNA", cor.method = "spearman",
+  r.threshold = 0.60, p.threshold = 0.05, proc = "none",
+  permutations = 19, topology.bootstrap = 3,
+  topology.proc = "BH", topology.p.threshold = 0.05, seed = 1115
+)
+dt$topology[dt$topology$Topology %in% measures, ]
+ggnetview_differential(dt, topology = measures)
+```
+
+`group1` is WT and `group2` is KO. Each difference is KO minus WT. The
+test permutes independent, exchangeable sample labels and rebuilds both
+networks for each allocation. The small budget here illustrates the API.
+Use `permutations = 999` for all 924 allocations in this example. A metric
+can be undefined in some fits, for example negative cohesion when no
+negative associations remain. Check `valid_permutations` for each row.
+Selecting fewer panels in a plot leaves the tests unchanged.
+
 ## Keep positions fixed when a network changes
 
 Choose a reference containing every node needed by the other panels.

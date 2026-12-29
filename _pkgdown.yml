@@ -97,6 +97,7 @@ reference:
       - get_network_sensitivity
       - get_network_stability
       - get_differential_network
+      - get_differential_topology
       - get_network_topology
       - get_network_topology_parallel
       - get_sample_subgraph

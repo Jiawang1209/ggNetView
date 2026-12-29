@@ -176,29 +176,8 @@ get_network_topology <- function(graph_obj = NULL,
   }
 
   if (is.null(mat)) {
-    graph_obj = graph_obj
-
-    network.raw = NULL
-
-    cohesion_out <- data.frame(
-      cohension_position = NA,
-      cohension_negative = NA
-    )
-
-    Weighted.simu <- data.frame(
-      remain.mean = NA,
-      remain.sd = NA,
-      remain.se = NA
-    )
-
-    Unweighted.simu <- data.frame(
-      remain.mean = NA,
-      remain.sd = NA,
-      remain.se = NA
-    )
-
-
-
+    sp.ra2 <- NULL
+    network.raw <- NULL
   }else{
     # data transfrom
     mat <- apply_transform_method(mat, transfrom.method)
@@ -271,8 +250,13 @@ get_network_topology <- function(graph_obj = NULL,
     }
   }
 
+  .ggnv_topology_metrics(ig, network.raw, mat, sp.ra2, bootstrap)
+}
 
-
+# Single source for all Target_network values. Resampling needs the observed
+# metrics (including the removal simulations), but never the G(n,m) ensemble.
+.ggnv_topology_metrics <- function(ig, network.raw, mat, sp.ra2, bootstrap,
+                                   target_only = FALSE) {
   .rand.remov.once<-function(netRaw, rm.percent, sp.ra, abundance.weighted=TRUE){
     id.rm<-sample(seq_len(nrow(netRaw)), round(nrow(netRaw)*rm.percent))
     net.Raw=netRaw
@@ -511,6 +495,15 @@ get_network_topology <- function(graph_obj = NULL,
   }
 
 
+
+  if (target_only) {
+    # Empty graphs have no defined extrema. Preserve the finite statistics
+    # (e.g. zero nodes and edges), and never rank an infinite estimate.
+    result <- if (igraph::vcount(ig)) .get_topology(ig) else suppressWarnings(.get_topology(ig))
+    values <- unlist(result, use.names = TRUE)
+    values[!is.finite(values)] <- NA_real_
+    return(values)
+  }
 
   # node topology
   network_topology <- .get_topology(ig = ig) %>%

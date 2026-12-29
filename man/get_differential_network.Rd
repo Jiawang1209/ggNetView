@@ -103,5 +103,5 @@ Phipson B, Smyth GK (2010). Permutation P-values should
 never be zero. \doi{10.2202/1544-6115.1585}.
 }
 \seealso{
-\code{\link[=ggnetview_differential]{ggnetview_differential()}}, \code{\link[=ggNetView]{ggNetView()}}.
+\code{\link[=get_differential_topology]{get_differential_topology()}}, \code{\link[=ggnetview_differential]{ggnetview_differential()}}, \code{\link[=ggNetView]{ggNetView()}}.
 }

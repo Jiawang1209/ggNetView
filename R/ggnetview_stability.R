@@ -1,17 +1,23 @@
 #' Plot a threshold scan or sample resampling analysis
 #'
 #' @param x A result from [get_network_sensitivity()] or [get_network_stability()].
-#' @param metric Choose `"edges"`, `"rank"`, `"nodes"`, `"modules"` or
-#'   `"components"`. A scan plots the chosen value against the cutoff.
+#' @param metric Choose `"edges"`, `"rank"`, `"nodes"`, `"modules"`,
+#'   `"components"` or `"topology"`. A scan plots the chosen value against the cutoff.
 #'   For resampling, `"edges"` plots selection frequencies against full-sample
 #'   correlations for pairs selected at least once or in the full sample.
 #'   Dashed lines mark the correlation cutoffs. `"rank"` shows the median
 #'   and central 95 percent range of observed node ranks, conditional on
-#'   presence. Other metrics show counts across draws with a dashed line
-#'   at the full-sample count.
+#'   presence. With `get_network_stability(topology = TRUE)`, `"topology"`
+#'   compares each full-sample value to the mean and central percentile
+#'   range across valid resamples. Other metrics show counts across draws
+#'   with a dashed line at the full-sample count.
 #' @param top_n Maximum number of nodes in rank plots. Scans choose nodes
 #'   by best rank across cutoffs. Resampling uses the full-sample rank.
 #' @param color Main plot colour. Rank trajectories use one colour per node.
+#' @param topology For `metric = "topology"`, a character vector of names
+#'   from `x$topology$Topology` in display order. The default shows Node, Edge,
+#'   Degree, Density, Transitivity_global and Modularity where available.
+#'   Each panel has its own vertical scale.
 #' @returns A ggplot object. Add layers or change the theme with `+`.
 #' @md
 #' @export
@@ -22,11 +28,22 @@
 #' )
 #' ggnetview_stability(scan, metric = "nodes")
 ggnetview_stability <- function(x, metric = c("edges", "rank", "nodes", "modules", "components"),
-                                 top_n = 10, color = "#157D78") {
+                                 top_n = 10, color = "#157D78", topology = NULL) {
   scan <- inherits(x, "ggnetview_sensitivity")
   if (!scan && !inherits(x, "ggnetview_stability")) {
     stop("`x` must come from get_network_sensitivity() or get_network_stability().", call. = FALSE)
   }
+  if (identical(metric, "topology")) {
+    if (scan || is.null(x$topology)) {
+      stop("Run get_network_stability() with `topology = TRUE` first.", call. = FALSE)
+    }
+    d <- .ggnv_topology_panels(x$topology, topology)
+    return(.ggnv_topology_plot(d, d$Target_network, d$mean,
+      c("Full sample", "Mean"), paste(d$n_valid, "valid draws"), color,
+      sprintf("Bars show the central %g%% of valid draws.", 100 * x$settings$conf.level)))
+  }
+  if (!is.null(topology)) stop("Use `metric = \"topology\"` to select topology measures.",
+                                call. = FALSE)
   metric <- match.arg(metric)
   if (!is.numeric(top_n) || length(top_n) != 1L || !is.finite(top_n) ||
       top_n < 1 || top_n != floor(top_n)) {
@@ -83,6 +100,64 @@ ggnetview_stability <- function(x, metric = c("edges", "rank", "nodes", "modules
                    axis.title = ggplot2::element_text(colour = "#213E4D"),
                    panel.grid.major.y = ggplot2::element_line(colour = "#E6ECEE", linewidth = 0.35),
                    legend.title = ggplot2::element_blank())
+}
+
+# Keep the same panel ordering and axes in both topology views. Choosing
+# measures for display must never change the set of tests used for adjustment.
+.ggnv_topology_panels <- function(d, topology) {
+  ids <- as.character(d$Topology)
+  if (is.null(topology)) {
+    usual <- c("Node", "Edge", "Degree", "Density", "Transitivity_global", "Modularity")
+    topology <- intersect(usual, ids)
+    if (!length(topology)) topology <- utils::head(ids, 6L)
+  }
+  if (!is.character(topology) || !length(topology) || anyNA(topology) ||
+      anyDuplicated(topology) || !all(topology %in% ids)) {
+    stop("Choose distinct `topology` names from x$topology$Topology.", call. = FALSE)
+  }
+  d <- d[match(topology, ids), , drop = FALSE]
+  d$Topology <- factor(d$Topology, levels = topology)
+  d
+}
+
+.ggnv_topology_plot <- function(d, first, second, labels, details, color, caption) {
+  d$first <- first
+  d$second <- second
+  available <- is.finite(first) & is.finite(second)
+  strips <- stats::setNames(paste(gsub("_", " ", d$Topology), details, sep = "\n"),
+                            as.character(d$Topology))
+  p <- ggplot2::ggplot(d) +
+    ggplot2::geom_segment(data = d[available, , drop = FALSE],
+      ggplot2::aes(x = 1, xend = 2, y = .data$first, yend = .data$second),
+      colour = "#AFBFCA", linewidth = 0.8)
+  if ("lower" %in% names(d)) {
+    ok <- is.finite(d$lower) & is.finite(d$upper)
+    p <- p + ggplot2::geom_errorbar(data = d[ok, , drop = FALSE],
+      ggplot2::aes(x = 2, ymin = .data$lower, ymax = .data$upper),
+      width = 0.12, linewidth = 0.8, colour = color)
+  }
+  for (i in 1:2) {
+    values <- c("first", "second")[i]
+    ok <- is.finite(d[[values]])
+    p <- p + ggplot2::geom_point(data = d[ok, , drop = FALSE],
+      ggplot2::aes(y = .data[[values]]), x = i, shape = 21, colour = "white",
+      fill = c("#334F65", color)[i], size = 3.6, stroke = 0.7)
+    # Show the values as well as a separate vertical scale for each metric.
+    d$label <- ifelse(ok, sprintf("%.4g", d[[values]]), "NA")
+    p <- p + ggplot2::geom_text(data = d, ggplot2::aes(label = .data$label),
+      x = i, y = -Inf, colour = c("#334F65", color)[i], vjust = -0.12, size = 3.2)
+  }
+  p + ggplot2::facet_wrap(~Topology, scales = "free_y",
+                          labeller = ggplot2::as_labeller(strips)) +
+    ggplot2::scale_x_continuous(breaks = 1:2, labels = labels, limits = c(0.55, 2.45)) +
+    ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0.34, 0.12)),
+                                breaks = scales::breaks_pretty(n = 3)) +
+    ggplot2::labs(x = NULL, y = NULL, caption = caption) +
+    ggplot2::theme_minimal(base_size = 11) +
+    ggplot2::theme(panel.grid.major.x = ggplot2::element_blank(),
+                   panel.grid.minor = ggplot2::element_blank(),
+                   strip.text = ggplot2::element_text(colour = "#213E4D", face = "bold"),
+                   axis.text = ggplot2::element_text(colour = "#324955"))
 }
 
 .ggnv_rank_plot <- function(nodes, scan, top_n, color) {

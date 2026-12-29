@@ -12,7 +12,7 @@ test_that("released signatures keep their order and defaults with documented add
   expect_setequal(getNamespaceExports("ggNetView"), c(
     names(released), "ggnetview_density", "get_network_stability",
     "get_network_sensitivity", "get_differential_network",
-    "ggnetview_differential", "ggnetview_stability"
+    "ggnetview_differential", "ggnetview_stability", "get_differential_topology"
   ))
   for (nm in c("ggNetView", "ggNetView_multi_link")) {
     expect_identical(released[[nm]]$module_outline_method, quote(c("spline", "kde")))
