@@ -80,10 +80,7 @@ get_differential_topology <- function(mat, group_info, groups = NULL,
       !is.finite(topology.p.threshold) || topology.p.threshold < 0 || topology.p.threshold > 1) {
     stop("`topology.p.threshold` must be a number in [0, 1].", call. = FALSE)
   }
-  if (!is.numeric(permutations) || length(permutations) != 1L || !is.finite(permutations) ||
-      permutations < 1 || permutations != floor(permutations) || permutations > .Machine$integer.max) {
-    stop("`permutations` must be a positive integer.", call. = FALSE)
-  }
+  .ggnv_check_permutations(permutations)
   grouped <- .ggnv_group_samples(mat, group_info, groups)
   design <- .ggnv_stability_input(grouped$mat, transfrom.method, r.threshold,
                                   p.threshold, method, cor.method, proc, module.method, seed)
@@ -100,10 +97,8 @@ get_differential_topology <- function(mat, group_info, groups = NULL,
     fit <- .ggnv_stability_fit(design, pairs, r.threshold)
     .ggnv_fit_topology(design, pairs, fit, topology.bootstrap)
   }
-  labels <- grouped$labels
-  groups <- grouped$groups
-  first <- estimate(which(labels == groups[1L]))
-  second <- estimate(which(labels == groups[2L]))
+  first <- estimate(grouped$first)
+  second <- estimate(grouped$second)
   difference <- second - first
   observed <- abs(difference)
   # Allow for rounding in path averages and eigenvector calculations.
@@ -116,44 +111,18 @@ get_differential_topology <- function(mat, group_info, groups = NULL,
                                         observed[cohesion])
   }
 
-  # Keep the sampling stream unchanged when the contrast is reversed.
-  original <- which(labels == labels[1L])
-  n <- length(labels)
-  k <- length(original)
-  total <- choose(n, k)
-  exact <- total <= permutations
-  draws <- if (exact) as.integer(total) else as.integer(permutations)
-  # For equal-sized exact tests the first half of lexicographically ordered
-  # subsets contains sample 1. The other half is their complement.
-  mult <- if (exact && k == n - k) 2L else 1L
-  valid <- exceed <- integer(length(difference))
-  idx <- seq_len(k)
-  last <- idx + (n - k)
-  for (b in seq_len(draws %/% mult)) {
-    if (!exact) {
-      idx <- sort(sample.int(n, k))
-    } else if (b > 1L) {
-      idx <- .ggnv_next_assignment(idx, last)
-    }
-    delta <- if (identical(idx, original)) observed else abs(estimate(idx) - estimate(-idx))
-    ok <- is.finite(observed) & is.finite(delta)
-    valid <- valid + mult * ok
-    exceed <- exceed + mult * (ok & delta >= observed - tolerance)
-  }
-  offset <- as.integer(!exact)
-  p <- rep(NA_real_, length(valid))
-  ok <- valid > 0
-  p[ok] <- (exceed[ok] + offset) / (valid[ok] + offset)
-  adjusted <- stats::p.adjust(p, method = topology.proc, n = length(p))
+  test <- .ggnv_permutation_test(grouped, estimate, observed, as.integer(permutations),
+                                 topology.proc, tolerance = tolerance, topology = TRUE)
   tab <- data.frame(Topology = names(first), group1 = unname(first), group2 = unname(second),
-                    difference = unname(difference), p_value = p, p_adjusted = adjusted,
-                    significant = adjusted < topology.p.threshold, valid_permutations = valid,
+                    difference = unname(difference), p_value = test$p, p_adjusted = test$adjusted,
+                    significant = test$adjusted < topology.p.threshold,
+                    valid_permutations = test$valid,
                     row.names = NULL)
-  settings <- c(design$settings, list(permutation_type = if (exact) "exact" else "monte_carlo",
-                                      permutations = draws, topology.bootstrap = topology.bootstrap,
+  settings <- c(design$settings, list(permutation_type = test$type,
+                                      permutations = test$draws, topology.bootstrap = topology.bootstrap,
                                       topology.proc = topology.proc,
                                       topology.p.threshold = topology.p.threshold))
-  structure(list(topology = tab, groups = groups, sample_counts = grouped$counts,
-                 group_info = data.frame(Sample = colnames(design$mat), Group = labels),
+  structure(list(topology = tab, groups = grouped$groups, sample_counts = grouped$counts,
+                 group_info = grouped$group_info,
                  settings = settings), class = c("ggnetview_differential_topology", "list"))
 }

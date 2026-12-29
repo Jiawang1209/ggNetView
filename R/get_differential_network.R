@@ -83,9 +83,7 @@ get_differential_network <- function(
     is.numeric(n) && length(n) == 1L && is.finite(n) && n == floor(n) &&
       n >= 0 && n <= .Machine$integer.max
   }
-  if (!whole(permutations) || permutations == 0) {
-    stop("`permutations` must be a positive integer.", call. = FALSE)
-  }
+  .ggnv_check_permutations(permutations)
   if (!whole(bootstrap) || bootstrap == 1) {
     stop("`bootstrap` must be zero or an integer of at least two.", call. = FALSE)
   }
@@ -101,10 +99,6 @@ get_differential_network <- function(
   grouped <- .ggnv_group_samples(mat, group_info, groups)
   mat <- grouped$mat
   ids <- rownames(mat)
-  labels <- grouped$labels
-  selected <- colnames(mat)
-  groups <- grouped$groups
-  counts <- grouped$counts
   if (8 * choose(nrow(mat), 2) * bootstrap > 2^30) {
     stop("Bootstrap storage exceeds 1 GiB. Reduce `bootstrap` or prespecify fewer features.",
          call. = FALSE)
@@ -127,52 +121,22 @@ get_differential_network <- function(
     # invalid assignments never shift indices or masquerade as zero effects.
     suppressWarnings(stats::cor(t(mat[, idx, drop = FALSE]), method = cor.method))[ij]
   }
-  a <- which(labels == groups[1L])
-  b <- which(labels == groups[2L])
-  r1 <- correlations(a)
-  r2 <- correlations(b)
+  r1 <- correlations(grouped$first)
+  r2 <- correlations(grouped$second)
   delta <- r2 - r1
-  tested <- is.finite(delta)
-  # Use the same resamples if a user reverses the contrast.
-  if (a[1L] > b[1L]) {
-    a <- which(labels == groups[2L])
-    b <- which(labels == groups[1L])
-  }
-  n <- ncol(mat)
-  possible <- choose(n, length(a))
-  exact <- possible <= permutations
-  draws <- if (exact) as.integer(possible) else permutations
-  # Enumerate one assignment at a time so an exact test never needs a matrix
-  # containing all combinations. The final assignment is (n - k + 1):n.
-  idx <- seq_along(a)
-  last <- idx + length(b)
-  valid <- exceed <- numeric(length(delta))
-  if (any(tested)) {
-    for (i in seq_len(draws)) {
-      if (!exact) {
-        idx <- sort(sample.int(n, length(a)))
-      } else if (i > 1L) {
-        idx <- .ggnv_next_assignment(idx, last)
-      }
-      null <- abs(correlations(idx) - correlations(-idx))
-      ok <- tested & is.finite(null)
-      valid <- valid + ok
-      exceed <- exceed + (ok & null >= abs(delta) - 1e-12)
-    }
-  }
-  p <- rep(NA_real_, length(delta))
-  offset <- as.numeric(!exact)
-  p[tested] <- (exceed[tested] + offset) / (valid[tested] + offset)
-  adjusted <- stats::p.adjust(p, method = proc, n = length(delta))
+  test <- .ggnv_permutation_test(grouped, correlations, abs(delta), permutations, proc)
   edges <- data.frame(
     from = ids[ij[, 1L]], to = ids[ij[, 2L]], r1 = r1, r2 = r2, delta = delta,
-    valid_permutations = valid, p_value = p, p_adjusted = adjusted,
-    significant = adjusted < p.threshold, valid_bootstrap = 0L,
+    valid_permutations = test$valid, p_value = test$p, p_adjusted = test$adjusted,
+    significant = test$adjusted < p.threshold, valid_bootstrap = 0L,
     ci_low = NA_real_, ci_high = NA_real_
   )
 
+  tested <- is.finite(delta)
   if (bootstrap > 0 && any(tested)) {
-    direction <- if (labels[a[1L]] == groups[1L]) 1 else -1
+    a <- grouped$anchor
+    b <- seq_len(ncol(mat))[-a]
+    direction <- if (identical(a, grouped$first)) 1 else -1
     boot <- matrix(NA_real_, nrow = sum(tested), ncol = bootstrap)
     for (i in seq_len(bootstrap)) {
       x <- correlations(sample(a, replace = TRUE))
@@ -192,11 +156,10 @@ get_differential_network <- function(
   list(
     edge_info = edges,
     graph = .ggnv_differential_graph(ids, edges[which(edges$significant), , drop = FALSE]),
-    groups = groups, sample_counts = counts,
-    group_info = data.frame(Sample = selected, Group = labels),
+    groups = grouped$groups, sample_counts = grouped$counts, group_info = grouped$group_info,
     settings = list(transfrom.method = transfrom.method, cor.method = cor.method,
-                    proc = proc, p.threshold = p.threshold, permutations = draws,
-                    permutation_type = if (exact) "exact" else "monte_carlo",
+                    proc = proc, p.threshold = p.threshold, permutations = test$draws,
+                    permutation_type = test$type,
                     bootstrap = bootstrap, conf.level = conf.level, seed = seed)
   )
 }
@@ -207,53 +170,4 @@ get_differential_network <- function(
   g <- igraph::graph_from_data_frame(edges, directed = FALSE, vertices = data.frame(name = ids))
   g <- .ggnv_matrix_modules(g, "Fast_greedy", min(15L, length(ids)))
   igraph::set_graph_attr(g, "ggnv_differential", TRUE)
-}
-
-
-# Shared alignment and contrast order for edge and topology comparisons.
-.ggnv_group_samples <- function(mat, group_info, groups) {
-  if (is.data.frame(mat)) mat <- as.matrix(mat)
-  if (!is.matrix(mat) || !is.numeric(mat) || nrow(mat) < 2L ||
-      is.null(rownames(mat)) || is.null(colnames(mat))) {
-    stop("`mat` must be numeric with at least two named features and named samples.",
-         call. = FALSE)
-  }
-  ids <- rownames(mat)
-  if (anyNA(ids) || any(!nzchar(ids)) || anyDuplicated(ids)) {
-    stop("Feature IDs in `mat` must be unique, nonempty and nonmissing.", call. = FALSE)
-  }
-  .ggnv_check_sample_ids(colnames(mat), "Matrix")
-  if (!is.data.frame(group_info) || !all(c("Sample", "Group") %in% names(group_info))) {
-    stop("`group_info` must be a data frame with Sample and Group columns.", call. = FALSE)
-  }
-  samples <- as.character(group_info$Sample)
-  labels <- as.character(group_info$Group)
-  .ggnv_check_sample_ids(samples, "group_info")
-  if (anyNA(labels) || any(!nzchar(labels))) {
-    stop("Group labels must be nonempty and nonmissing.", call. = FALSE)
-  }
-  if (is.null(groups)) groups <- unique(labels)
-  groups <- as.character(groups)
-  if (length(groups) != 2L || anyNA(groups) || any(!nzchar(groups)) ||
-      anyDuplicated(groups) || !all(groups %in% labels)) {
-    stop("Specify exactly two distinct `groups` from group_info$Group.", call. = FALSE)
-  }
-  # A stable ID order makes the draws independent of metadata and column order.
-  selected <- sort(samples[labels %in% groups], method = "radix")
-  if (!all(selected %in% colnames(mat))) {
-    stop("Selected Sample IDs are missing from `mat`.", call. = FALSE)
-  }
-  labels <- labels[match(selected, samples)]
-  counts <- setNames(tabulate(match(labels, groups), 2L), groups)
-  if (any(counts < 3L)) stop("Each group needs at least three samples.", call. = FALSE)
-  mat <- mat[, selected, drop = FALSE]
-  if (any(!is.finite(mat))) stop("Selected data must be finite.", call. = FALSE)
-  list(mat = mat, labels = labels, groups = groups, counts = counts)
-}
-
-# Advance a k-subset of 1:n in lexicographic order, using O(k) space.
-.ggnv_next_assignment <- function(idx, last) {
-  j <- max(which(idx < last))
-  idx[j:length(idx)] <- idx[j] + seq_len(length(idx) - j + 1L)
-  idx
 }
