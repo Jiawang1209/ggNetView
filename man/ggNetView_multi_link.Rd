@@ -142,7 +142,8 @@ ggNetView_multi_link(
   strong_gravity = FALSE,
   node_order = NULL,
   center_module = NULL,
-  core_by = NULL
+  core_by = NULL,
+  layout_reference = NULL
 )
 }
 \arguments{
@@ -216,7 +217,7 @@ Optional node annotation table, containing metadata such as taxonomy or function
 \item{top_modules}{Integer.
 Number of top-ranked modules to retain for downstream visualization or analysis.}
 
-\item{layout}{Required layout name for each network. Use
+\item{layout}{Layout name for each network without a reference. Use
 \code{"forceatlas2"} for \link{forceatlas2} edge attraction and
 repulsion, \code{"gephi"} for concentric rings or \code{"pack"}
 for packed positions. See \code{\link{ggNetView}} for other choices,
@@ -594,6 +595,15 @@ excluding \code{"Others"} when possible. Ties follow group order.}
 \item{core_by}{Numeric node column for \code{"core_periphery"}. The default
 \code{NULL} uses \code{"Degree"}. Use \code{"Strength"} or another finite numeric column
 such as a centrality score or a keyword frequency.}
+
+\item{layout_reference}{Optional coordinates shared by all groups, supplied
+as a \code{ggNetView(..., return_layout = TRUE)} result, its
+\code{layout_data} or a data frame with unique \code{name} IDs and
+numeric \code{x} and \code{y}. Omit \code{layout} in this case.
+Each group retains its own nodes and edges. The same scaling and
+centring are applied before moving networks to their group anchors.
+With \code{scale_groups = FALSE} only the anchor translation is applied.
+Use a named \code{node_fill_values} palette for consistent classes.}
 }
 \value{
 A list containing plot, module-overlap info, link info, group graphs,

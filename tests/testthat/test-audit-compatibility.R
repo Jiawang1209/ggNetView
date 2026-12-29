@@ -9,7 +9,11 @@
 
 test_that("released signatures keep their order and defaults with documented additions", {
   released <- readRDS(testthat::test_path("fixtures", "released-formals.rds"))
-  expect_setequal(getNamespaceExports("ggNetView"), c(names(released), "ggnetview_density"))
+  expect_setequal(getNamespaceExports("ggNetView"), c(
+    names(released), "ggnetview_density", "get_network_stability",
+    "get_network_sensitivity", "get_differential_network",
+    "ggnetview_differential", "ggnetview_stability"
+  ))
   for (nm in c("ggNetView", "ggNetView_multi_link")) {
     expect_identical(released[[nm]]$module_outline_method, quote(c("spline", "kde")))
     released[[nm]]$module_outline_method <- quote(c("spline", "kde", "mascarade"))
@@ -35,6 +39,13 @@ test_that("released signatures keep their order and defaults with documented add
   for (nm in c("build_graph_from_double_mat", "build_graph_from_double_mat_with_module",
                "build_graph_from_multi_mat")) {
     released[[nm]] <- as.pairlist(c(released[[nm]], matrix_options))
+  }
+  for (nm in c("ggNetView", "ggNetView_multi_link")) {
+    released[[nm]] <- as.pairlist(c(released[[nm]], alist(layout_reference = NULL)))
+  }
+  for (nm in c("build_graph_from_mat", "build_graph_from_double_mat",
+               "build_graph_from_double_mat_with_module", "build_graph_from_multi_mat")) {
+    released[[nm]] <- as.pairlist(c(released[[nm]], alist(keep_stats = FALSE)))
   }
   for (nm in names(released)) {
     value <- getExportedValue("ggNetView", nm)

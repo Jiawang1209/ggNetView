@@ -28,7 +28,10 @@ ggnetview_density(
 \item{graph_obj}{A result from \code{\link[=ggNetView]{ggNetView()}} with \code{return_layout = TRUE},
 its \code{layout_data} component, or a \code{tbl_graph} from a package builder.}
 
-\item{layout}{Layout name for a graph. Leave \code{NULL} for saved coordinates.}
+\item{layout}{Layout name for a graph. Leave \code{NULL} for saved coordinates
+or when passing \code{layout_reference} through \code{...}. With a reference the
+bandwidth default and grid extent use the full reference coordinates.
+Only target nodes contribute to density. Each map has its own peak.}
 
 \item{weight}{Optional name of a finite, non-negative numeric node column
 such as \code{"Degree"}, \code{"Strength"} or a frequency column. At least one

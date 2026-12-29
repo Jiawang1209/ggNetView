@@ -71,7 +71,15 @@
 #' Optional node annotation table, containing metadata such as taxonomy or functional categories.
 #' @param top_modules Integer.
 #' Number of top-ranked modules to retain for downstream visualization or analysis.
-#' @param layout Required layout name for each network. Use
+#' @param layout_reference Optional coordinates shared by all groups, supplied
+#'   as a \code{ggNetView(..., return_layout = TRUE)} result, its
+#'   \code{layout_data} or a data frame with unique \code{name} IDs and
+#'   numeric \code{x} and \code{y}. Omit \code{layout} in this case.
+#'   Each group retains its own nodes and edges. The same scaling and
+#'   centring are applied before moving networks to their group anchors.
+#'   With \code{scale_groups = FALSE} only the anchor translation is applied.
+#'   Use a named \code{node_fill_values} palette for consistent classes.
+#' @param layout Layout name for each network without a reference. Use
 #'   \code{"forceatlas2"} for \link{forceatlas2} edge attraction and
 #'   repulsion, \code{"gephi"} for concentric rings or \code{"pack"}
 #'   for packed positions. See \code{\link{ggNetView}} for other choices,
@@ -505,7 +513,8 @@ ggNetView_multi_link <- function(mat = NULL,
                                  strong_gravity = FALSE,
                                  node_order = NULL,
                                  center_module = NULL,
-                                 core_by = NULL
+                                 core_by = NULL,
+                                 layout_reference = NULL
 ){
   # ---- lifecycle: translate deprecated (< 0.2.0) argument names ----------
   .fn_env <- environment()
@@ -748,6 +757,11 @@ ggNetView_multi_link <- function(mat = NULL,
   }
   layout_module <- match.arg(layout_module)
   group_layout <- match.arg(group_layout, choices = c("circle", "row", "column", "square", "diamond", "triangle", "triangle_down", "snake", "snake_vertical", "snake_vertical_sin", "snake_vertical_cos", "snake_vertical_neg_sin", "snake_vertical_neg_cos", "sin", "cos", "-sin", "-cos", "center_pairs"))
+  reference <- .ggnv_layout_reference(
+    layout_reference, layout, group_by, node_jitter, prevent_overlap,
+    module_strength, shrink, iterations, overlap_span_mm
+  )
+  if (!is.null(reference)) layout <- reference$layout
   layout_anchor_dist_use <- if (is.null(layout_anchor_dist)) anchor_dist else layout_anchor_dist
   if (is.null(layout) || length(layout) != 1 || is.na(layout) || trimws(as.character(layout)) == "") {
     stop("`layout` must be a non-empty character string (e.g. 'gephi', 'square', 'petal').")
@@ -763,7 +777,7 @@ ggNetView_multi_link <- function(mat = NULL,
   auto_overlap <- prevent_overlap && is.null(overlap_span_mm)
   # When optimization is enabled, shrink and jitter must wait for the final
   # assignment. The original paths retain their historical order otherwise.
-  keep_coordinates <- layout %in% c("forceatlas2", .ggnv_position_layouts)
+  keep_coordinates <- !is.null(reference) || layout %in% c("forceatlas2", .ggnv_position_layouts)
   refine <- keep_coordinates || module_strength > 0
   arrange_shrink <- if (refine) 1 else shrink
   arrange_jitter <- if (refine) FALSE else node_jitter
@@ -877,11 +891,13 @@ ggNetView_multi_link <- function(mat = NULL,
       ncol = ncol
     )
     lay_args <- lay_args[names(lay_args) %in% names(formals(lay_func))]
-    ly1 <- do.call(lay_func, c(lay_args, layout_extra))
+    if (is.null(reference)) ly1 <- do.call(lay_func, c(lay_args, layout_extra))
 
     # get ly1_1
 
-    if (keep_coordinates) {
+    if (!is.null(reference)) {
+      ly1_1 <- .ggnv_place_reference(graph, reference)
+    } else if (keep_coordinates) {
       ly1_1 <- module_layout_passthrough(graph, ly1)
     } else if (layout_module == "random") {
       ly1_1 <- module_layout(graph,
@@ -963,7 +979,7 @@ ggNetView_multi_link <- function(mat = NULL,
       )
     }
 
-    if (refine || prevent_overlap) {
+    if (is.null(reference) && (refine || prevent_overlap)) {
       ly1_1 <- .ggnv_finish_layout(
         ly1_1, layout, group_by, module_strength, shrink, node_jitter,
         node_jitter_sd, prevent_overlap, "Degree", node_size_range, 0.5,
@@ -1257,8 +1273,9 @@ ggNetView_multi_link <- function(mat = NULL,
 
     for (i in seq_along(names(graph_info))) {
       node_data <- graph_info[[i]]$ggplot_node_df
-      xmin_group <- min(node_data$x); xmax_group <- max(node_data$x)
-      ymin_group <- min(node_data$y); ymax_group <- max(node_data$y)
+      bounds <- if (is.null(reference)) node_data else reference$extent
+      xmin_group <- min(bounds$x); xmax_group <- max(bounds$x)
+      ymin_group <- min(bounds$y); ymax_group <- max(bounds$y)
       xmid_group <- (xmax_group + xmin_group) / 2
       ymid_group <- (ymax_group + ymin_group) / 2
       group_scale <- max(xmax_group - xmin_group, ymax_group - ymin_group,
@@ -1784,7 +1801,14 @@ ggNetView_multi_link <- function(mat = NULL,
   for (index in seq_along(names(graph_info))) {
     first_layer <- length(p$layers) + 1L
     edge_df <- graph_info[[index]]$ggplot_edge_df
-
+    if (!is.null(reference) && !nrow(graph_info[[index]]$ggplot_node_df)) {
+      p <- p + ggplot2::annotate(
+        "text", x = anchors_df$x[index], y = anchors_df$y[index],
+        label = paste0("Group = ", names(graph_info)[index], "\nNode = 0\nEdge = 0"),
+        size = group_label_size, fontface = "bold"
+      )
+      next
+    }
 
     if (isTRUE(network_outline) && nrow(graph_info[[index]]$ggplot_node_df) > 0) {
       if (layout %in% .ggnv_position_layouts) {

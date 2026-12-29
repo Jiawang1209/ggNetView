@@ -45,6 +45,16 @@
 #' @param seed Integer (default = 1115).
 #' Random seed for reproducibility.
 #'
+#' @param keep_stats Set to \code{TRUE} to keep \code{p_value},
+#'   \code{p_adjusted} and \code{n_obs} on retained edges and return the
+#'   original build settings through \code{\link{get_info_from_graph}}.
+#'   The default preserves the original graph and column order.
+#' @details P-values are adjusted across unique off-diagonal pairs before
+#'   applying either threshold. SPIEC-EASI returns nonzero fitted estimates
+#'   and has no pairwise p-values. Its two p-value columns contain
+#'   \code{NA}. For all methods \code{n_obs} counts input samples per pair,
+#'   not the number of resamples. This builder requires finite input.
+#'
 #' @returns A graph object representing the correlation-based microbial network.
 #' Node/edge attributes include correlation statistics and (optionally) module labels.
 #'
@@ -67,6 +77,11 @@
 #'   module.method = "Fast_greedy"
 #' )
 #' obj
+#' detailed <- build_graph_from_mat(mat, r.threshold = 0.3, proc = "BH",
+#'                                  keep_stats = TRUE)
+#' info <- get_info_from_graph(detailed)
+#' head(info$edge_info)
+#' info$settings$tested_pairs
 #' }
 build_graph_from_mat <- function(mat,
                                  transfrom.method = c("none", "scale", "center", "log2", "log10", "ln", "rrarefy", "rrarefy_relative"),
@@ -80,8 +95,10 @@ build_graph_from_mat <- function(mat,
                                  sparcc_R = 20,
                                  node_annotation = NULL,
                                  top_modules = 15,
-                                 seed = 1115){
+                                 seed = 1115,
+                                 keep_stats = FALSE){
 
+  .ggnv_check_keep_stats(keep_stats)
   .ggnv_local_seed(seed)
 
   # argument check
@@ -188,6 +205,7 @@ build_graph_from_mat <- function(mat,
     # mat: ASV x samples -> t(mat): samples x taxa for sparcc_matrix_rcpp
     occor.r <- sparcc_matrix_rcpp(as.matrix(t(mat)))
     p_mat <- sparcc_pvalue_rcpp(as.matrix(t(mat)), R = sparcc_R, seed = seed)
+    if (keep_stats) raw_sparcc <- p_mat
     p_mat <- adjust_p_matrix(p_mat, proc)
     diag(occor.r) <- 0
     occor.r[abs(occor.r) < r.threshold | is.na(p_mat) | p_mat >= p.threshold] <- 0
@@ -235,6 +253,7 @@ build_graph_from_mat <- function(mat,
     occor.r[abs(occor.r) < r.threshold] <- 0
 
     occor.p <- adjust_p_matrix(occor$P, proc)
+    if (keep_stats) adjusted_hmisc <- occor.p
     occor.p[occor.p >= p.threshold] <- -1
     occor.p[occor.p < p.threshold & occor.p >= 0] <- 1
     occor.p[occor.p == -1] <- 0
@@ -250,13 +269,24 @@ build_graph_from_mat <- function(mat,
   # remove self correlation
   g <- igraph::simplify(g)
 
-  # delect single node
+  if (keep_stats) {
+    raw <- switch(method, SpiecEasi = NULL, SPARCC = raw_sparcc,
+                  Hmisc = occor$P, occor$p)
+    adjusted <- switch(method, SpiecEasi = NULL, SPARCC = p_mat,
+                       Hmisc = adjusted_hmisc, occor.p)
+    g <- .ggnv_single_stats(g, raw, adjusted, ncol(mat))
+    tested <- if (is.null(raw)) 0L else sum(is.finite(raw[upper.tri(raw)]))
+  }
+
+  # Remove isolates
   g <- igraph::delete_vertices(g, which(igraph::degree(g)==0))
 
   ## set weight
   igraph::E(g)$correlation <- igraph::E(g)$weight
   igraph::E(g)$weight <- abs(igraph::E(g)$weight)
   igraph::E(g)$corr_direction <- ifelse(igraph::E(g)$correlation > 0, "Positive", "Negative")
+
+  if (keep_stats && !igraph::ecount(g)) igraph::E(g)$corr_direction <- character()
 
   # membership
   membership_vec <- switch(
@@ -317,5 +347,12 @@ build_graph_from_mat <- function(mat,
       .ggnv_join_node_annotation(node_annotation)
   }
 
+  if (keep_stats) {
+    graph_obj <- .ggnv_edge_settings(
+      graph_obj, method, cor.method, proc, transfrom.method, r.threshold,
+      p.threshold, "all", seed, module.method, SpiecEasi.method, sparcc_R,
+      ncol(mat), choose(nrow(mat), 2L), tested, rownames(mat)
+    )
+  }
   return(graph_obj)
 }

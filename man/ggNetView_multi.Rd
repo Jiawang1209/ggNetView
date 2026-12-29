@@ -86,7 +86,10 @@ Number of top-ranked modules to retain for downstream visualization or analysis.
 
 \item{layout}{Character string naming the layout passed to
 \code{ggNetView()} for every panel. Use \code{"forceatlas2"} for
-\link{forceatlas2}, or choose a layout such as \code{"gephi"} or \code{"pack"}.}
+\link{forceatlas2}, or choose a layout such as \code{"gephi"} or \code{"pack"}.
+For fixed coordinates omit \code{layout} and pass
+\code{layout_reference} through \code{...}. The reference must cover
+all node names present in any group.}
 
 \item{...}{Additional arguments passed to \code{\link{ggNetView}()}
 (node_*, edge_*, module_label_*, module_outline_*, network_outline_*,

@@ -18,7 +18,8 @@ build_graph_from_mat(
   sparcc_R = 20,
   node_annotation = NULL,
   top_modules = 15,
-  seed = 1115
+  seed = 1115,
+  keep_stats = FALSE
 )
 }
 \arguments{
@@ -78,6 +79,11 @@ Number of top-ranked modules to retain for downstream visualization or analysis.
 
 \item{seed}{Integer (default = 1115).
 Random seed for reproducibility.}
+
+\item{keep_stats}{Set to \code{TRUE} to keep \code{p_value},
+\code{p_adjusted} and \code{n_obs} on retained edges and return the
+original build settings through \code{\link{get_info_from_graph}}.
+The default preserves the original graph and column order.}
 }
 \value{
 A graph object representing the correlation-based microbial network.
@@ -85,6 +91,13 @@ Node/edge attributes include correlation statistics and (optionally) module labe
 }
 \description{
 Build a correlation-based network from a matrix
+}
+\details{
+P-values are adjusted across unique off-diagonal pairs before
+  applying either threshold. SPIEC-EASI returns nonzero fitted estimates
+  and has no pairwise p-values. Its two p-value columns contain
+  \code{NA}. For all methods \code{n_obs} counts input samples per pair,
+  not the number of resamples. This builder requires finite input.
 }
 \examples{
 \donttest{
@@ -102,5 +115,10 @@ obj <- build_graph_from_mat(
   module.method = "Fast_greedy"
 )
 obj
+detailed <- build_graph_from_mat(mat, r.threshold = 0.3, proc = "BH",
+                                 keep_stats = TRUE)
+info <- get_info_from_graph(detailed)
+head(info$edge_info)
+info$settings$tested_pairs
 }
 }

@@ -14,6 +14,16 @@ The network object to be visualized.}
 A list containing \code{node_info} and \code{edge_info}.
   Matrix networks include \code{matrix_source} on nodes and
   \code{p_value} and \code{p_adjusted} on edges when present.
+  For matrix builders called with \code{keep_stats = TRUE}, the edge
+  table also includes \code{n_obs}. The additional \code{settings}
+  component records the original method, transformation, adjustment,
+  filters, sample size, eligible pairs (\code{candidate_pairs}), pairs
+  with finite raw p-values (\code{tested_pairs}), and IDs removed as
+  isolates after input preprocessing. These describe the original
+  construction even if the graph was subsequently subset.
+  For a differential graph from \code{\link{get_differential_network}},
+  the edge table includes both correlations, their difference,
+  uncertainty and test results for retained edges.
 }
 \description{
 Extract node and edge information from graph object

@@ -1,5 +1,19 @@
 # ggNetView (development version)
 
+* Set `keep_stats = TRUE` in the four matrix builders to retain sample
+  counts, raw and adjusted p-values and the settings used to build the
+  network. Retrieve them with `get_info_from_graph()`. Default outputs
+  keep their previous columns. SPIEC-EASI has no pairwise p-values.
+* Use `get_network_sensitivity()` to scan correlation thresholds and
+  `get_network_stability()` to refit networks on resampled columns.
+  Plot either result with `ggnetview_stability()`.
+* Compare two independent groups with `get_differential_network()`.
+  `ggnetview_differential()` displays group correlations, bootstrap
+  intervals or a network of changes.
+* To compare networks in the same frame, pass a saved `ggNetView()`
+  result or a table of node names and coordinates to `layout_reference`.
+  Each network retains its own edges and node attributes.
+
 * Use `layout = "multipartite_linear"` to align groups in columns,
   `"circular_modules_centered"` to surround a chosen module with its peers,
   and `"core_periphery"` to place high-ranking nodes near the centre.

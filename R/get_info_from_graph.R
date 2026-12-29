@@ -6,6 +6,16 @@
 #' @returns A list containing \code{node_info} and \code{edge_info}.
 #'   Matrix networks include \code{matrix_source} on nodes and
 #'   \code{p_value} and \code{p_adjusted} on edges when present.
+#'   For matrix builders called with \code{keep_stats = TRUE}, the edge
+#'   table also includes \code{n_obs}. The additional \code{settings}
+#'   component records the original method, transformation, adjustment,
+#'   filters, sample size, eligible pairs (\code{candidate_pairs}), pairs
+#'   with finite raw p-values (\code{tested_pairs}), and IDs removed as
+#'   isolates after input preprocessing. These describe the original
+#'   construction even if the graph was subsequently subset.
+#'   For a differential graph from \code{\link{get_differential_network}},
+#'   the edge table includes both correlations, their difference,
+#'   uncertainty and test results for retained edges.
 #' @export
 #'
 #' @examples
@@ -34,6 +44,12 @@ get_info_from_graph <- function(graph_obj){
   # edge info
   edge_cols <- c("name_from", "name_to", "weight", "correlation", "corr_direction",
                  "p_value", "p_adjusted")
+  settings <- igraph::graph_attr(graph_obj, "ggnv_edge_settings")
+  if (!is.null(settings)) edge_cols <- c(edge_cols, "n_obs")
+  if (isTRUE(igraph::graph_attr(graph_obj, "ggnv_differential"))) {
+    edge_cols <- c(edge_cols, "r1", "r2", "delta", "change", "significant",
+                   "valid_permutations", "valid_bootstrap", "ci_low", "ci_high")
+  }
   edge_info <- graph_obj %>%
     tidygraph::activate(edges) %>%
     tidygraph::as_tibble() %>%
@@ -47,10 +63,7 @@ get_info_from_graph <- function(graph_obj){
     dplyr::rename(from = name_from,
                   to = name_to)
 
-  return(
-    list(node_info = node_info,
-         edge_info = edge_info
-         )
-  )
-
+  info <- list(node_info = node_info, edge_info = edge_info)
+  if (!is.null(settings)) info$settings <- settings
+  info
 }

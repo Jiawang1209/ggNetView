@@ -21,7 +21,8 @@ build_graph_from_multi_mat(
   proc = "holm",
   SpiecEasi.method = "mb",
   sparcc_R = 20,
-  edge_scope = "cross"
+  edge_scope = "cross",
+  keep_stats = FALSE
 )
 }
 \arguments{
@@ -82,6 +83,11 @@ or \code{"glasso"} (partial correlations) for SPIEC-EASI.}
 
 \item{edge_scope}{Use \code{"cross"} for edges between different matrices
 only (default), or \code{"all"} to include within-matrix pairs too.}
+
+\item{keep_stats}{Set to \code{TRUE} to also keep the number of matched,
+non-missing samples per pair (\code{n_obs}) and record the build
+settings for \code{\link{get_info_from_graph}}. The two p-value
+columns remain available by default.}
 }
 \value{
 A \code{tbl_graph}. The node field \code{matrix_source} identifies

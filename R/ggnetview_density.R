@@ -28,7 +28,10 @@
 #'
 #' @param graph_obj A result from [ggNetView()] with `return_layout = TRUE`,
 #'   its `layout_data` component, or a `tbl_graph` from a package builder.
-#' @param layout Layout name for a graph. Leave `NULL` for saved coordinates.
+#' @param layout Layout name for a graph. Leave `NULL` for saved coordinates
+#'   or when passing `layout_reference` through `...`. With a reference the
+#'   bandwidth default and grid extent use the full reference coordinates.
+#'   Only target nodes contribute to density. Each map has its own peak.
 #' @param weight Optional name of a finite, non-negative numeric node column
 #'   such as `"Degree"`, `"Strength"` or a frequency column. At least one
 #'   weight must be positive. The default `NULL` gives every node equal weight.
@@ -128,7 +131,10 @@ ggnetview_density <- function(graph_obj,
   settings <- net$settings
   .ggnv_layout_flag(settings$node_label_check_overlap, "node_label_check_overlap")
   d <- if (is.list(ld)) ld[["graph_ly_final"]]
-  if (!is.data.frame(d) || !nrow(d) || !all(c("name", "x", "y") %in% names(d)) ||
+  if (is.data.frame(d) && !nrow(d)) {
+    stop("Density requires at least one retained node.", call. = FALSE)
+  }
+  if (!is.data.frame(d) || !all(c("name", "x", "y") %in% names(d)) ||
       anyNA(d$name) || anyDuplicated(d$name) ||
       !is.null(dim(d$x)) || !is.null(dim(d$y)) ||
       !is.numeric(d$x) || !is.numeric(d$y) || any(!is.finite(d$x)) || any(!is.finite(d$y))) {
@@ -148,12 +154,14 @@ ggnetview_density <- function(graph_obj,
            call. = FALSE)
     }
   }
+  extent <- attr(ld, "ggnv_reference", exact = TRUE)$extent
+  if (is.null(extent)) extent <- d
   if (is.null(bandwidth)) {
-    span <- max(diff(range(d$x)), diff(range(d$y)))
+    span <- max(diff(range(extent$x)), diff(range(extent$y)))
     bandwidth <- if (span > 0) span / 20 else 1
   }
   .ggnv_layout_number(bandwidth, "bandwidth", positive = TRUE)
-  grid <- .ggnv_density_grid(d, w, bandwidth, grid_size)
+  grid <- .ggnv_density_grid(d, w, bandwidth, grid_size, extent)
 
   p <- net$plot
   # Keep the space reserved for outside module labels without clipping
@@ -209,7 +217,9 @@ ggnetview_density <- function(graph_obj,
                   value = TRUE))
 
   if (direct) {
-    if (is.null(layout)) stop("Supply `layout` for a graph.", call. = FALSE)
+    if (is.null(layout) && is.null(dots[["layout_reference"]])) {
+      stop("Supply `layout` or `layout_reference` for a graph.", call. = FALSE)
+    }
     graph_obj <- do.call(ggNetView, c(list(graph_obj = graph_obj, layout = layout,
                                            return_layout = TRUE),
                                       settings[c("group_by", "node_label_family")], dots))
@@ -272,7 +282,7 @@ ggnetview_density <- function(graph_obj,
 
 # Gaussian separability reduces the work to a weighted matrix product.
 # Blocking bounds the working set independently of the node count.
-.ggnv_density_grid <- function(d, w, bandwidth, grid_size) {
+.ggnv_density_grid <- function(d, w, bandwidth, grid_size, extent = d) {
   axis <- function(x) {
     ends <- range(x) + c(-3, 3) * bandwidth
     if (any(!is.finite(ends)) || !is.finite(diff(ends)) || diff(ends) <= 0) {
@@ -284,8 +294,8 @@ ggnetview_density <- function(graph_obj,
     }
     points
   }
-  gx <- axis(d$x)
-  gy <- axis(d$y)
+  gx <- axis(extent$x)
+  gy <- axis(extent$y)
   z <- matrix(0, grid_size, grid_size)
   # Scale first to avoid overflow. All constant factors cancel at the peak.
   w <- w / max(w)

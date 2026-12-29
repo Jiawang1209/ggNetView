@@ -1,0 +1,200 @@
+---
+title: "Edge statistics, stability and group comparisons"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Edge statistics, stability and group comparisons}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                       fig.height = 4.2, dpi = 100, message = FALSE)
+```
+
+This workflow starts with a single association network. Inspect its
+retained edges, vary the correlation cutoff and refit it on resampled
+columns. A second example compares two groups with known sample labels.
+The final section reuses one set of coordinates across networks.
+
+## Inspect the evidence for an edge
+
+Use the Nature Water data included in ggNetView. Compute relative abundance
+using the full sample totals, then select the 100 features with the
+highest mean relative abundance. Keep features in rows and samples in columns.
+
+```{r network-data}
+library(ggNetView)
+library(ggplot2)
+data(otu_NatureWater)
+counts <- as.matrix(otu_NatureWater)
+stopifnot(all(colSums(counts) > 0))
+rel <- sweep(counts, 2, colSums(counts), "/")
+water <- rel[order(rowMeans(rel), decreasing = TRUE)[1:100], , drop = FALSE]
+dim(water)
+```
+
+Use the usual matrix builder and set `keep_stats = TRUE`. This preserves
+the `tbl_graph` return type. The additional edge attributes are available
+to ggNetView and through `get_info_from_graph()`.
+
+```{r edge-statistics}
+build_water <- function(cutoff) {
+  build_graph_from_mat(
+    mat = water, transfrom.method = "none", method = "WGCNA",
+    cor.method = "spearman", proc = "BH", r.threshold = cutoff,
+    p.threshold = 0.05, module.method = "Fast_greedy",
+    keep_stats = TRUE, seed = 1115
+  )
+}
+g35 <- build_water(0.35)
+info <- get_info_from_graph(g35)
+info$settings[c("tested_pairs", "isolates")]
+head(info$edge_info)
+```
+
+`n_obs` counts matched samples. `p_value` is the raw P value and
+`p_adjusted` accounts for the eligible pairs before filtering. In this
+example the adjustment covers 4,950 unordered pairs, including pairs that
+will be absent from the plot. For two or more matrices, set
+`edge_scope = "all"` to also include within-matrix pairs. SPIEC-EASI
+has no pairwise P values and reports them as missing.
+
+## Vary a threshold
+
+Keep the data and the significance filter fixed. Each row describes a
+network after removing isolates and assigning communities. Examine
+`node_info` to follow individual nodes. Community numbers are local to
+each fit.
+
+```{r threshold-scan}
+scan <- get_network_sensitivity(
+  mat = water, method = "WGCNA", cor.method = "spearman", proc = "BH",
+  r.threshold = c(0.30, 0.35, 0.40, 0.45), p.threshold = 0.05
+)
+scan$summary
+ggnetview_stability(scan, metric = "edges")
+```
+
+```{r hub-ranks}
+ggnetview_stability(scan, metric = "rank", top_n = 2)
+```
+
+ASV17 and ASV19 both lose neighbours between 0.35 and 0.40. ASV17
+loses more, so the two switch places at the top of the degree ranking.
+These cutoffs illustrate sensitivity for this dataset.
+
+## Resample the columns
+
+Now hold the threshold fixed. Each fit uses a new subset of the original
+samples. The example treats columns as independent units. Clustered,
+paired or repeated measurements require a design that respects those
+units. The short run below illustrates the interface. Use enough draws
+to check convergence for an analysis.
+
+```{r sample-stability}
+st <- get_network_stability(
+  mat = water, r.threshold = 0.35, p.threshold = 0.05,
+  method = "WGCNA", cor.method = "spearman", proc = "BH",
+  bootstrap = 5, fraction = 0.8, replace = FALSE, seed = 1115
+)
+head(subset(st$edge_info, selected,
+            select = c(from, to, n_valid, n_selected, selection_frequency,
+                       sign_consistency, module_frequency)))
+ggnetview_stability(st, metric = "edges")
+```
+
+With `replace = TRUE` the default draw size is the original sample size.
+Selection frequency uses draws with a valid estimate. Sign consistency
+uses selected draws. Module frequency measures how often the two nodes
+share a community when both are present. Missing denominators give
+`NA`. None of these frequencies is a P value. Use
+`ggnetview_stability(st, metric = "rank")` for rank intervals conditional
+on node presence.
+
+## Compare two independent groups
+
+Use `otu_sample` to match the columns of `otu_rare_relative` to their
+groups. Choose features by pooled mean abundance before inspecting group
+differences. The contrast is the second group minus the first.
+
+```{r differential-test, fig.height=5.5}
+data(otu_rare_relative)
+data(otu_sample)
+samples <- otu_sample$Sample[otu_sample$Group %in% c("WT", "KO")]
+m <- as.matrix(otu_rare_relative[, samples, drop = FALSE])
+m <- m[order(rowMeans(m), decreasing = TRUE)[1:20], , drop = FALSE]
+d <- get_differential_network(
+  mat = m, group_info = otu_sample, groups = c("WT", "KO"),
+  cor.method = "spearman", proc = "BH", p.threshold = 0.05,
+  permutations = 999, bootstrap = 199, seed = 1115
+)
+d$sample_counts
+d$settings[c("permutation_type", "permutations")]
+sum(d$edge_info$significant, na.rm = TRUE)
+ggnetview_differential(d, top_n = 3)
+```
+
+The permutation test assumes that sample labels are exchangeable under
+the null. There are six samples per group, so the requested budget covers
+all 924 possible assignments. Among 190 pairs, none passes the adjusted
+P value threshold. A large observed change can still have substantial
+uncertainty. Examine the number of usable draws in `valid_permutations`
+and `valid_bootstrap`, particularly with sparse data.
+
+```{r differential-intervals}
+ggnetview_differential(d, type = "interval", top_n = 8)
+```
+
+The intervals are pointwise bootstrap summaries and do not adjust for
+selecting the largest changes. The default network shows only significant
+edges. To explore the largest observed changes regardless of significance,
+make that choice explicit.
+
+```{r differential-exploratory, fig.height=6}
+ggnetview_differential(
+  d, type = "network", significant_only = FALSE, top_n = 20,
+  node_label = "ALL", node_label_size = 3
+) + theme(legend.position = "none")
+```
+
+## Keep positions fixed when a network changes
+
+Choose a reference containing every node needed by the other panels.
+The lower cutoff supplies this reference because the two networks use
+the same samples and all other filters agree. Each plot retains its
+own edges. A node removed by filtering leaves empty space.
+
+```{r reference-layout, fig.width=8, fig.height=4.5}
+g40 <- build_water(0.40)
+ref <- ggNetView(
+  g35, layout = "forceatlas2", iterations = 500, seed = 1115,
+  node_fill = "#176F75", node_size_range = c(1.4, 5),
+  prevent_overlap = TRUE, overlap_span_mm = 115,
+  edge_alpha = 0.55, return_layout = TRUE
+)
+target <- ggNetView(
+  g40, layout_reference = ref, node_fill = "#176F75",
+  edge_alpha = 0.55, return_layout = TRUE
+)
+panel <- function(p, title) {
+  p$plot + labs(title = title) + theme(legend.position = "none")
+}
+patchwork::wrap_plots(panel(ref, "Cutoff 0.35"), panel(target, "Cutoff 0.40"))
+```
+
+Match by ID, even if the rows are in different orders. A data frame with
+`name`, `x` and `y` also works as a reference. The complete saved result
+can additionally share the panel limits and point size scale. Use a
+stable annotation and a named palette to compare colours across groups.
+
+```{r reference-check}
+a <- ref$layout_data$graph_ly_final
+b <- target$layout_data$graph_ly_final
+i <- match(b$name, a$name)
+stopifnot(!anyNA(i), identical(b$x, a$x[i]), identical(b$y, a$y[i]))
+```
+
+Pass the same reference to `ggNetView_multi()`, `ggNetView_multi_link()`
+or `ggnetview_density()`. For density comparisons use the same bandwidth
+and grid. Each surface is normalised to its own peak.

@@ -3,7 +3,9 @@
 .ggnv_matrix_graph <- function(mats, multi, module.method, node_annotation,
                                directed, top_modules, seed, transfrom.method,
                                r.threshold, p.threshold, method, cor.method,
-                               proc, SpiecEasi.method, sparcc_R, edge_scope) {
+                               proc, SpiecEasi.method, sparcc_R, edge_scope,
+                               keep_stats = FALSE) {
+  .ggnv_check_keep_stats(keep_stats)
   method <- match.arg(method, c("cor", "WGCNA", "SpiecEasi", "SPARCC", "Hmisc"))
   cor.method <- match.arg(cor.method, c("pearson", "kendall", "spearman"))
   proc <- match.arg(proc, stats::p.adjust.methods)
@@ -39,7 +41,11 @@
   source_id <- rep(names(mats), vapply(mats, nrow, integer(1)))
   ids <- unlist(lapply(mats, rownames), use.names = FALSE)
   pairs <- .ggnv_matrix_pairs(mats, source_id, edge_scope, method, cor.method,
-                               SpiecEasi.method, sparcc_R, seed)
+                               SpiecEasi.method, sparcc_R, seed, keep_stats)
+  if (keep_stats) {
+    candidate_pairs <- nrow(pairs)
+    tested_pairs <- sum(is.finite(pairs$p))
+  }
 
   # Adjust once over the requested family, before either filter or the
   # duplication of reciprocal arcs. Rectangular cross-block tests have no
@@ -75,6 +81,7 @@
                       weight = abs(pairs$r), correlation = pairs$r,
                       corr_direction = as.character(ifelse(pairs$r > 0, "Positive", "Negative")),
                       p_value = pairs$p, p_adjusted = pairs$adjusted)
+  if (keep_stats) edges$n_obs <- pairs$n_obs
   # Keep annotations, including a possible user-owned matrix_source column.
   if ("matrix_source" %in% colnames(node_annotation)[-1L]) {
     node_annotation <- as.data.frame(node_annotation)
@@ -89,6 +96,15 @@
   g <- igraph::delete_vertices(g, which(igraph::degree(g) == 0))
   g <- .ggnv_matrix_modules(g, module.method, top_modules)
   igraph::V(g)$matrix_source <- source_id[match(igraph::V(g)$name, ids)]
+  if (keep_stats) {
+    # simplify() may promote integer attributes to doubles.
+    igraph::E(g)$n_obs <- as.integer(igraph::E(g)$n_obs)
+    g <- .ggnv_edge_settings(
+      g, method, cor.method, proc, transfrom.method, r.threshold,
+      p.threshold, edge_scope, seed, module.method, SpiecEasi.method, sparcc_R,
+      ncol(mats[[1L]]), candidate_pairs, tested_pairs, ids
+    )
+  }
   g
 }
 
@@ -169,7 +185,7 @@
 # Return one row per eligible pair. For two blocks the correlation backends
 # that support rectangular input need only compute the requested rectangle.
 .ggnv_matrix_pairs <- function(mats, source_id, scope, method, cor.method,
-                               SpiecEasi.method, sparcc_R, seed) {
+                               SpiecEasi.method, sparcc_R, seed, keep_stats = FALSE) {
   rectangular <- length(mats) == 2L && scope == "cross" && method %in% c("cor", "WGCNA")
   if (rectangular) {
     x <- t(mats[[1L]])
@@ -209,18 +225,29 @@
     p <- NULL
   }
 
+  # Use the backend's counts (a scalar for complete psych inputs).
+  # Compositional backends require complete aligned samples.
+  if (keep_stats) {
+    n <- switch(method, WGCNA = result$nObs, cor = result$n, Hmisc = result$n, nrow(x))
+  }
   if (rectangular) {
-    return(data.frame(i = rep(seq_len(ncol(x)), each = ncol(y)),
-                      j = ncol(x) + rep(seq_len(ncol(y)), times = ncol(x)),
-                      r = as.vector(t(r)), p = as.vector(t(p))))
+    pairs <- data.frame(i = rep(seq_len(ncol(x)), each = ncol(y)),
+                        j = ncol(x) + rep(seq_len(ncol(y)), times = ncol(x)),
+                        r = as.vector(t(r)), p = as.vector(t(p)))
+    if (keep_stats) pairs$n_obs <- as.integer(t(n))
+    return(pairs)
   }
   # Enumerate the upper triangle in row order to preserve legacy edge order.
   idx <- which(lower.tri(r), arr.ind = TRUE)[, 2:1, drop = FALSE]
   if (scope == "cross") {
     idx <- idx[source_id[idx[, 1L]] != source_id[idx[, 2L]], , drop = FALSE]
   }
-  data.frame(i = idx[, 1L], j = idx[, 2L], r = as.numeric(r[idx]),
-             p = if (is.null(p)) rep(NA_real_, nrow(idx)) else p[idx])
+  pairs <- data.frame(i = idx[, 1L], j = idx[, 2L], r = as.numeric(r[idx]),
+                      p = if (is.null(p)) rep(NA_real_, nrow(idx)) else p[idx])
+  if (keep_stats) {
+    pairs$n_obs <- if (length(n) == 1L) rep.int(as.integer(n), nrow(idx)) else as.integer(n[idx])
+  }
+  pairs
 }
 
 .ggnv_matrix_membership <- function(g, method) {

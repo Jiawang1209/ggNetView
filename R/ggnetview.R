@@ -50,6 +50,27 @@
 #' to [ggnetview_density()]. With automatic separation draw the network
 #' first, or choose a fixed `overlap_span_mm` for reproducible coordinates.
 #'
+#' @section Comparing networks at fixed positions:
+#' Draw a reference containing every node to be compared with
+#' `return_layout = TRUE`. Pass it to `layout_reference` for each target.
+#' A node present only in the reference leaves empty space. Isolated nodes
+#' in the target are still drawn. If no nodes remain, an empty panel keeps
+#' the same bounds. Missing coordinates, duplicate IDs and
+#' blank IDs are errors. All edges and node attributes come from the target.
+#'
+#' A full result shares the original panel bounds, including space for
+#' module labels. A coordinate table uses the range of its x and y columns.
+#' Use the same output dimensions for a side-by-side comparison. If the
+#' reference uses automatic separation, draw its plot first or create the
+#' reference with a numeric `overlap_span_mm`.
+#'
+#' A numeric `node_size` column present in both tables uses the reference
+#' limits. Values outside those limits use the nearest size with a warning.
+#' The same size mapping also inherits `node_size_range` unless overridden.
+#' Use a stable group annotation and named `node_fill_values` in every
+#' panel when group colours have a shared meaning. Independently inferred
+#' modules may have unrelated IDs even if their numbers are identical.
+#'
 #' @section Layout adjustments:
 #' For the edge-based layout use [ForceAtlas2][forceatlas2]. To adjust an
 #' existing layout, keep its name and enable the controls you need.
@@ -124,7 +145,12 @@
 #' @param graph_obj A `tbl_graph` from `build_graph_from_mat()` or any other
 #'   `build_graph_from_*()` builder. For a dendrogram, you can also create
 #'   a directed tree from a parent–child table with [tidygraph::as_tbl_graph()].
-#' @param layout Required layout name. Use `"forceatlas2"` for the
+#' @param layout_reference A [ggNetView()] result with `return_layout = TRUE`,
+#'   its `layout_data` or a data frame containing unique `name` IDs and
+#'   finite numeric `x` and `y` coordinates. Omit `layout` when using a
+#'   reference. Layout generation and module placement are skipped.
+#'   Apply position adjustments to the reference before reusing it.
+#' @param layout Layout name when no reference is supplied. Use `"forceatlas2"` for the
 #'   [ForceAtlas2][forceatlas2] simulation, `"gephi"` for concentric
 #'   rings or `"pack"` for a packed disc of equal-sized positions.
 #'   Use `"multipartite_linear"` for columns, `"circular_modules_centered"`
@@ -499,6 +525,11 @@
 #'           node_size_range = c(1, 5), prevent_overlap = TRUE,
 #'           overlap_padding = 0.1)
 #'
+#' # Compare networks at identical coordinates, matching vertices by name.
+#' ref <- ggNetView(g, layout = "pack", return_layout = TRUE)
+#' g2 <- build_graph_from_igraph(igraph::delete_edges(ig, 1:3))
+#' ggNetView(g2, layout_reference = ref, node_fill = "steelblue")
+#'
 #' # Use the same controls with a force-directed layout.
 #' p <- ggNetView(g, layout = "forceatlas2", iterations = 300, seed = 1115,
 #'                module_strength = 0.5, shrink = 0.9,
@@ -668,7 +699,8 @@ ggNetView <- function(graph_obj,
                       core_by = NULL,
                       node_label_size_range = c(2.5, 6),
                       node_label_family = "",
-                      node_label_check_overlap = FALSE
+                      node_label_check_overlap = FALSE,
+                      layout_reference = NULL
                       ){
 
   # ---- lifecycle: translate deprecated (< 0.2.0) argument names ----------
@@ -705,6 +737,23 @@ ggNetView <- function(graph_obj,
   if (!is.numeric(module_label_pad) || length(module_label_pad) != 1 ||
       is.na(module_label_pad) || module_label_pad < 0) {
     stop("`module_label_pad` must be a single non-negative numeric value.")
+  }
+
+  # A density overlay supplies its own target drawing. Read any reference
+  # settings before choosing the default size range for that drawing.
+  saved <- attr(graph_obj, "ggnv_saved_layout", exact = TRUE)
+  reference <- .ggnv_layout_reference(
+    layout_reference, layout, group_by, node_jitter, prevent_overlap,
+    module_strength, shrink, iterations, overlap_span_mm, scale_radius
+  )
+  if (!is.null(saved) && is.null(reference)) {
+    reference <- attr(saved, "ggnv_reference", exact = TRUE)
+  }
+  if (!is.null(reference)) {
+    layout <- reference$layout
+    if (missing(node_size_range) && identical(node_size, reference$size_field)) {
+      node_size_range <- reference$size_range
+    }
   }
 
   if (is.null(node_size_range)) node_size_range <- c(1, 10)
@@ -874,9 +923,7 @@ ggNetView <- function(graph_obj,
   # find layout functions from ggNetView package
   lay_func <- utils::getFromNamespace(func_name, "ggNetView")
 
-  # Density overlays can reuse an already positioned graph. The attribute
-  # is private to that call, and is never attached to the original graph.
-  saved <- attr(graph_obj, "ggnv_saved_layout", exact = TRUE)
+  if (!is.null(layout_reference)) saved <- .ggnv_place_reference(graph_obj, reference)
   if (!is.null(saved)) {
     ly1 <- saved$graph_ly_final[, c("x", "y")]
     saved$layout <- ly1
@@ -1023,10 +1070,16 @@ ggNetView <- function(graph_obj,
 
   if (isTRUE(group_by == "pie")) return(.special_plot())
 
-  # Normal layout
-
-
-  if (group_by != "pie") {
+  # Keep a filtered-out group visible in comparisons without training empty scales.
+  if (!is.null(reference) && !nrow(ly1_1$graph_ly_final)) {
+    auto_overlap <- rescale <- FALSE
+    before_display <- NULL
+    p1_1 <- ggplot2::ggplot() +
+      ggplot2::ggtitle("Node = 0\nEdge = 0\n") +
+      ggplot2::annotate("text", x = mean(reference$extent$x), y = mean(reference$extent$y),
+                        label = "No nodes retained", colour = "grey45") +
+      theme_ggnetview()
+  } else if (group_by != "pie") {
 
     # Fixed separation precedes scaling and hiding. Keep only the columns
     # needed to replay that step for a saved, device-dependent network.
@@ -1069,8 +1122,9 @@ ggNetView <- function(graph_obj,
     # it drops "Others" from rendered data while keeping the existing layout.
     if (!isFALSE(hide_others)) {
       d <- ly1_1$graph_ly_final
-      if (layout %in% .ggnv_position_layouts) {
-        keep <- .ggnv_visible_groups(d[[group_by]], "hide_others", group_by)
+      if (layout %in% .ggnv_position_layouts || !is.null(reference)) {
+        by <- if (layout %in% .ggnv_position_layouts) group_by else "Modularity"
+        keep <- .ggnv_visible_groups(d[[by]], "hide_others", by)
         ly1_1$graph_ly_final <- d[keep, , drop = FALSE]
       } else {
         ly1_1$graph_ly_final <- dplyr::filter(d, as.character(Modularity) %in% module_info)
@@ -1605,6 +1659,16 @@ ggNetView <- function(graph_obj,
         }
       } else {
         fill_classes <- .ggnv_class_order(fill_vals)
+        if (!is.null(reference) && is.null(node_fill_values)) {
+          # Keep category colours stable even when the first group is absent.
+          base_classes <- if (identical(node_fill, reference$fill_field)) {
+            reference$fill_classes
+          } else .ggnv_class_order(reference$points[[node_fill]])
+          fill_classes <- union(base_classes, fill_classes)
+          node_fill_values <- get_palette(fill_classes)
+          reference$fill_field <- node_fill
+          reference$fill_classes <- fill_classes
+        }
         fill_guide <- ggplot2::guide_legend(ncol = 1, order = 1)
         if (fill_aes == "fill") {
           fill_scale_points <- if (is.null(node_fill_values)) {
@@ -1679,6 +1743,14 @@ ggNetView <- function(graph_obj,
       size_scale_points <- ggplot2::scale_size(
         range = node_size_range, name = node_size,
         guide = ggplot2::guide_legend(ncol = 1, order = 3))
+      if (!is.null(reference)) {
+        limits <- .ggnv_reference_size(reference, node_size, node_df[[node_size]])
+        if (!is.null(limits)) {
+          size_scale_points$limits <- limits
+          size_scale_points$oob <- scales::squish
+        }
+        reference$size_limits <- limits
+      }
     }
 
     # -- legend key overrides --
@@ -1978,6 +2050,16 @@ ggNetView <- function(graph_obj,
 
   }
 
+  if (!is.null(reference)) {
+    # The full panel already includes ggplot's expansion. Bare tables supply
+    # unexpanded coordinate ranges. In either case a subset cannot zoom in.
+    bounds <- if (is.null(reference$panel)) reference$extent else reference$panel
+    p1_1$coordinates <- ggplot2::coord_fixed(
+      xlim = bounds$x, ylim = bounds$y, expand = is.null(reference$panel),
+      clip = p1_1$coordinates$clip
+    )
+  }
+
   capture <- if (auto_overlap && isTRUE(return_layout)) new.env(parent = emptyenv())
   if (auto_overlap) {
     p1_1 <- .ggnv_auto_overlap(
@@ -2005,6 +2087,13 @@ ggNetView <- function(graph_obj,
       overlap_padding = overlap_padding, node_size = node_size, node_size_range = node_size_range,
       node_stroke = node_stroke, module_strength = module_strength
     )
+    if (!is.null(reference)) {
+      # Do not retain the source graph or its per-node data in a new result.
+      reference$points <- NULL
+      reference$size_field <- node_size
+      reference$size_range <- node_size_range
+      attr(layout_data, "ggnv_reference") <- reference
+    }
     return(list(plot = p1_1, layout_data = layout_data))
   }
 

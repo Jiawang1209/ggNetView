@@ -131,7 +131,8 @@ ggNetView(
   core_by = NULL,
   node_label_size_range = c(2.5, 6),
   node_label_family = "",
-  node_label_check_overlap = FALSE
+  node_label_check_overlap = FALSE,
+  layout_reference = NULL
 )
 }
 \arguments{
@@ -139,7 +140,7 @@ ggNetView(
 \verb{build_graph_from_*()} builder. For a dendrogram, you can also create
 a directed tree from a parent–child table with \code{\link[tidygraph:as_tbl_graph]{tidygraph::as_tbl_graph()}}.}
 
-\item{layout}{Required layout name. Use \code{"forceatlas2"} for the
+\item{layout}{Layout name when no reference is supplied. Use \code{"forceatlas2"} for the
 \link[=forceatlas2]{ForceAtlas2} simulation, \code{"gephi"} for concentric
 rings or \code{"pack"} for a packed disc of equal-sized positions.
 Use \code{"multipartite_linear"} for columns, \code{"circular_modules_centered"}
@@ -562,6 +563,12 @@ such as a centrality score or a keyword frequency.}
 
 \item{node_label_check_overlap}{If \code{TRUE}, suppress overlapping text at draw
 time. Mapped labels are drawn largest first. Defaults to \code{FALSE}.}
+
+\item{layout_reference}{A \code{\link[=ggNetView]{ggNetView()}} result with \code{return_layout = TRUE},
+its \code{layout_data} or a data frame containing unique \code{name} IDs and
+finite numeric \code{x} and \code{y} coordinates. Omit \code{layout} when using a
+reference. Layout generation and module placement are skipped.
+Apply position adjustments to the reference before reusing it.}
 }
 \value{
 A ggplot object, or when \code{return_layout = TRUE}, a list with
@@ -618,6 +625,29 @@ modules. Jitter and overlap prevention can move the final nodes.
 For a matching density map, pass the result of \code{return_layout = TRUE}
 to \code{\link[=ggnetview_density]{ggnetview_density()}}. With automatic separation draw the network
 first, or choose a fixed \code{overlap_span_mm} for reproducible coordinates.
+}
+
+\section{Comparing networks at fixed positions}{
+
+Draw a reference containing every node to be compared with
+\code{return_layout = TRUE}. Pass it to \code{layout_reference} for each target.
+A node present only in the reference leaves empty space. Isolated nodes
+in the target are still drawn. If no nodes remain, an empty panel keeps
+the same bounds. Missing coordinates, duplicate IDs and
+blank IDs are errors. All edges and node attributes come from the target.
+
+A full result shares the original panel bounds, including space for
+module labels. A coordinate table uses the range of its x and y columns.
+Use the same output dimensions for a side-by-side comparison. If the
+reference uses automatic separation, draw its plot first or create the
+reference with a numeric \code{overlap_span_mm}.
+
+A numeric \code{node_size} column present in both tables uses the reference
+limits. Values outside those limits use the nearest size with a warning.
+The same size mapping also inherits \code{node_size_range} unless overridden.
+Use a stable group annotation and named \code{node_fill_values} in every
+panel when group colours have a shared meaning. Independently inferred
+modules may have unrelated IDs even if their numbers are identical.
 }
 
 \section{Layout adjustments}{
@@ -719,6 +749,11 @@ ggNetView(g, layout = "pack", layout_module = "adjacent", k_nn = 33,
           node_jitter = TRUE, node_jitter_sd = 0.02, seed = 1115,
           node_size_range = c(1, 5), prevent_overlap = TRUE,
           overlap_padding = 0.1)
+
+# Compare networks at identical coordinates, matching vertices by name.
+ref <- ggNetView(g, layout = "pack", return_layout = TRUE)
+g2 <- build_graph_from_igraph(igraph::delete_edges(ig, 1:3))
+ggNetView(g2, layout_reference = ref, node_fill = "steelblue")
 
 # Use the same controls with a force-directed layout.
 p <- ggNetView(g, layout = "forceatlas2", iterations = 300, seed = 1115,

@@ -31,6 +31,8 @@ navbar:
         - text: Workflows
         - text: Correlation-based Network Pipelines
           href: articles/correlation-networks.html
+        - text: Edge statistics, stability and group comparisons
+          href: articles/network-comparison.html
         - text: WGCNA Network Pipeline
           href: articles/wgcna-pipeline.html
         - text: Network Topology and Keystone Analysis
@@ -75,6 +77,8 @@ reference:
       - ggNetView
       - forceatlas2
       - ggnetview_density
+      - ggnetview_stability
+      - ggnetview_differential
       - ggNetView_multi
       - ggNetView_multi_link
       - gglink_heatmaps
@@ -90,6 +94,9 @@ reference:
       Compute topology metrics, extract subgraphs, and perform
       statistical tests.
     contents:
+      - get_network_sensitivity
+      - get_network_stability
+      - get_differential_network
       - get_network_topology
       - get_network_topology_parallel
       - get_sample_subgraph

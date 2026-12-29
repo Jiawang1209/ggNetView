@@ -39,6 +39,10 @@
 #' @param SpiecEasi.method Use \code{"mb"} (symmetrised regression coefficients)
 #'   or \code{"glasso"} (partial correlations) for SPIEC-EASI.
 #' @param sparcc_R Number of resampling replicates for SparCC p-values.
+#' @param keep_stats Set to \code{TRUE} to also keep the number of matched,
+#'   non-missing samples per pair (\code{n_obs}) and record the build
+#'   settings for \code{\link{get_info_from_graph}}. The two p-value
+#'   columns remain available by default.
 #' @param edge_scope Use \code{"cross"} for edges between different matrices
 #'   only (default), or \code{"all"} to include within-matrix pairs too.
 #'
@@ -93,13 +97,14 @@ build_graph_from_double_mat <- function(mat1,
                                         proc = "holm",
                                         SpiecEasi.method = "mb",
                                         sparcc_R = 20,
-                                        edge_scope = "cross") {
+                                        edge_scope = "cross",
+                                        keep_stats = FALSE) {
   .ggnv_matrix_graph(
     list(mat1 = mat1, mat2 = mat2), multi = FALSE, module.method = match.arg(module.method),
     node_annotation = node_annotation, directed = directed, top_modules = top_modules,
     seed = seed, transfrom.method = transfrom.method, r.threshold = r.threshold,
     p.threshold = p.threshold, method = method, cor.method = cor.method,
     proc = proc, SpiecEasi.method = SpiecEasi.method, sparcc_R = sparcc_R,
-    edge_scope = edge_scope
+    edge_scope = edge_scope, keep_stats = keep_stats
   )
 }

@@ -47,13 +47,14 @@ build_graph_from_multi_mat <- function(mat1,
                                        proc = "holm",
                                        SpiecEasi.method = "mb",
                                        sparcc_R = 20,
-                                       edge_scope = "cross") {
+                                       edge_scope = "cross",
+                                       keep_stats = FALSE) {
   .ggnv_matrix_graph(
     list(mat1 = mat1, mat2 = mat2, ...), multi = TRUE, module.method = match.arg(module.method),
     node_annotation = node_annotation, directed = directed, top_modules = top_modules,
     seed = seed, transfrom.method = transfrom.method, r.threshold = r.threshold,
     p.threshold = p.threshold, method = method, cor.method = cor.method,
     proc = proc, SpiecEasi.method = SpiecEasi.method, sparcc_R = sparcc_R,
-    edge_scope = edge_scope
+    edge_scope = edge_scope, keep_stats = keep_stats
   )
 }
