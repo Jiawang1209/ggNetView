@@ -25,6 +25,7 @@ Run `citation("ggNetView")` in R for the reference and BibTeX entry.
 | Explore environmental associations | [3. Pearson correlations](#example-3-species-and-environmental-variables) · [4. Filter links](#example-4-filtering-links-and-changing-colors) · [5. Module correlations and Mantel tests](#example-5-modules-and-the-environment) |
 | Compare and analyze networks | [6. Compare groups](#example-6-comparing-networks-across-groups) · [7. Network topology](#example-7-network-topology-and-robustness) · [8. Zi-Pi roles](#example-8-zi-pi-node-roles) · [9. RMT threshold](#example-9-selecting-a-correlation-threshold) |
 | Measure the impact of node removal | [10. Compare families across networks with ggplot2](#example-10-comparing-family-removal-across-networks) |
+| Check how stable the results are | [11. Resample the observations](#example-11-checking-edge-and-node-stability) · [12. Vary the cutoff](#example-12-testing-sensitivity-to-the-correlation-cutoff) |
 
 ## Installation
 
@@ -86,7 +87,7 @@ new_pkgs <- setdiff(
 if (length(new_pkgs)) install.packages(new_pkgs)  # Install missing packages
 ```
 
-The following packages support optional analyses, vignettes and tests. This README uses `ragg` to render the module heatmaps in Example 5 and the family comparison in Example 10.
+The following packages support optional analyses, vignettes and tests. This README uses `ragg` to render the plots in Examples 5 and 10–12.
 
 ``` r
 optional <- c(  # Packages for optional analyses, documentation and tests
@@ -1386,6 +1387,110 @@ Removing Nitrososphaeraceae produces the largest drop in WT and OE. In KO, remov
 
 To compare each loss with random removals of the same number of nodes, add `null_model = "random"` to the call above and inspect `SES` and `FDR` in `removal$topology`. These comparisons apply within each network. See `vignette("network-turnover", package = "ggNetView")` for degree matching and sample-level tests of group differences.
 
+## Example 11. Checking edge and node stability
+
+If we had collected fewer samples, which edges would we recover? Would the same nodes still have the most neighbors? Unlike the node removal in [Example 10](#example-10-comparing-family-removal-across-networks), this analysis rebuilds the network from subsets of the sample columns.
+
+Use the bundled `otu_NatureWater` table. Convert counts to relative abundances using each sample’s full total, then keep the same 100 most abundant features for every fit.
+
+``` r
+library(ggNetView)
+library(ggplot2)
+data("otu_NatureWater")
+
+counts <- as.matrix(otu_NatureWater)
+rel <- sweep(counts, 2, colSums(counts), "/")  # Normalize before selecting features
+water <- rel[order(rowMeans(rel), decreasing = TRUE)[1:100], , drop = FALSE]
+```
+
+Keep the absolute Spearman correlation cutoff at 0.35 and the BH-adjusted P value below 0.05. Each of the 100 draws takes 948 of the 1,186 samples without replacement. This example treats columns as independent. For repeated measurements, resample at the level of the independent experimental unit.
+
+``` r
+stable <- get_network_stability(
+  mat = water, method = "WGCNA", cor.method = "spearman",
+  r.threshold = 0.35, p.threshold = 0.05, proc = "BH",
+  bootstrap = 100, fraction = 0.8, replace = FALSE, seed = 1115
+)
+
+edges <- subset(stable$edge_info, selected)  # Edges in the full network
+c(full_network = nrow(edges),
+  recovered_at_least_90_pct = sum(edges$selection_frequency >= 0.90, na.rm = TRUE))
+#>              full_network recovered_at_least_90_pct
+#>                       309                       258
+```
+
+`ggnetview_stability()` returns a ggplot. Highlight the least frequently recovered edge from the full network and track the eight nodes with the highest full-sample degrees.
+
+``` r
+least <- edges[which.min(edges$selection_frequency), ]
+p_edges <- ggnetview_stability(stable, metric = "edges") +
+  geom_hline(yintercept = 0.90, linetype = "dotted", colour = "#45647C") +
+  geom_point(data = least, shape = 21, fill = "#CB5426", size = 3) +
+  geom_text(data = least, aes(label = sprintf("%s / %s   %.0f%%", from, to,
+                                            100 * selection_frequency)),
+            hjust = 1, nudge_x = -0.03, colour = "#A23D1B") +
+  labs(title = "Edge recurrence", x = "Full-sample Spearman correlation")
+
+p_ranks <- ggnetview_stability(stable, metric = "rank", top_n = 8) +
+  labs(title = "Degree ranks across subsamples") +
+  theme(legend.position = "bottom")
+
+patchwork::wrap_plots(p_edges, p_ranks, widths = c(1.15, 1))
+```
+
+<img src="man/figures/README-sample-stability-1.png" alt="ASV37 and ASV47 are connected in 45 percent of subsamples. The degree ranks of ASV17 and ASV19 vary less than those of ASV68 and ASV77." width="100%" style="display: block; margin: auto;" />
+
+- **Edges.** The left panel includes pairs selected in the full network or in at least one draw. Of the 309 full-network edges, 258 reach the dotted 90% line. The ASV37–ASV47 correlation is 0.351, just above the cutoff, and the edge appears in 45 of 100 draws. Selection frequency is `n_selected / n_valid`. The 90% line is a descriptive benchmark.
+- **Nodes.** Bars span the 2.5th to 97.5th percentiles of degree rank across draws in which each node is present. ASV17 has a median rank of 1. ASV68 and ASV77 tie in the full network but vary widely across draws.
+
+## Example 12. Testing sensitivity to the correlation cutoff
+
+Keep all samples and the same `water` matrix from [Example 11](#example-11-checking-edge-and-node-stability). Change only the absolute correlation cutoff. The scan estimates correlations once, applies the same BH adjustment across all 4,950 pairs and drops isolated nodes at each cutoff.
+
+``` r
+scan <- get_network_sensitivity(
+  mat = water, method = "WGCNA", cor.method = "spearman",
+  r.threshold = seq(0.25, 0.50, by = 0.05),
+  p.threshold = 0.05, proc = "BH", seed = 1115
+)
+scan$summary[, c("r.threshold", "nodes", "edges", "components", "highest_nodes")]
+#>   r.threshold nodes edges components highest_nodes
+#> 1        0.25   100   909          1         ASV17
+#> 2        0.30    96   545          1         ASV17
+#> 3        0.35    91   309          1         ASV17
+#> 4        0.40    80   165          1         ASV19
+#> 5        0.45    68    82          5         ASV19
+#> 6        0.50    43    39          8         ASV19
+```
+
+Plot the edge count beside the ranks of the two nodes that each reach first place. The numbers next to the points give each node’s degree. Tied nodes share a rank.
+
+``` r
+p_count <- ggplot(scan$summary, aes(r.threshold, edges)) +
+  geom_col(width = 0.032, fill = "#1667A3") +
+  scale_x_continuous(breaks = scan$summary$r.threshold) +
+  geom_text(aes(label = edges), vjust = -0.5, colour = "#213E4D") +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
+  labs(title = "Edges retained", x = "Absolute correlation threshold", y = "Edges") +
+  theme_classic(base_size = 12)
+
+p_hubs <- ggnetview_stability(scan, metric = "rank", top_n = 2) +
+  geom_text(aes(label = Degree, vjust = ifelse(rank == 1, -1, 2)),
+            colour = "#213E4D", show.legend = FALSE) +
+  scale_x_continuous(breaks = scan$summary$r.threshold) +
+  coord_cartesian(ylim = c(0.8, 2.2)) +
+  labs(title = "Degree rank and neighbor count") +
+  theme(legend.position = "bottom")
+
+patchwork::wrap_plots(p_count, p_hubs)
+```
+
+<img src="man/figures/README-cutoff-sensitivity-1.png" alt="Stricter correlation cutoffs reduce the edge count from 909 to 39. ASV19 overtakes ASV17 between cutoffs of 0.35 and 0.40." width="100%" style="display: block; margin: auto;" />
+
+Raising the cutoff from 0.35 to 0.40 leaves 165 of 309 edges. ASV17 loses nine neighbors (19 to 10), while ASV19 loses six (17 to 11). ASV19 moves into first place even though its degree falls. A node can rank consistently across subsamples at one cutoff and still change rank when the cutoff changes.
+
+See `vignette("network-comparison", package = "ggNetView")` for edge statistics and comparisons between groups.
+
 ## Session information
 
 <details>
@@ -1447,14 +1552,14 @@ sessionInfo()  # Record the R session and package versions
 #>  [79] glue_1.8.1             Hmisc_5.2-6            tools_4.6.1
 #>  [82] data.table_1.18.4      fastcluster_1.3.0      graphlayouts_1.2.4
 #>  [85] tidygraph_1.3.1        grid_4.6.1             impute_1.86.0
-#>  [88] tidyr_1.3.2            colorspace_2.1-3       nlme_3.1-169
-#>  [91] ggforce_0.5.0          htmlTable_2.5.0        Formula_1.2-5
-#>  [94] cli_3.6.6              spatstat.sparse_3.2-0  textshaping_1.0.5
-#>  [97] mascarade_0.4.4        viridisLite_0.4.3      dplyr_1.2.1
-#> [100] gtable_0.3.6           dynamicTreeCut_1.63-1  digest_0.6.39
-#> [103] ggrepel_0.9.8          htmlwidgets_1.6.4      farver_2.1.2
-#> [106] memoise_2.0.1          htmltools_0.5.9        lifecycle_1.0.5
-#> [109] MASS_7.3-65
+#>  [88] tidyr_1.3.2            colorspace_2.1-3       patchwork_1.3.2
+#>  [91] nlme_3.1-169           ggforce_0.5.0          htmlTable_2.5.0
+#>  [94] Formula_1.2-5          cli_3.6.6              spatstat.sparse_3.2-0
+#>  [97] textshaping_1.0.5      mascarade_0.4.4        viridisLite_0.4.3
+#> [100] dplyr_1.2.1            gtable_0.3.6           dynamicTreeCut_1.63-1
+#> [103] digest_0.6.39          ggrepel_0.9.8          htmlwidgets_1.6.4
+#> [106] farver_2.1.2           memoise_2.0.1          htmltools_0.5.9
+#> [109] lifecycle_1.0.5        MASS_7.3-65
 ```
 
 </details>
