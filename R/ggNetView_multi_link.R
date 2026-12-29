@@ -535,15 +535,6 @@ ggNetView_multi_link <- function(mat = NULL,
   sig_by <- match.arg(sig_by)
 
 
-  color_v <- c('#1f78b4', '#e7298a', '#41ab5d', '#807dba',
-               '#fb9a99', '#4eb3d3', '#bc80bd', '#e31a1c',
-               '#a6cee3', '#b2df8a', '#33a02c', '#fdbf6f',
-               '#ff7f00', '#cab2d6', '#6a3d9a', '#ffff99',
-               '#8dd3c7', '#ffffb3', '#bebada', '#fb8072',
-               '#80b1d3', '#fdb462', '#b3de69', '#fccde5',
-               '#d9d9d9', '#bc80bd', '#ccebc5', '#ffed6f'
-               )
-
   if (!is.character(edge_color) || length(edge_color) != 1 || is.na(edge_color) ||
       trimws(edge_color) == "") {
     stop("`edge_color` must be a single colour or a single edge column name.")
@@ -837,145 +828,18 @@ ggNetView_multi_link <- function(mat = NULL,
       tidygraph::as_tibble()
     module_ref[[g]] <- full_node_tbl
 
-    # drop_others acts on the source graph_obj BEFORE layout:
-    # it removes "Others" nodes first, then downstream layout/plot are rebuilt.
-    if (isTRUE(drop_others) && layout %in% .ggnv_position_layouts) {
-      graph <- .ggnv_drop_groups(graph, group_by)
-    } else if (isTRUE(drop_others)) {
-      node_tbl <- graph %>%
-        tidygraph::activate(nodes) %>%
-        tidygraph::as_tibble()
-
-      module_candidates <- c("Modularity", "modularity3", "modularity2")
-      module_col <- module_candidates[module_candidates %in% colnames(node_tbl)]
-      module_col <- if (length(module_col) > 0) module_col[[1]] else NULL
-
-      if (!is.null(module_col)) {
-        if ("name" %in% colnames(node_tbl)) {
-          keep_names <- node_tbl %>%
-            dplyr::filter(as.character(.data[[module_col]]) != "Others") %>%
-            dplyr::pull(name)
-
-          graph <- graph %>%
-            tidygraph::activate(nodes) %>%
-            tidygraph::filter(name %in% keep_names)
-        } else {
-          graph <- graph %>%
-            tidygraph::activate(nodes) %>%
-            tidygraph::filter(as.character(.data[[module_col]]) != "Others")
-        }
-      } else {
-        warning("`drop_others = TRUE` but no module column found in `graph_obj` nodes.")
-      }
-    }
-
-
-    # find layout function
-    func_name <- paste0("create_layout_", layout)
-
-    # find layout functions from ggNetView package
-    lay_func <- utils::getFromNamespace(func_name, "ggNetView")
-
-    # get ly1 (auto-pass only arguments supported by the chosen layout function)
-    # Only disc layouts that declare inner_shrink receive it.
-    lay_args <- list(
-      graph_obj = graph,
-      node_add = node_add,
-      r = r,
-      inner_shrink = inner_shrink,
-      scale = scale_groups,
-      anchor_dist = layout_anchor_dist_use,
-      orientation = orientation,
-      angle = angle,
-      nrow = nrow,
-      ncol = ncol
-    )
-    lay_args <- lay_args[names(lay_args) %in% names(formals(lay_func))]
-    if (is.null(reference)) ly1 <- do.call(lay_func, c(lay_args, layout_extra))
-
-    # get ly1_1
+    if (isTRUE(drop_others)) graph <- .ggnv_drop_others(graph, layout, group_by)
 
     if (!is.null(reference)) {
       ly1_1 <- .ggnv_place_reference(graph, reference)
-    } else if (keep_coordinates) {
-      ly1_1 <- module_layout_passthrough(graph, ly1)
-    } else if (layout_module == "random") {
-      ly1_1 <- module_layout(graph,
-                             layout = ly1,
-                             center = center,
-                             idx = idx,
-                             shrink = arrange_shrink,
-                             arrange_jitter,
-                             node_jitter_sd# ,
-                             # seed = seed
+    } else {
+      positions <- .ggnv_layout_positions(
+        graph, layout, layout_extra, node_add, r, scale_groups, layout_anchor_dist_use,
+        orientation, angle, inner_shrink, nrow, ncol
       )
-    }
-
-    if (!keep_coordinates && layout_module == "adjacent") {
-      k_nn_try <- k_nn
-      k_nn_cap <- max(1, nrow(ly1) - 1)
-      ly1_1 <- NULL
-      while (is.null(ly1_1)) {
-        ly_try <- tryCatch(
-          module_layout3(graph,
-                         layout = ly1,
-                         center = center,
-                         k_nn = k_nn_try,
-                         push_others_delta = push_others_delta,
-                         shrink = arrange_shrink,
-                         jitter = arrange_jitter,
-                         jitter_sd = node_jitter_sd
-                         # seed = seed
-          ),
-          error = function(e) e
-        )
-
-        if (!inherits(ly_try, "error")) {
-          ly1_1 <- ly_try
-          break
-        }
-
-        err_msg <- conditionMessage(ly_try)
-        is_slot_error <- grepl("consecutive slots", err_msg, ignore.case = TRUE)
-        if (!is_slot_error || k_nn_try >= k_nn_cap) {
-          stop(ly_try)
-        }
-
-        next_k <- min(k_nn_cap, max(k_nn_try + 20, ceiling(k_nn_try * 1.25)))
-        if (next_k <= k_nn_try) {
-          stop(ly_try)
-        }
-        warning(sprintf(
-          "`layout_module = 'adjacent'` failed at k_nn = %d; retrying with k_nn = %d.",
-          k_nn_try, next_k
-        ))
-        k_nn_try <- next_k
-      }
-    }
-
-    if (!keep_coordinates && layout_module == "order" && func_name != "create_layout_multirings") {
-      ly1_1 <- module_layout4(graph,
-                              layout = ly1,
-                              center = center,
-                              k_nn = k_nn,
-                              push_others_delta = push_others_delta,
-                              shrink = arrange_shrink,
-                              arrange_jitter,
-                              node_jitter_sd
-                              # seed = seed
-      )
-    }
-
-    if (!keep_coordinates && layout_module == "order" && func_name == "create_layout_multirings") {
-      ly1_1 <- module_layout5(graph,
-                              layout = ly1,
-                              center = center,
-                              k_nn = k_nn,
-                              push_others_delta = push_others_delta,
-                              shrink = arrange_shrink,
-                              arrange_jitter,
-                              node_jitter_sd
-                              # seed = seed
+      ly1_1 <- .ggnv_assign_modules(
+        graph, positions, layout, layout_module, keep_coordinates, center, idx,
+        k_nn, push_others_delta, arrange_shrink, arrange_jitter, node_jitter_sd
       )
     }
 
@@ -1036,113 +900,13 @@ ggNetView_multi_link <- function(mat = NULL,
     }
   }
 
-  graph_list_length <- length(graph_list)
+  # Compare the full membership tables before selecting the visible pairs.
+  compare_matrix <- .ggnv_link_pairs(names(graph_list), comparisons, comparisons_groups)
+  Module_information <- .ggnv_link_tests(module_ref, compare_matrix, link_level, sig_by)
+  Module_information_plot <- Module_information %>%
+    dplyr::filter(.data$modA != "Others", .data$modB != "Others")
 
-  if (!isTRUE(comparisons)) {
-    compare_matrix <- matrix(character(0), nrow = 2, ncol = 0)
-  } else if (graph_list_length >= 2) {
-    compare_matrix <- utils::combn(names(graph_list), 2)
-    if (!is.null(comparisons_groups)) {
-      if (!is.list(comparisons_groups)) {
-        stop("`comparisons_groups` must be a list, e.g. list(c('WT', 'OE'), c('WT', 'KO')).")
-      }
-      valid_groups <- names(graph_list)
-      comp_cols <- list()
-      seen_pairs <- character(0)
-      for (comp in comparisons_groups) {
-        if (!is.character(comp) || length(comp) != 2) {
-          stop("Each element of `comparisons_groups` must be a character vector of length 2 (e.g. c('WT', 'OE')).")
-        }
-        if (!all(comp %in% valid_groups)) {
-          warning(sprintf("Skipping comparison c('%s', '%s'): group(s) not in data.", comp[1], comp[2]))
-          next
-        }
-        pair_key <- paste(sort(comp), collapse = "_")
-        if (pair_key %in% seen_pairs) {
-          warning(sprintf("Skipping duplicate comparison c('%s', '%s').", comp[1], comp[2]))
-          next
-        }
-        seen_pairs <- c(seen_pairs, pair_key)
-        comp_cols[[length(comp_cols) + 1]] <- matrix(comp, nrow = 2)
-      }
-      if (length(comp_cols) > 0) {
-        compare_matrix <- do.call(cbind, comp_cols)
-      } else {
-        compare_matrix <- matrix(character(0), nrow = 2, ncol = 0)
-      }
-    }
-  } else {
-    compare_matrix <- matrix(character(0), nrow = 2, ncol = 0)
-  }
-
-  if (link_level %in% c("module", "nodeinmodule", "module&node", "module&node2") && ncol(compare_matrix) > 0) {
-    compare_out_list <- list()
-    for (i in seq_len(ncol(compare_matrix))) {
-      # always compare on the full network (see `module_ref` above)
-      tmp <- compare_modules_by_overlap(module_ref[[compare_matrix[1, i]]] %>%
-                                          dplyr::select(name, Modularity) %>%
-                                          dplyr::mutate(Group = compare_matrix[1, i]),
-                                        module_ref[[compare_matrix[2, i]]] %>%
-                                          dplyr::select(name, Modularity) %>%
-                                          dplyr::mutate(Group = compare_matrix[2, i])) %>%
-        dplyr::mutate(Group = stringr::str_c(compare_matrix[1, i],
-                                             "to",
-                                             compare_matrix[2, i],
-                                             sep = "_"),
-                      # set GroupA/GroupB directly from the comparison pair
-                      # instead of splitting `Group` back apart on "_" -- group
-                      # names supplied via `graph_obj_list` may themselves
-                      # contain underscores, which made tidyr::separate() mis-parse
-                      # them into the wrong GroupA/GroupB.
-                      GroupA = compare_matrix[1, i],
-                      GroupB = compare_matrix[2, i])
-
-      compare_out_list[[stringr::str_c(compare_matrix[1, i],
-                                       "to",
-                                       compare_matrix[2, i],
-                                       sep = "_")]] <- tmp
-    }
-
-    # significance filter: `sig_by = "pvalue"` (default, unchanged behaviour) uses
-    # the raw p-value; `sig_by = "FDR"` uses the BH-adjusted column from
-    # compare_modules_info(), which is the statistically appropriate choice when
-    # many module pairs are tested.
-    Module_information <- do.call(rbind, compare_out_list) %>%
-      dplyr::filter(.data[[sig_by]] < 0.05)
-  } else {
-    Module_information <- tibble::tibble(
-      modA = character(),
-      modB = character(),
-      overlap = integer(),
-      sizeA = integer(),
-      sizeB = integer(),
-      overlap_coef = numeric(),
-      pvalue = numeric(),
-      FDR = numeric(),
-      Group = character(),
-      GroupA = character(),
-      GroupB = character()
-    )
-  }
-
-  Module_information_plot <- if (link_level %in% c("module", "nodeinmodule", "module&node", "module&node2")) {
-    # "Others" is a display bucket (everything below `top_modules`), not a real
-    # community, so it never takes part in cross-group module links -- regardless
-    # of `drop_others`. Dropping a pair needs BOTH sides to be real modules.
-    Module_information %>%
-      dplyr::filter(modA != "Others", modB != "Others")
-  } else {
-    Module_information
-  }
-
-  # if (isTRUE(scale_groups)) {
-  #   anchor_dist = 1
-  # }else{
-  #   anchor_dist = anchor_dist * 30
-  # }
-
-
-  n_grp <- graph_list_length
+  n_grp <- length(graph_list)
   if (group_layout == "circle") {
     angles <- pi/2 - 2 * pi * (0:(n_grp - 1)) / n_grp
     anchors <- lapply(angles, function(a) {
@@ -1345,10 +1109,6 @@ ggNetView_multi_link <- function(mat = NULL,
 
 
 
-  # plot data
-
-  # raw data to plot data
-
   p <- ggplot()
 
   add_inner_link_geom <- function(edge_data, mapping_obj, color_fixed = NULL) {
@@ -1410,393 +1170,21 @@ ggNetView_multi_link <- function(mat = NULL,
     return(layers)
   }
 
-  # link_info, cross_channel_lookup, add_link_layer (needed for node links before nodes)
-  link_info <- tibble::tibble(
-    link_level = character(),
-    group_a = character(),
-    group_b = character(),
-    source = character(),
-    target = character(),
-    x = numeric(),
-    y = numeric(),
-    xend = numeric(),
-    yend = numeric()
+  # Node links belong behind each network and module links in front.
+  # Both layers and link_info use the same endpoints and pair ordering.
+  batches <- .ggnv_link_batches(graph_info, compare_matrix, Module_information_plot, link_level)
+  routing <- list(
+    curved = link_curve, mode = link_curve_mode, curvature = link_curvature,
+    auto_overlap = auto_overlap,
+    circles = if (link_curve && identical(link_curve_mode, "cross") &&
+                  (length(batches$node) || length(batches$module))) {
+      .ggnv_link_circles(graph_info)
+    }
   )
-
-  cross_channel_lookup <- list()
-  circle_centers_x <- circle_centers_y <- circle_radius <- NULL
-  circle_pad <- 0
-  module_circle_tbl <- NULL
-  module_circle_pad <- 0
-  if (identical(link_curve_mode, "cross")) {
-    gnames <- names(graph_info)
-    ngrp <- length(gnames)
-    cx <- vapply(gnames, function(g) mean(graph_info[[g]]$ggplot_node_df$x), numeric(1))
-    cy <- vapply(gnames, function(g) mean(graph_info[[g]]$ggplot_node_df$y), numeric(1))
-    names(cx) <- gnames
-    names(cy) <- gnames
-    circle_centers_x <- cx
-    circle_centers_y <- cy
-    circle_radius <- vapply(
-      gnames,
-      function(g) {
-        node_df <- graph_info[[g]]$ggplot_node_df
-        d <- sqrt((node_df$x - cx[g])^2 + (node_df$y - cy[g])^2)
-        module_outline_q <- as.numeric(stats::quantile(d, probs = 0.98, na.rm = TRUE))
-        r_max <- max(d, na.rm = TRUE)
-        max(max(module_outline_q, r_max * 0.98), 1e-6)
-      },
-      numeric(1)
-    )
-    circle_pad <- max(stats::median(circle_radius, na.rm = TRUE) * 0.06, 1e-6)
-    module_rows <- list()
-    rid <- 1L
-    for (g in gnames) {
-      node_df <- graph_info[[g]]$ggplot_node_df
-      if (!"Modularity" %in% colnames(node_df)) next
-      mods <- unique(as.character(node_df$Modularity))
-      mods <- mods[!is.na(mods)]
-      for (m in mods) {
-        md <- node_df[as.character(node_df$Modularity) == m, , drop = FALSE]
-        if (nrow(md) == 0) next
-        mcx <- mean(md$x)
-        mcy <- mean(md$y)
-        mr <- max(sqrt((md$x - mcx)^2 + (md$y - mcy)^2))
-        if (!is.finite(mr) || mr <= 0) next
-        module_rows[[rid]] <- data.frame(
-          group = g,
-          module = m,
-          key = paste0(g, "|", m),
-          cx = mcx,
-          cy = mcy,
-          r = mr,
-          stringsAsFactors = FALSE
-        )
-        rid <- rid + 1L
-      }
-    }
-    if (length(module_rows) > 0) {
-      module_circle_tbl <- dplyr::bind_rows(module_rows)
-      module_circle_pad <- max(stats::median(module_circle_tbl$r, na.rm = TRUE) * 0.10, 1e-6)
-    }
-    if (ngrp >= 2L) {
-      if (ngrp == 3L) {
-        top_ix <- which.max(cy)
-        bottom_ix <- setdiff(seq_len(3L), top_ix)
-        left_ix <- bottom_ix[which.min(cx[bottom_ix])]
-        right_ix <- setdiff(bottom_ix, left_ix)
-        top_g <- gnames[top_ix]
-        left_g <- gnames[left_ix]
-        right_g <- gnames[right_ix]
-        outward_tl <- (cx[top_g] + cx[left_g])/2 * (cy[top_g] - cy[left_g]) + (cy[top_g] + cy[left_g])/2 * (cx[left_g] - cx[top_g])
-        cross_channel_lookup[[paste(sort(c(top_g, left_g)), collapse = "|")]] <- as.integer(if (outward_tl != 0) -sign(outward_tl) else -1L)
-        outward_tr <- (cx[top_g] + cx[right_g])/2 * (cy[top_g] - cy[right_g]) + (cy[top_g] + cy[right_g])/2 * (cx[right_g] - cx[top_g])
-        cross_channel_lookup[[paste(sort(c(top_g, right_g)), collapse = "|")]] <- as.integer(if (outward_tr != 0) -sign(outward_tr) else 1L)
-        outward_lr <- (cx[left_g] + cx[right_g])/2 * (cy[left_g] - cy[right_g]) + (cy[left_g] + cy[right_g])/2 * (cx[right_g] - cx[left_g])
-        cross_channel_lookup[[paste(sort(c(left_g, right_g)), collapse = "|")]] <- as.integer(if (outward_lr != 0) -sign(outward_lr) else 1L)
-      } else {
-        cx_cent <- mean(cx)
-        cy_cent <- mean(cy)
-        for (i in seq_len(ngrp - 1L)) {
-          for (j in (i + 1L):ngrp) {
-            gA <- gnames[i]
-            gB <- gnames[j]
-            dx <- cx[gB] - cx[gA]
-            dy <- cy[gB] - cy[gA]
-            mx <- (cx[gA] + cx[gB]) / 2
-            my <- (cy[gA] + cy[gB]) / 2
-            s <- as.integer(sign((cx_cent - mx) * dy - (cy_cent - my) * dx))
-            key_ij <- paste(sort(c(gA, gB)), collapse = "|")
-            cross_channel_lookup[[key_ij]] <- if (is.finite(s) && s != 0L) s else 1L
-          }
-        }
-      }
-    }
-  }
-
-
-  resolve_link_color <- function(color_vec, default_palette, pair_key, pair_idx) {
-    if (is.null(color_vec) || length(color_vec) == 0L) {
-      return(default_palette[((pair_idx - 1L) %% length(default_palette)) + 1L])
-    }
-    if (length(color_vec) == 1L) return(color_vec[1L])
-    if (!is.null(names(color_vec)) && pair_key %in% names(color_vec)) return(color_vec[pair_key])
-    return(color_vec[((pair_idx - 1L) %% length(color_vec)) + 1L])
-  }
-
-  resolve_link_style <- function(val, pair_key, pair_idx) {
-    if (is.null(val) || length(val) == 0L) return(NULL)
-    if (length(val) == 1L) return(val[1L])
-    if (!is.null(names(val)) && pair_key %in% names(val)) return(val[pair_key])
-    return(val[((pair_idx - 1L) %% length(val)) + 1L])
-  }
-
-  # add_link_layer: complex version with group + module circle avoidance for node links.
-  # Uses cross_channel_lookup, circle_centers, circle_radius, module_circle_tbl from above.
-  add_link_layer <- (function() {
-    add_link_layer_impl <- function(p_obj, df_link, col_link, link_type = c("node", "module"), cross_channel_sign = NULL, link_lt = NULL, link_al = NULL, link_lw = NULL) {
-      link_type <- match.arg(link_type)
-      link_lt <- if (!is.null(link_lt)) link_lt else (if (link_type == "module") link_linetype_module else link_linetype_node)
-      link_al <- if (!is.null(link_al)) link_al else (if (link_type == "module") link_alpha_module else link_alpha_node)
-      link_lw <- if (!is.null(link_lw)) link_lw else (if (link_type == "module") link_width_module else link_width_node)
-      if (nrow(df_link) == 0) return(p_obj)
-      if (auto_overlap) df_link$.link_type <- link_type
-      if (isTRUE(link_curve)) {
-        df_draw <- df_link
-        dx <- df_draw$xend - df_draw$x
-        dy <- df_draw$yend - df_draw$y
-        mx <- (df_draw$x + df_draw$xend) / 2
-        my <- (df_draw$y + df_draw$yend) / 2
-        dist_link <- sqrt(dx^2 + dy^2)
-
-        base_abs_curv <- abs(link_curvature)
-        curv_abs <- rep(base_abs_curv, nrow(df_draw))
-        curv_sign <- rep(1L, nrow(df_draw))
-        if (identical(link_curve_mode, "cross")) {
-          preferred_sign <- if (!is.null(cross_channel_sign) && length(cross_channel_sign) == 1 && is.finite(cross_channel_sign)) {
-            as.integer(ifelse(cross_channel_sign >= 0, 1L, -1L))
-          } else {
-            NA_integer_
-          }
-          curv_sign <- rep(ifelse(is.na(preferred_sign), 1L, preferred_sign), nrow(df_draw))
-          curv_abs <- rep(max(base_abs_curv, .Machine$double.eps), nrow(df_draw))
-          if (!is.null(circle_radius) && length(circle_radius) > 0) {
-            t_seq <- seq(0.05, 0.95, length.out = 81)
-            endpoint_allow <- 0.26
-            ctrl_scale <- 0.42
-            candidate_abs <- max(base_abs_curv, 0.02) * c(0.10, 0.14, 0.20, 0.27, 0.36, 0.48, 0.64, 0.84, 1.1, 1.45, 1.9, 2.5, 3.1, 4.0, 5.2, 6.6)
-            path_inside_count <- function(i, k_signed) {
-              x0 <- df_draw$x[i]
-              y0 <- df_draw$y[i]
-              x1 <- df_draw$xend[i]
-              y1 <- df_draw$yend[i]
-              dd <- sqrt((x1 - x0)^2 + (y1 - y0)^2)
-              if (!is.finite(dd) || dd <= .Machine$double.eps) return(0L)
-              midx <- (x0 + x1) / 2
-              midy <- (y0 + y1) / 2
-              ux <- -(y1 - y0) / dd
-              uy <- (x1 - x0) / dd
-              cx_ctrl <- midx + ux * (k_signed * dd * ctrl_scale)
-              cy_ctrl <- midy + uy * (k_signed * dd * ctrl_scale)
-              bx <- (1 - t_seq)^2 * x0 + 2 * (1 - t_seq) * t_seq * cx_ctrl + t_seq^2 * x1
-              by <- (1 - t_seq)^2 * y0 + 2 * (1 - t_seq) * t_seq * cy_ctrl + t_seq^2 * y1
-              gsrc <- gtgt <- NA_character_
-              if (!is.null(df_draw$group_a) && !is.null(df_draw$group_b)) {
-                gsrc <- as.character(df_draw$group_a[i])
-                gtgt <- as.character(df_draw$group_b[i])
-              }
-              inside_any <- rep(FALSE, length(t_seq))
-              for (g in names(circle_radius)) {
-                rr <- (circle_radius[[g]] + circle_pad)^2
-                dist2 <- (bx - circle_centers_x[[g]])^2 + (by - circle_centers_y[[g]])^2
-                inside <- dist2 < rr
-                if (!is.na(gsrc) && identical(g, gsrc)) inside <- inside & (t_seq > endpoint_allow)
-                if (!is.na(gtgt) && identical(g, gtgt)) inside <- inside & (t_seq < (1 - endpoint_allow))
-                inside_any <- inside_any | inside
-              }
-              sum(inside_any)
-            }
-            for (ii in seq_len(nrow(df_draw))) {
-              found <- FALSE
-              best_hit <- Inf
-              best_sign <- ifelse(is.na(preferred_sign), 1L, preferred_sign)
-              best_abs <- max(base_abs_curv, .Machine$double.eps)
-              for (cand_abs in candidate_abs) {
-                sign_trials <- if (cand_abs <= .Machine$double.eps) c(ifelse(is.na(preferred_sign), 1L, preferred_sign)) else
-                  if (is.na(preferred_sign)) c(-1L, 1L) else c(preferred_sign, -preferred_sign)
-                for (sgn_i in sign_trials) {
-                  hit_n <- path_inside_count(ii, sgn_i * cand_abs)
-                  if (hit_n < best_hit) { best_hit <- hit_n; best_sign <- sgn_i; best_abs <- cand_abs }
-                  if (hit_n == 0L) {
-                    curv_sign[ii] <- sgn_i
-                    curv_abs[ii] <- max(cand_abs, .Machine$double.eps)
-                    found <- TRUE
-                    break
-                  }
-                }
-                if (found) break
-              }
-              if (!found) { curv_sign[ii] <- best_sign; curv_abs[ii] <- max(best_abs, .Machine$double.eps) }
-            }
-          }
-        } else if (identical(link_curve_mode, "inward")) {
-          outward_score <- mx * (-dy) + my * dx
-          curv_sign <- ifelse(outward_score >= 0, 1, -1)
-        } else {
-          outward_score <- mx * (-dy) + my * dx
-          curv_sign <- ifelse(outward_score >= 0, -1, 1)
-        }
-
-        if (identical(link_curve_mode, "cross") && !is.null(circle_radius) && length(circle_radius) > 0) {
-          ctrl_scale <- 0.42
-          lerp2 <- function(p, q, t) p + (q - p) * t
-          split_quad <- function(P0, P1, P2, t) {
-            P01 <- lerp2(P0, P1, t); P12 <- lerp2(P1, P2, t); P0112 <- lerp2(P01, P12, t)
-            list(left = list(P0, P01, P0112), right = list(P0112, P12, P2))
-          }
-          bezier_ctrl <- vector("list", nrow(df_draw))
-          for (ii in seq_len(nrow(df_draw))) {
-            x0 <- df_draw$x[ii]; y0 <- df_draw$y[ii]; x1 <- df_draw$xend[ii]; y1 <- df_draw$yend[ii]
-            dd <- sqrt((x1 - x0)^2 + (y1 - y0)^2)
-            if (!is.finite(dd) || dd <= .Machine$double.eps) next
-            midx <- (x0 + x1) / 2; midy <- (y0 + y1) / 2
-            ux <- -(y1 - y0) / dd; uy <- (x1 - x0) / dd
-            k_signed <- curv_sign[ii] * curv_abs[ii]
-            P0 <- c(x0, y0); P1 <- c(midx + ux * (k_signed * dd * ctrl_scale), midy + uy * (k_signed * dd * ctrl_scale)); P2 <- c(x1, y1)
-            sp1 <- split_quad(P0, P1, P2, 0); R0 <- sp1$right[[1]]; R1 <- sp1$right[[2]]; R2 <- sp1$right[[3]]
-            sp2 <- split_quad(R0, R1, R2, 1); S0 <- sp2$left[[1]]; S1 <- sp2$left[[2]]; S2 <- sp2$left[[3]]
-            bezier_ctrl[[ii]] <- data.frame(x = c(S0[1], S1[1], S2[1]), y = c(S0[2], S1[2], S2[2]), .curve_id = ii, .pt = 1:3)
-          }
-          bezier_df <- dplyr::bind_rows(bezier_ctrl)
-          if (nrow(bezier_df) == 0) return(p_obj)
-          bezier_df <- bezier_df[order(bezier_df$.curve_id, bezier_df$.pt), , drop = FALSE]
-          if (auto_overlap) {
-            attr(bezier_df, "ggnv_links") <- df_draw[unique(bezier_df$.curve_id), ]
-          }
-          return(p_obj + ggforce::geom_bezier2(data = bezier_df, mapping = ggplot2::aes(x = x, y = y, group = .curve_id),
-            linetype = link_lt, linewidth = link_lw, alpha = link_al, color = col_link, lineend = "round"))
-        }
-
-        df_draw$.curv_abs <- curv_abs
-        df_pos <- df_draw[curv_sign > 0, , drop = FALSE]
-        df_neg <- df_draw[curv_sign <= 0, , drop = FALSE]
-        dist_pos <- dist_link[curv_sign > 0]
-        dist_neg <- dist_link[curv_sign <= 0]
-        add_curve_side <- function(p_side, df_side, dist_side, sign_side) {
-          if (nrow(df_side) == 0) return(p_side)
-          curv_med <- sign_side * stats::median(df_side$.curv_abs, na.rm = TRUE)
-          p_side + ggplot2::geom_curve(data = df_side, mapping = ggplot2::aes(x = x, xend = xend, y = y, yend = yend),
-            curvature = curv_med, linetype = link_lt, linewidth = link_lw, alpha = link_al, color = col_link)
-        }
-        p_new <- add_curve_side(p_obj, df_pos, dist_pos, 1)
-        p_new <- add_curve_side(p_new, df_neg, dist_neg, -1)
-        p_new
-      } else {
-        p_obj + ggplot2::geom_segment(data = df_link, mapping = ggplot2::aes(x = x, y = y, xend = xend, yend = yend),
-          linetype = link_lt, linewidth = link_lw, alpha = link_al, color = col_link)
-      }
-    }
-    add_link_layer_impl
-  })()
-
-  # Node-level links (node, nodeinmodule): draw BEFORE nodes and module visualization
-  if (isTRUE(comparisons)) {
-    if ((link_level == "node" || link_level == "module&node" || link_level == "module&node2") && ncol(compare_matrix) > 0) {
-      tmpi <- 1
-      for (i in seq_len(ncol(compare_matrix))) {
-        gA <- compare_matrix[1, i]
-        gB <- compare_matrix[2, i]
-
-        node_links <- graph_info[[gA]]$ggplot_node_df %>%
-          dplyr::select(name, x, y) %>%
-          dplyr::inner_join(
-            graph_info[[gB]]$ggplot_node_df %>%
-              dplyr::select(name, x, y),
-            by = "name",
-            suffix = c("_A", "_B")
-          ) %>%
-          dplyr::transmute(
-            x = x_A,
-            y = y_A,
-            xend = x_B,
-            yend = y_B,
-            .source = if (auto_overlap) as.character(name),
-            .target = if (auto_overlap) as.character(name),
-            group_a = gA,
-            group_b = gB
-          )
-
-        node_links_info <- graph_info[[gA]]$ggplot_node_df %>%
-          dplyr::select(name, x, y) %>%
-          dplyr::inner_join(
-            graph_info[[gB]]$ggplot_node_df %>%
-              dplyr::select(name, x, y),
-            by = "name",
-            suffix = c("_A", "_B")
-          ) %>%
-          dplyr::transmute(
-            link_level = "node",
-            group_a = gA,
-            group_b = gB,
-            source = as.character(name),
-            target = as.character(name),
-            x = x_A,
-            y = y_A,
-            xend = x_B,
-            yend = y_B
-          )
-
-        link_info <- dplyr::bind_rows(link_info, node_links_info)
-
-        pair_key <- paste(sort(c(gA, gB)), collapse = "|")
-        col_i <- resolve_link_color(link_color_node, color_v, pair_key, tmpi)
-        lt_i <- resolve_link_style(link_linetype_node, pair_key, tmpi)
-        al_i <- resolve_link_style(link_alpha_node, pair_key, tmpi)
-        lw_i <- resolve_link_style(link_width_node, pair_key, tmpi)
-        cross_sign <- cross_channel_lookup[[pair_key]]
-        p <- add_link_layer(p, node_links, col_i, link_type = "node", cross_channel_sign = cross_sign, link_lt = lt_i, link_al = al_i, link_lw = lw_i)
-        tmpi <- tmpi + 1
-      }
-    }
-
-    if (link_level == "nodeinmodule" && nrow(Module_information_plot) > 0) {
-      tmpi <- 1
-      for (ri in seq_len(nrow(Module_information_plot))) {
-        row_i <- Module_information_plot[ri, , drop = FALSE]
-        gA <- row_i$GroupA
-        gB <- row_i$GroupB
-        modA <- as.character(row_i$modA)
-        modB <- as.character(row_i$modB)
-
-        nodes_A <- graph_info[[gA]]$ggplot_node_df %>%
-          dplyr::filter(as.character(Modularity) == modA) %>%
-          dplyr::select(name, x, y)
-        nodes_B <- graph_info[[gB]]$ggplot_node_df %>%
-          dplyr::filter(as.character(Modularity) == modB) %>%
-          dplyr::select(name, x, y)
-
-        nodeinmodule_links <- nodes_A %>%
-          dplyr::inner_join(nodes_B, by = "name", suffix = c("_A", "_B")) %>%
-          dplyr::transmute(
-            x = x_A,
-            y = y_A,
-            xend = x_B,
-            yend = y_B,
-            .source = if (auto_overlap) as.character(name),
-            .target = if (auto_overlap) as.character(name),
-            group_a = gA,
-            group_b = gB
-          )
-
-        nodeinmodule_links_info <- nodes_A %>%
-          dplyr::inner_join(nodes_B, by = "name", suffix = c("_A", "_B")) %>%
-          dplyr::transmute(
-            link_level = "nodeinmodule",
-            group_a = gA,
-            group_b = gB,
-            source = as.character(name),
-            target = as.character(name),
-            x = x_A,
-            y = y_A,
-            xend = x_B,
-            yend = y_B
-          )
-
-        if (nrow(nodeinmodule_links) > 0) {
-          link_info <- dplyr::bind_rows(link_info, nodeinmodule_links_info)
-          pair_key <- paste(sort(c(gA, gB)), collapse = "|")
-          col_i <- resolve_link_color(link_color_node, color_v, pair_key, tmpi)
-          lt_i <- resolve_link_style(link_linetype_node, pair_key, tmpi)
-          al_i <- resolve_link_style(link_alpha_node, pair_key, tmpi)
-          lw_i <- resolve_link_style(link_width_node, pair_key, tmpi)
-          cross_sign <- cross_channel_lookup[[pair_key]]
-          p <- add_link_layer(p, nodeinmodule_links, col_i, link_type = "node", cross_channel_sign = cross_sign, link_lt = lt_i, link_al = al_i, link_lw = lw_i)
-          tmpi <- tmpi + 1
-        }
-      }
-    }
-  }
-
+  p <- .ggnv_draw_links(p, batches$node, "node", routing, list(
+    color = link_color_node, linetype = link_linetype_node,
+    alpha = link_alpha_node, linewidth = link_width_node
+  ))
 
   for (index in seq_along(names(graph_info))) {
     first_layer <- length(p$layers) + 1L
@@ -1895,8 +1283,8 @@ ggNetView_multi_link <- function(mat = NULL,
         # (or being substrings of each other) would error or mis-match.
         dplyr::filter(GroupA == names(graph_list)[index] | GroupB == names(graph_list)[index]) %>%
         dplyr::mutate(mod_target = dplyr::case_when(
-          GroupA == names(graph_list)[index] ~ modA,
-          GroupB == names(graph_list)[index] ~ modB,
+          GroupA == names(graph_list)[index] ~ .data$modA,
+          GroupB == names(graph_list)[index] ~ .data$modB,
           .default = NA
         )) %>%
         dplyr::pull(mod_target) %>%
@@ -2090,190 +1478,10 @@ ggNetView_multi_link <- function(mat = NULL,
 
   }
 
-  # When link_curve_mode == "cross" (for module links, cross_channel_lookup already set above): assign one curvature sign per group-pair so
-  # same-pair links form a bundle along a channel (left/right/bottom arc), not through center.
-  # Cross uses the OPPOSITE of the inward rule per pair so that cross = outer arc vs inward = inner arc (they then look distinct).
-  cross_channel_lookup <- list()
-  circle_centers_x <- circle_centers_y <- circle_radius <- NULL
-  circle_pad <- 0
-  module_circle_tbl <- NULL
-  module_circle_pad <- 0
-  if (identical(link_curve_mode, "cross")) {
-    gnames <- names(graph_info)
-    ngrp <- length(gnames)
-    cx <- vapply(gnames, function(g) mean(graph_info[[g]]$ggplot_node_df$x), numeric(1))
-    cy <- vapply(gnames, function(g) mean(graph_info[[g]]$ggplot_node_df$y), numeric(1))
-    names(cx) <- gnames
-    names(cy) <- gnames
-    circle_centers_x <- cx
-    circle_centers_y <- cy
-    # Forbidden region should cover the visible group orbit, not only the center hole.
-    circle_radius <- vapply(
-      gnames,
-      function(g) {
-        node_df <- graph_info[[g]]$ggplot_node_df
-        d <- sqrt((node_df$x - cx[g])^2 + (node_df$y - cy[g])^2)
-        module_outline_q <- as.numeric(stats::quantile(d, probs = 0.98, na.rm = TRUE))
-        r_max <- max(d, na.rm = TRUE)
-        max(max(module_outline_q, r_max * 0.98), 1e-6)
-      },
-      numeric(1)
-    )
-    circle_pad <- max(stats::median(circle_radius, na.rm = TRUE) * 0.06, 1e-6)
-    # Also forbid entering module circles (small circles in each group).
-    module_rows <- list()
-    rid <- 1L
-    for (g in gnames) {
-      node_df <- graph_info[[g]]$ggplot_node_df
-      if (!"Modularity" %in% colnames(node_df)) next
-      mods <- unique(as.character(node_df$Modularity))
-      mods <- mods[!is.na(mods)]
-      for (m in mods) {
-        md <- node_df[as.character(node_df$Modularity) == m, , drop = FALSE]
-        if (nrow(md) == 0) next
-        mcx <- mean(md$x)
-        mcy <- mean(md$y)
-        mr <- max(sqrt((md$x - mcx)^2 + (md$y - mcy)^2))
-        if (!is.finite(mr) || mr <= 0) next
-        module_rows[[rid]] <- data.frame(
-          group = g,
-          module = m,
-          key = paste0(g, "|", m),
-          cx = mcx,
-          cy = mcy,
-          r = mr,
-          stringsAsFactors = FALSE
-        )
-        rid <- rid + 1L
-      }
-    }
-    if (length(module_rows) > 0) {
-      module_circle_tbl <- dplyr::bind_rows(module_rows)
-      module_circle_pad <- max(stats::median(module_circle_tbl$r, na.rm = TRUE) * 0.10, 1e-6)
-    }
-    top_g <- left_g <- right_g <- NULL
-    if (ngrp >= 2L) {
-      if (ngrp == 3L) {
-        top_ix <- which.max(cy)
-        bottom_ix <- setdiff(seq_len(3L), top_ix)
-        left_ix <- bottom_ix[which.min(cx[bottom_ix])]
-        right_ix <- setdiff(bottom_ix, left_ix)
-        top_g <- gnames[top_ix]
-        left_g <- gnames[left_ix]
-        right_g <- gnames[right_ix]
-        # Use opposite of inward so cross = outer arc (bend away from center), inward = inner arc.
-        outward_tl <- (cx[top_g] + cx[left_g])/2 * (cy[top_g] - cy[left_g]) + (cy[top_g] + cy[left_g])/2 * (cx[left_g] - cx[top_g])
-        cross_channel_lookup[[paste(sort(c(top_g, left_g)), collapse = "|")]] <- as.integer(if (outward_tl != 0) -sign(outward_tl) else -1L)
-        outward_tr <- (cx[top_g] + cx[right_g])/2 * (cy[top_g] - cy[right_g]) + (cy[top_g] + cy[right_g])/2 * (cx[right_g] - cx[top_g])
-        cross_channel_lookup[[paste(sort(c(top_g, right_g)), collapse = "|")]] <- as.integer(if (outward_tr != 0) -sign(outward_tr) else 1L)
-        outward_lr <- (cx[left_g] + cx[right_g])/2 * (cy[left_g] - cy[right_g]) + (cy[left_g] + cy[right_g])/2 * (cx[right_g] - cx[left_g])
-        cross_channel_lookup[[paste(sort(c(left_g, right_g)), collapse = "|")]] <- as.integer(if (outward_lr != 0) -sign(outward_lr) else 1L)
-      } else {
-        cx_cent <- mean(cx)
-        cy_cent <- mean(cy)
-        for (i in seq_len(ngrp - 1L)) {
-          for (j in (i + 1L):ngrp) {
-            gA <- gnames[i]
-            gB <- gnames[j]
-            dx <- cx[gB] - cx[gA]
-            dy <- cy[gB] - cy[gA]
-            mx <- (cx[gA] + cx[gB]) / 2
-            my <- (cy[gA] + cy[gB]) / 2
-            s <- as.integer(sign((cx_cent - mx) * dy - (cy_cent - my) * dx))
-            key_ij <- paste(sort(c(gA, gB)), collapse = "|")
-            cross_channel_lookup[[key_ij]] <- if (is.finite(s) && s != 0L) s else 1L
-          }
-        }
-      }
-    }
-  }
-
-  if (isTRUE(comparisons) && (link_level == "module" || link_level == "module&node" || link_level == "module&node2" || link_level == "nodeinmodule") && nrow(Module_information_plot) > 0) {
-    tmpi <- 1
-    for (link_type in names(table(Module_information_plot$Group))) {
-      modA_tmp <- Module_information_plot %>%
-        dplyr::filter(Group == link_type) %>%
-        dplyr::select(modA, GroupA) %>%
-        dplyr::pull(modA)
-
-      GroupA_tmp <- Module_information_plot %>%
-        dplyr::filter(Group == link_type) %>%
-        dplyr::select(modA, GroupA) %>%
-        dplyr::pull(GroupA) %>%
-        unique()
-
-      modB_tmp <- Module_information_plot %>%
-        dplyr::filter(Group == link_type) %>%
-        dplyr::select(modB, GroupB) %>%
-        dplyr::pull(modB)
-
-      GroupB_tmp <- Module_information_plot %>%
-        dplyr::filter(Group == link_type) %>%
-        dplyr::select(modB, GroupB) %>%
-        dplyr::pull(GroupB) %>%
-        unique()
-
-      Module_location <- Module_information_plot %>%
-        dplyr::filter(Group == link_type) %>%
-        dplyr::left_join(
-          graph_info[[GroupA_tmp]]$ggplot_node_df %>%
-            dplyr::mutate(Modularity = as.character(Modularity)) %>%
-            dplyr::filter(Modularity %in% modA_tmp) %>%
-            dplyr::select(x, y, Modularity) %>%
-            dplyr::group_by(Modularity) %>%
-            dplyr::summarise(x_center = mean(x), y_center = mean(y)) %>%
-            purrr::set_names(c("GroupA_Module", "GroupA_x_center", "GroupA_y_center")),
-          by = c("modA" = "GroupA_Module")
-        ) %>%
-        dplyr::left_join(
-          graph_info[[GroupB_tmp]]$ggplot_node_df %>%
-            dplyr::mutate(Modularity = as.character(Modularity)) %>%
-            dplyr::filter(Modularity %in% modB_tmp) %>%
-            dplyr::select(x, y, Modularity) %>%
-            dplyr::group_by(Modularity) %>%
-            dplyr::summarise(x_center = mean(x), y_center = mean(y)) %>%
-            purrr::set_names(c("GroupB_Module", "GroupB_x_center", "GroupB_y_center")),
-          by = c("modB" = "GroupB_Module")
-        )
-
-      Module_location_plot <- Module_location %>%
-        dplyr::transmute(
-          x = GroupA_x_center,
-          y = GroupA_y_center,
-          xend = GroupB_x_center,
-          yend = GroupB_y_center,
-          .source = if (auto_overlap) as.character(modA),
-          .target = if (auto_overlap) as.character(modB),
-          group_a = GroupA,
-          group_b = GroupB
-        )
-
-      link_info <- dplyr::bind_rows(
-        link_info,
-        Module_location %>%
-          dplyr::transmute(
-            link_level = "module",
-            group_a = GroupA,
-            group_b = GroupB,
-            source = as.character(modA),
-            target = as.character(modB),
-            x = GroupA_x_center,
-            y = GroupA_y_center,
-            xend = GroupB_x_center,
-            yend = GroupB_y_center
-          )
-      )
-
-      pair_key <- paste(sort(c(GroupA_tmp, GroupB_tmp)), collapse = "|")
-      col_i <- resolve_link_color(link_color_module, color_v, pair_key, tmpi)
-      lt_i <- resolve_link_style(link_linetype_module, pair_key, tmpi)
-      al_i <- resolve_link_style(link_alpha_module, pair_key, tmpi)
-      lw_i <- resolve_link_style(link_width_module, pair_key, tmpi)
-      cross_sign <- cross_channel_lookup[[pair_key]]
-      p <- add_link_layer(p, Module_location_plot, col_i, link_type = "module", cross_channel_sign = cross_sign, link_lt = lt_i, link_al = al_i, link_lw = lw_i)
-      tmpi <- tmpi + 1
-    }
-  }
+  p <- .ggnv_draw_links(p, batches$module, "module", routing, list(
+    color = link_color_module, linetype = link_linetype_module,
+    alpha = link_alpha_module, linewidth = link_width_module
+  ))
 
   p <- p +
     coord_fixed(clip = FALSE) +
@@ -2285,7 +1493,7 @@ ggNetView_multi_link <- function(mat = NULL,
   return(
     list(p = p,
          info = as_tibble(Module_information),
-         link_info = as_tibble(link_info),
+         link_info = .ggnv_link_info(batches),
          graph = graph_list,
          topology = if (isTRUE(calculate_topology)) {
            list(network = topology_network,
